@@ -1,23 +1,26 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Product } from '@/core/models/product.model';
 import { CartItem } from '@/core/models/cart.model';
 import { CustomerProfile } from '@/core/models/customer.model';
 import { DeliveryZone, OrderSource, PaymentMethod } from '@/core/models/order.model';
 import {
+  Banknote,
+  CreditCard,
   MessageCircle,
-  X,
-  Search,
-  Plus,
   Minus,
-  Trash2,
+  Plus,
+  Search,
   ShoppingBag,
+  Smartphone,
+  Trash2,
   UserCheck,
-  Check,
+  X,
 } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { adminTheme } from '../admin.palette';
 
 interface AdminManualOrderModalProps {
   isOpen: boolean;
@@ -51,6 +54,147 @@ interface AdminManualOrderModalProps {
   onSubmitManualOrder: (e: React.FormEvent) => void;
 }
 
+const DELIVERY_FEES: Record<DeliveryZone, number> = { inside_dhaka: 60, outside_dhaka: 120 };
+const COD_FEE = 10;
+
+const ZONE_OPTIONS: { value: DeliveryZone; label: string; hint: string }[] = [
+  { value: 'inside_dhaka', label: 'Inside Dhaka', hint: `৳${DELIVERY_FEES.inside_dhaka} delivery` },
+  { value: 'outside_dhaka', label: 'Outside Dhaka', hint: `৳${DELIVERY_FEES.outside_dhaka} delivery` },
+];
+
+const PAYMENT_OPTIONS: {
+  value: PaymentMethod;
+  label: string;
+  hint: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { value: 'cod', label: 'COD', hint: `+৳${COD_FEE} fee`, icon: Banknote },
+  { value: 'bkash', label: 'bKash', hint: `Saves ৳${COD_FEE}`, icon: Smartphone },
+  { value: 'card', label: 'Card', hint: 'Online', icon: CreditCard },
+];
+
+const taka = (n: number) => `৳${n.toLocaleString()}`;
+
+/** Numbered section heading used inside the modal. */
+function SectionTitle({ step, title, hint }: { step: number; title: string; hint?: string }) {
+  return (
+    <div className="mb-3 flex items-baseline justify-between gap-2">
+      <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-slate-900 text-[11px] font-semibold text-white">
+          {step}
+        </span>
+        {title}
+      </h4>
+      {hint && <span className="text-xs text-slate-400">{hint}</span>}
+    </div>
+  );
+}
+
+/** Label row with an optional character counter on the right. */
+function FieldLabel({
+  htmlFor,
+  label,
+  required,
+  count,
+  max,
+}: {
+  htmlFor: string;
+  label: string;
+  required?: boolean;
+  count?: number;
+  max?: number;
+}) {
+  return (
+    <div className="mb-1.5 flex items-center justify-between">
+      <label htmlFor={htmlFor} className="text-xs font-medium text-slate-700">
+        {label} {required && <span className="text-rose-500">*</span>}
+      </label>
+      {max !== undefined && count !== undefined && (
+        <span className={`text-[11px] tabular-nums ${count >= max ? 'text-amber-600' : 'text-slate-400'}`}>
+          {count}/{max}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** Selectable card used for the delivery zone and payment method choices. */
+function ChoiceCard({
+  name,
+  checked,
+  onSelect,
+  label,
+  hint,
+  icon: Icon,
+}: {
+  name: string;
+  checked: boolean;
+  onSelect: () => void;
+  label: string;
+  hint: string;
+  icon?: React.ComponentType<{ className?: string }>;
+}) {
+  return (
+    <label
+      className={`relative flex cursor-pointer items-start gap-2.5 rounded-lg border px-3 py-2.5 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-slate-900/20 ${
+        checked
+          ? 'border-slate-900 bg-slate-50 ring-1 ring-slate-900'
+          : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50'
+      }`}
+    >
+      <input type="radio" name={name} checked={checked} onChange={onSelect} className="sr-only" />
+      <span
+        className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border ${
+          checked ? 'border-slate-900 bg-slate-900' : 'border-slate-300 bg-white'
+        }`}
+        aria-hidden="true"
+      >
+        {checked && <span className="h-1.5 w-1.5 rounded-full bg-white" />}
+      </span>
+      <span className="min-w-0">
+        <span className="flex items-center gap-1.5 whitespace-nowrap text-sm font-medium text-slate-900">
+          {Icon && <Icon className="h-3.5 w-3.5 text-slate-500" />}
+          {label}
+        </span>
+        <span className="block text-xs text-slate-500">{hint}</span>
+      </span>
+    </label>
+  );
+}
+
+/** Compact − qty + control. */
+function QtyStepper({
+  qty,
+  max,
+  onStep,
+  label,
+}: {
+  qty: number;
+  max: number;
+  onStep: (step: number) => void;
+  label: string;
+}) {
+  const stepBtn =
+    'flex h-7 w-7 items-center justify-center text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer disabled:cursor-not-allowed disabled:opacity-30';
+  return (
+    <div className="inline-flex shrink-0 items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
+      <button type="button" onClick={() => onStep(-1)} className={stepBtn} aria-label={`Remove one ${label}`}>
+        <Minus className="h-3 w-3" />
+      </button>
+      <span className="w-7 text-center text-sm font-medium tabular-nums text-slate-900">{qty}</span>
+      <button
+        type="button"
+        disabled={qty >= max}
+        onClick={() => onStep(1)}
+        className={stepBtn}
+        aria-label={`Add one ${label}`}
+      >
+        <Plus className="h-3 w-3" />
+      </button>
+    </div>
+  );
+}
+
 export function AdminManualOrderModal({
   isOpen,
   onClose,
@@ -81,37 +225,63 @@ export function AdminManualOrderModal({
   const [pieceSearch, setPieceSearch] = useState('');
   const [pieceCategory, setPieceCategory] = useState<string>('all');
 
+  // Stop the page behind the dialog from scrolling.
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [isOpen]);
+
+  const inStockProducts = useMemo(() => products.filter((p) => p.stock > 0), [products]);
+
+  const categories = useMemo(() => {
+    const seen = new Map<string, { label: string; count: number }>();
+    for (const p of inStockProducts) {
+      const entry = seen.get(p.category);
+      if (entry) entry.count += 1;
+      else seen.set(p.category, { label: p.categoryName || p.category, count: 1 });
+    }
+    return [...seen.entries()].map(([value, v]) => ({ value, ...v }));
+  }, [inStockProducts]);
+
   const availableProducts = useMemo(() => {
-    return products.filter((p) => {
-      if (p.stock <= 0) return false;
+    const q = pieceSearch.trim().toLowerCase();
+    return inStockProducts.filter((p) => {
       const matchesCat = pieceCategory === 'all' || p.category === pieceCategory;
-      const q = pieceSearch.trim().toLowerCase();
       const matchesSearch =
         !q || p.name.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
       return matchesCat && matchesSearch;
     });
-  }, [products, pieceCategory, pieceSearch]);
+  }, [inStockProducts, pieceCategory, pieceSearch]);
+
+  // Returning customers: match on what has been typed so far, otherwise show the first few.
+  const customerSuggestions = useMemo(() => {
+    const phone = manualCustPhone.trim();
+    const name = manualCustName.trim().toLowerCase();
+    if (phone.length > 0 && customers.some((c) => c.phone === phone)) return [];
+    if (phone.length >= 3) return customers.filter((c) => c.phone.includes(phone)).slice(0, 6);
+    if (name.length >= 2) return customers.filter((c) => c.fullName.toLowerCase().includes(name)).slice(0, 6);
+    return customers.slice(0, 6);
+  }, [customers, manualCustName, manualCustPhone]);
 
   if (!isOpen) return null;
 
   const handleQuickAddProduct = (prod: Product) => {
-    if (prod.stock <= 0) return;
-    if (onUpdateManualItems) {
-      onUpdateManualItems((prev) => {
-        const existingIdx = prev.findIndex((i) => i.product.id === prod.id);
-        if (existingIdx !== -1) {
-          const currentQty = prev[existingIdx].quantity;
-          if (currentQty >= prod.stock) return prev;
-          const next = [...prev];
-          next[existingIdx] = {
-            ...next[existingIdx],
-            quantity: currentQty + 1,
-          };
-          return next;
-        }
-        return [...prev, { product: prod, quantity: 1 }];
-      });
-    }
+    if (prod.stock <= 0 || !onUpdateManualItems) return;
+    onUpdateManualItems((prev) => {
+      const existingIdx = prev.findIndex((i) => i.product.id === prod.id);
+      if (existingIdx !== -1) {
+        const currentQty = prev[existingIdx].quantity;
+        if (currentQty >= prod.stock) return prev;
+        const next = [...prev];
+        next[existingIdx] = { ...next[existingIdx], quantity: currentQty + 1 };
+        return next;
+      }
+      return [...prev, { product: prod, quantity: 1 }];
+    });
   };
 
   const handleStepItemQty = (prod: Product, step: number) => {
@@ -120,9 +290,7 @@ export function AdminManualOrderModal({
       const existingIdx = prev.findIndex((i) => i.product.id === prod.id);
       if (existingIdx === -1) return prev;
       const nextQty = prev[existingIdx].quantity + step;
-      if (nextQty <= 0) {
-        return prev.filter((i) => i.product.id !== prod.id);
-      }
+      if (nextQty <= 0) return prev.filter((i) => i.product.id !== prod.id);
       if (nextQty > prod.stock) return prev;
       const next = [...prev];
       next[existingIdx] = { ...next[existingIdx], quantity: nextQty };
@@ -137,496 +305,412 @@ export function AdminManualOrderModal({
     if (c.deliveryZone) onChangeManualDeliveryZone(c.deliveryZone);
   };
 
-  const manualSubtotal = manualItems.reduce(
-    (sum, i) => sum + i.product.priceBDT * i.quantity,
-    0
-  );
-  const manualFee =
-    manualItems.length > 0 ? (manualDeliveryZone === 'inside_dhaka' ? 60 : 120) : 0;
-  const manualCodFee =
-    manualItems.length > 0 && manualPaymentMethod === 'cod' ? 10 : 0;
+  const hasItems = manualItems.length > 0;
+  const manualSubtotal = manualItems.reduce((sum, i) => sum + i.product.priceBDT * i.quantity, 0);
+  const manualFee = hasItems ? DELIVERY_FEES[manualDeliveryZone] : 0;
+  const manualCodFee = hasItems && manualPaymentMethod === 'cod' ? COD_FEE : 0;
   const manualTotal = manualSubtotal + manualFee + manualCodFee;
   const totalSelectedUnits = manualItems.reduce((s, i) => s + i.quantity, 0);
 
+  const channelBtn = (active: boolean, tone: 'whatsapp' | 'messenger') =>
+    `flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition cursor-pointer ${
+      active
+        ? tone === 'whatsapp'
+          ? 'bg-white text-emerald-700 shadow-xs ring-1 ring-emerald-200'
+          : 'bg-white text-sky-700 shadow-xs ring-1 ring-sky-200'
+        : 'text-slate-600 hover:text-slate-900'
+    }`;
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-3 sm:p-5 overflow-y-auto">
-      <div className="w-full max-w-5xl border border-slate-200 bg-white text-slate-900 shadow-2xl rounded-2xl overflow-hidden my-auto">
-        {/* Top Modal Header */}
-        <div className="flex items-center justify-between bg-slate-50 px-5 py-3.5 border-b border-slate-200">
-          <div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 leading-tight">
-              {t.admin.modals.manualModalTitle}
-            </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {t.admin.modals.manualModalSub}
-            </p>
+    <div
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="manual-order-title"
+    >
+      <form
+        onSubmit={onSubmitManualOrder}
+        className="flex max-h-[100dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-2xl bg-white text-slate-900 shadow-2xl sm:max-h-[min(92dvh,880px)] sm:rounded-2xl"
+      >
+        {/* Header */}
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100 sm:flex">
+              <MessageCircle className="h-5 w-5" />
+            </div>
+            <div className="min-w-0">
+              <h3 id="manual-order-title" className="text-base font-semibold text-slate-900 sm:text-lg">
+                {t.admin.modals.manualModalTitle}
+              </h3>
+              <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">{t.admin.modals.manualModalSub}</p>
+            </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-slate-400 hover:text-slate-700 p-1.5 rounded-xl hover:bg-slate-100 transition cursor-pointer"
+            className="-mr-1.5 rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+            aria-label={t.admin.modals.cancel}
           >
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" />
           </button>
-        </div>
+        </header>
 
-        <form onSubmit={onSubmitManualOrder} className="p-4 sm:p-5 text-xs">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            {/* LEFT COLUMN (6 cols): Customer, Channel, Address & Payment */}
-            <div className="lg:col-span-6 space-y-4">
-              {/* Order Source Channel */}
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Order Channel <span className="text-rose-500">*</span>
-                </label>
-                <div className="grid grid-cols-2 gap-2.5">
-                  <button
-                    type="button"
-                    onClick={() => onChangeManualSource('whatsapp')}
-                    className={`flex items-center justify-center gap-2 border px-3 py-2 text-xs font-bold uppercase tracking-wider transition cursor-pointer rounded-xl ${
-                      manualSource === 'whatsapp'
-                        ? 'border-emerald-500 bg-emerald-600 text-white shadow-sm'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>WhatsApp Order</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChangeManualSource('messenger')}
-                    className={`flex items-center justify-center gap-2 border px-3 py-2 text-xs font-bold uppercase tracking-wider transition cursor-pointer rounded-xl ${
-                      manualSource === 'messenger'
-                        ? 'border-sky-500 bg-sky-600 text-white shadow-sm'
-                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>Facebook Messenger</span>
-                  </button>
-                </div>
+        {/* Body */}
+        <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-2 lg:overflow-hidden">
+          {/* Left: customer, delivery and payment */}
+          <div className="space-y-7 px-5 py-5 sm:px-6 lg:overflow-y-auto">
+            <section>
+              <SectionTitle step={1} title="Customer" />
+
+              <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1" role="radiogroup" aria-label="Order channel">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={manualSource === 'whatsapp'}
+                  onClick={() => onChangeManualSource('whatsapp')}
+                  className={channelBtn(manualSource === 'whatsapp', 'whatsapp')}
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  WhatsApp
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={manualSource === 'messenger'}
+                  onClick={() => onChangeManualSource('messenger')}
+                  className={channelBtn(manualSource === 'messenger', 'messenger')}
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Messenger
+                </button>
               </div>
 
-              {/* Returning Customer Quick Autofill */}
-              {customers.length > 0 && (
-                <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-indigo-400">
-                      <UserCheck className="w-3.5 h-3.5" />
-                      <span>Autofill Returning Customer</span>
-                    </span>
+              {customerSuggestions.length > 0 && (
+                <div className="mb-4">
+                  <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-500">
+                    <UserCheck className="h-3.5 w-3.5" />
+                    Returning customer? Tap to fill in
                   </div>
-                  <div className="flex flex-wrap gap-1.5 max-h-16 overflow-y-auto">
-                    {customers.slice(0, 6).map((c) => (
+                  <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    {customerSuggestions.map((c) => (
                       <button
                         key={c.id}
                         type="button"
                         onClick={() => handleSelectExistingCustomer(c)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white hover:border-slate-400 hover:bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-800 transition cursor-pointer shadow-xs"
+                        className="shrink-0 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-left shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
                       >
-                        <span className="font-semibold text-slate-900">{c.fullName}</span>
-                        <span className="text-slate-400 font-mono">({c.phone})</span>
+                        <span className="block text-xs font-medium text-slate-900">{c.fullName}</span>
+                        <span className="block text-[11px] tabular-nums text-slate-500">{c.phone}</span>
                       </button>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Customer Name & Phone */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                      Customer Full Name <span className="text-rose-500">*</span>
-                    </label>
-                    <span className="text-[10px] text-slate-500 font-mono">
-                      {manualCustName.length}/30
-                    </span>
-                  </div>
+                  <FieldLabel htmlFor="mo-name" label="Full name" required count={manualCustName.length} max={30} />
                   <input
+                    id="mo-name"
                     type="text"
                     required
                     maxLength={30}
+                    autoComplete="off"
                     value={manualCustName}
                     onChange={(e) => onChangeManualCustName(e.target.value)}
                     placeholder="e.g. Tasnim Ahmed"
-                    className="w-full border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 rounded-xl"
+                    className={adminTheme.input.base}
                   />
                 </div>
-
                 <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                      Customer Phone <span className="text-rose-500">*</span>
-                    </label>
-                    <span className="text-[10px] text-slate-500 font-mono">
-                      {manualCustPhone.length}/11
-                    </span>
-                  </div>
+                  <FieldLabel htmlFor="mo-phone" label="Phone" required count={manualCustPhone.length} max={11} />
                   <input
+                    id="mo-phone"
                     type="tel"
                     required
                     maxLength={14}
+                    inputMode="tel"
+                    autoComplete="off"
                     value={manualCustPhone}
-                    onChange={(e) => {
-                      const clean = e.target.value.replace(/[^\d+]/g, '').slice(0, 14);
-                      onChangeManualCustPhone(clean);
-                    }}
+                    onChange={(e) => onChangeManualCustPhone(e.target.value.replace(/[^\d+]/g, '').slice(0, 14))}
                     placeholder="017XXXXXXXX"
-                    className="w-full border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 font-mono placeholder:text-slate-400 focus:outline-none focus:border-slate-900 rounded-xl"
+                    className={`${adminTheme.input.base} tabular-nums`}
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <FieldLabel
+                    htmlFor="mo-address"
+                    label="Delivery address"
+                    required
+                    count={manualCustAddress.length}
+                    max={250}
+                  />
+                  <textarea
+                    id="mo-address"
+                    required
+                    rows={2}
+                    maxLength={250}
+                    value={manualCustAddress}
+                    onChange={(e) => onChangeManualCustAddress(e.target.value)}
+                    placeholder="House, road, area, city"
+                    className={`${adminTheme.input.base} resize-none`}
                   />
                 </div>
               </div>
+            </section>
 
-              {/* Full Delivery Address */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Full Delivery Address <span className="text-rose-500">*</span>
-                  </label>
-                  <span className="text-[10px] text-slate-500 font-mono">
-                    {manualCustAddress.length}/250
-                  </span>
-                </div>
-                <input
-                  type="text"
-                  required
-                  maxLength={250}
-                  value={manualCustAddress}
-                  onChange={(e) => onChangeManualCustAddress(e.target.value)}
-                  placeholder="House, Road, Area, City"
-                  className="w-full border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 rounded-xl"
-                />
-              </div>
+            <section>
+              <SectionTitle step={2} title="Delivery & payment" />
 
-              {/* Delivery Zone & Payment Method */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Delivery Zone <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={manualDeliveryZone}
-                    onChange={(e) => onChangeManualDeliveryZone(e.target.value as DeliveryZone)}
-                    className="w-full border border-slate-200 bg-white px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 rounded-xl"
-                  >
-                    <option value="inside_dhaka" className="bg-slate-900 text-white">
-                      Inside Dhaka (৳60)
-                    </option>
-                    <option value="outside_dhaka" className="bg-slate-900 text-white">
-                      Outside Dhaka (৳120)
-                    </option>
-                  </select>
+              <fieldset>
+                <legend className="mb-1.5 text-xs font-medium text-slate-700">Delivery zone</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {ZONE_OPTIONS.map((z) => (
+                    <ChoiceCard
+                      key={z.value}
+                      name="mo-zone"
+                      checked={manualDeliveryZone === z.value}
+                      onSelect={() => onChangeManualDeliveryZone(z.value)}
+                      label={z.label}
+                      hint={z.hint}
+                    />
+                  ))}
                 </div>
+              </fieldset>
 
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                    Payment Method <span className="text-rose-500">*</span>
-                  </label>
-                  <select
-                    value={manualPaymentMethod}
-                    onChange={(e) => onChangeManualPaymentMethod(e.target.value as PaymentMethod)}
-                    className="w-full border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-500 rounded-xl"
-                  >
-                    <option value="cod" className="bg-slate-900 text-white">
-                      Cash on Delivery (COD) (+৳10)
-                    </option>
-                    <option value="bkash" className="bg-slate-900 text-white">
-                      bKash Merchant Payment (Save ৳10)
-                    </option>
-                    <option value="card" className="bg-slate-900 text-white">
-                      Card Payment
-                    </option>
-                  </select>
+              <fieldset className="mt-4">
+                <legend className="mb-1.5 text-xs font-medium text-slate-700">Payment method</legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {PAYMENT_OPTIONS.map((m) => (
+                    <ChoiceCard
+                      key={m.value}
+                      name="mo-payment"
+                      checked={manualPaymentMethod === m.value}
+                      onSelect={() => onChangeManualPaymentMethod(m.value)}
+                      label={m.label}
+                      hint={m.hint}
+                      icon={m.icon}
+                    />
+                  ))}
                 </div>
-              </div>
+              </fieldset>
 
               {manualPaymentMethod === 'bkash' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-pink-50 border border-pink-200 p-3 rounded-xl">
+                <div className="mt-3 grid grid-cols-1 gap-3 rounded-lg border border-pink-200 bg-pink-50/60 p-3 sm:grid-cols-2">
                   <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-pink-800">
-                        bKash Sender Number
-                      </label>
-                      <span className="text-[9px] text-pink-400 font-mono">
-                        {manualSenderPhone.length}/11
-                      </span>
-                    </div>
+                    <FieldLabel
+                      htmlFor="mo-sender"
+                      label="bKash sender number"
+                      count={manualSenderPhone.length}
+                      max={11}
+                    />
                     <input
+                      id="mo-sender"
                       type="text"
+                      inputMode="tel"
                       maxLength={14}
                       value={manualSenderPhone}
-                      onChange={(e) => {
-                        const clean = e.target.value.replace(/[^\d+]/g, '').slice(0, 14);
-                        onChangeManualSenderPhone(clean);
-                      }}
+                      onChange={(e) =>
+                        onChangeManualSenderPhone(e.target.value.replace(/[^\d+]/g, '').slice(0, 14))
+                      }
                       placeholder="01XXXXXXXXX"
-                      className="w-full border border-pink-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 font-mono rounded-lg"
+                      className={`${adminTheme.input.base} tabular-nums`}
                     />
                   </div>
                   <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-[10px] font-bold uppercase tracking-wider text-pink-800">
-                        bKash TrxID (Auto-Verifies)
-                      </label>
-                      <span className="text-[9px] text-pink-400 font-mono">
-                        {manualTrxId.length}/15
-                      </span>
-                    </div>
+                    <FieldLabel htmlFor="mo-trx" label="Transaction ID" count={manualTrxId.length} max={15} />
                     <input
+                      id="mo-trx"
                       type="text"
                       maxLength={15}
                       value={manualTrxId}
-                      onChange={(e) => {
-                        const clean = e.target.value
-                          .replace(/[^a-zA-Z0-9]/g, '')
-                          .toUpperCase()
-                          .slice(0, 15);
-                        onChangeManualTrxId(clean);
-                      }}
+                      onChange={(e) =>
+                        onChangeManualTrxId(
+                          e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 15)
+                        )
+                      }
                       placeholder="e.g. BKS982341A"
-                      className="w-full border border-pink-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 uppercase font-mono rounded-lg"
+                      className={`${adminTheme.input.base} font-mono uppercase placeholder:normal-case placeholder:font-sans`}
                     />
                   </div>
+                  <p className="text-xs text-pink-800 sm:col-span-2">
+                    Adding a transaction ID marks the payment as verified.
+                  </p>
                 </div>
               )}
-            </div>
+            </section>
+          </div>
 
-            {/* RIGHT COLUMN (6 cols): Visual Product Picker + Selected Order Bag */}
-            <div className="lg:col-span-6 flex flex-col border border-slate-200 bg-white rounded-2xl overflow-hidden shadow-xs">
-              {/* Visual Catalogue Picker Header */}
-              <div className="p-3 border-b border-slate-200 bg-slate-50 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                    Select Jewellery Pieces <span className="text-rose-500">*</span>
-                  </span>
-                  <span className="text-[10px] text-slate-400">
-                    Click piece to add to order
-                  </span>
-                </div>
+          {/* Right: piece picker and order summary */}
+          <div className="flex flex-col border-t border-slate-200 bg-slate-50/70 lg:min-h-0 lg:border-l lg:border-t-0">
+            <section className="flex flex-col px-5 pt-5 sm:px-6 lg:min-h-0 lg:flex-1">
+              <SectionTitle step={3} title="Pieces" hint={`${inStockProducts.length} in stock`} />
 
-                {/* Search + Category Filter Pills */}
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <div className="flex-1 min-w-[140px] flex items-center gap-1.5 border border-slate-300 bg-white px-2.5 py-1.5 rounded-xl focus-within:border-slate-900">
-                    <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
-                    <input
-                      type="text"
-                      value={pieceSearch}
-                      onChange={(e) => setPieceSearch(e.target.value)}
-                      placeholder="Search pieces..."
-                      className="w-full bg-transparent text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none"
-                    />
-                  </div>
-
-                  {(['all', 'earrings', 'rings', 'bracelets'] as const).map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setPieceCategory(cat)}
-                      className={`px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-xl border transition cursor-pointer ${
-                        pieceCategory === cat
-                          ? 'border-indigo-500 bg-indigo-600 text-white'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                      }`}
-                    >
-                      {cat === 'all' ? 'All' : cat}
-                    </button>
-                  ))}
-                </div>
+              <div className="relative">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={pieceSearch}
+                  onChange={(e) => setPieceSearch(e.target.value)}
+                  placeholder="Search pieces…"
+                  aria-label="Search pieces"
+                  className={`${adminTheme.input.base} pl-9`}
+                />
               </div>
 
-              {/* Scrollable Visual Product Grid */}
-              <div className="max-h-48 overflow-y-auto divide-y divide-slate-100 bg-white">
+              <div className="-mx-1 mt-2 flex gap-1 overflow-x-auto px-1 pb-1">
+                {[{ value: 'all', label: 'All', count: inStockProducts.length }, ...categories].map((cat) => {
+                  const active = pieceCategory === cat.value;
+                  return (
+                    <button
+                      key={cat.value}
+                      type="button"
+                      onClick={() => setPieceCategory(cat.value)}
+                      aria-pressed={active}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition cursor-pointer ${
+                        active
+                          ? 'border-slate-900 bg-slate-900 text-white'
+                          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:text-slate-900'
+                      }`}
+                    >
+                      {cat.label}
+                      <span className={`tabular-nums ${active ? 'text-white/70' : 'text-slate-400'}`}>{cat.count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <ul className="mt-2 max-h-72 min-h-[10rem] divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 bg-white lg:max-h-none lg:flex-1">
                 {availableProducts.length === 0 ? (
-                  <div className="p-6 text-center text-xs text-slate-500">
+                  <li className="px-4 py-10 text-center text-sm text-slate-500">
                     No in-stock pieces match your search.
-                  </div>
+                  </li>
                 ) : (
                   availableProducts.map((p) => {
-                    const inBagItem = manualItems.find((i) => i.product.id === p.id);
-                    const inBagQty = inBagItem?.quantity || 0;
-                    const maxedOut = inBagQty >= p.stock;
-
+                    const inBagQty = manualItems.find((i) => i.product.id === p.id)?.quantity ?? 0;
                     return (
-                      <div
+                      <li
                         key={p.id}
-                        className="flex items-center justify-between gap-2.5 px-3 py-2 hover:bg-slate-50/80 transition"
+                        className={`flex items-center gap-3 px-3 py-2 transition ${inBagQty > 0 ? 'bg-emerald-50/50' : 'hover:bg-slate-50'}`}
                       >
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-slate-700 bg-slate-950">
-                            <SafeImage
-                              src={p.imageUrl}
-                              alt={p.name}
-                              fill
-                              unoptimized
-                              className="object-cover"
-                            />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="font-semibold text-xs text-slate-900 truncate">
-                              {p.name}
-                            </div>
-                            <div className="flex items-center gap-2 text-[10px] text-slate-400">
-                              <span className="capitalize">{p.category}</span>
-                              <span>•</span>
-                              <span className="font-mono font-bold text-slate-900">
-                                ৳{p.priceBDT.toLocaleString()}
-                              </span>
-                              <span>•</span>
-                              <span
-                                className={
-                                  p.stock <= 2
-                                    ? 'text-amber-400 font-semibold'
-                                    : 'text-emerald-400'
-                                }
-                              >
-                                {p.stock} in stock
-                              </span>
-                            </div>
+                        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-md bg-slate-100 ring-1 ring-slate-200">
+                          <SafeImage src={p.imageUrl} alt={p.name} fill unoptimized className="object-cover" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-medium text-slate-900">{p.name}</div>
+                          <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                            <span className="font-medium tabular-nums text-slate-700">{taka(p.priceBDT)}</span>
+                            <span aria-hidden="true">·</span>
+                            <span className={p.stock <= 2 ? 'font-medium text-amber-600' : ''}>
+                              {p.stock} left
+                            </span>
                           </div>
                         </div>
-
-                        <button
-                          type="button"
-                          disabled={maxedOut}
-                          onClick={() => handleQuickAddProduct(p)}
-                          className={`shrink-0 inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition cursor-pointer ${
-                            inBagQty > 0
-                              ? 'bg-emerald-600 text-white hover:bg-emerald-500'
-                              : 'bg-slate-900 text-white hover:bg-black'
-                          } disabled:opacity-30`}
-                        >
-                          {inBagQty > 0 ? (
-                            <>
-                              <Check className="w-3 h-3" />
-                              <span>Added ({inBagQty})</span>
-                            </>
-                          ) : (
-                            <>
-                              <Plus className="w-3 h-3" />
-                              <span>Add</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
+                        {inBagQty > 0 ? (
+                          <QtyStepper
+                            qty={inBagQty}
+                            max={p.stock}
+                            onStep={(step) => handleStepItemQty(p, step)}
+                            label={p.name}
+                          />
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => handleQuickAddProduct(p)}
+                            className={`${adminTheme.button.secondary} shrink-0 px-2.5 py-1.5 text-xs`}
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                            Add
+                          </button>
+                        )}
+                      </li>
                     );
                   })
                 )}
+              </ul>
+            </section>
+
+            <section className="shrink-0 px-5 pb-5 pt-4 sm:px-6">
+              <div className="mb-2 flex items-center justify-between">
+                <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <ShoppingBag className="h-4 w-4 text-slate-500" />
+                  Order
+                </h4>
+                <span className="text-xs tabular-nums text-slate-500">
+                  {totalSelectedUnits} {totalSelectedUnits === 1 ? 'piece' : 'pieces'}
+                </span>
               </div>
 
-              {/* Selected Order Items & Live Summary */}
-              <div className="p-3 border-t border-slate-200 bg-slate-50/70 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
-                    <ShoppingBag className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Selected Order Items ({totalSelectedUnits} pcs)</span>
-                  </span>
-                </div>
-
-                {manualItems.length === 0 ? (
-                  <div className="rounded-xl border border-dashed border-slate-300 bg-white py-4 px-3 text-center text-xs text-slate-500">
-                    No pieces added yet — click <strong>+ Add</strong> on any piece above.
+              <div className="rounded-lg border border-slate-200 bg-white">
+                {!hasItems ? (
+                  <div className="px-4 py-5 text-center text-sm text-slate-500">
+                    No pieces yet. Use <span className="font-medium text-slate-700">Add</span> on a piece above.
                   </div>
                 ) : (
-                  <div className="space-y-1.5 max-h-36 overflow-y-auto">
+                  <ul className="max-h-36 divide-y divide-slate-100 overflow-y-auto">
                     {manualItems.map((item) => (
-                      <div
-                        key={item.product.id}
-                        className="flex items-center justify-between gap-2 bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl shadow-2xs"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <SafeImage
-                            src={item.product.imageUrl}
-                            alt={item.product.name}
-                            width={28}
-                            height={28}
-                            unoptimized
-                            className="w-7 h-7 object-cover border border-slate-700 rounded-md shrink-0"
-                          />
-                          <div className="min-w-0">
-                            <p className="font-semibold text-xs text-slate-900 truncate">
-                              {item.product.name}
-                            </p>
-                            <p className="text-[10px] text-slate-400 font-mono">
-                              ৳{item.product.priceBDT.toLocaleString()} × {item.quantity} ={' '}
-                              <strong className="text-slate-900">
-                                ৳{(item.product.priceBDT * item.quantity).toLocaleString()}
-                              </strong>
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          {onUpdateManualItems && (
-                            <div className="inline-flex items-center border border-slate-300 bg-white rounded-lg overflow-hidden">
-                              <button
-                                type="button"
-                                onClick={() => handleStepItemQty(item.product, -1)}
-                                className="px-1.5 py-1 text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
-                              >
-                                <Minus className="w-2.5 h-2.5" />
-                              </button>
-                              <span className="w-6 text-center font-mono font-bold text-xs text-slate-900">
-                                {item.quantity}
-                              </span>
-                              <button
-                                type="button"
-                                disabled={item.quantity >= item.product.stock}
-                                onClick={() => handleStepItemQty(item.product, 1)}
-                                className="px-1.5 py-1 text-slate-400 hover:text-white hover:bg-slate-800 disabled:opacity-20 cursor-pointer"
-                              >
-                                <Plus className="w-2.5 h-2.5" />
-                              </button>
-                            </div>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => onRemoveManualItem(item.product.id)}
-                            className="p-1.5 text-slate-500 hover:text-rose-400 hover:bg-rose-950/40 rounded-lg transition cursor-pointer"
-                            title={t.admin.modals.remove}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      </div>
+                      <li key={item.product.id} className="flex items-center gap-2.5 px-3 py-2">
+                        <span className="w-6 shrink-0 text-xs font-medium tabular-nums text-slate-500">
+                          {item.quantity}×
+                        </span>
+                        <span className="min-w-0 flex-1 truncate text-sm text-slate-800">{item.product.name}</span>
+                        <span className="shrink-0 text-sm font-medium tabular-nums text-slate-900">
+                          {taka(item.product.priceBDT * item.quantity)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onRemoveManualItem(item.product.id)}
+                          className="shrink-0 rounded-md p-1 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 cursor-pointer"
+                          title={t.admin.modals.remove}
+                          aria-label={`${t.admin.modals.remove} ${item.product.name}`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </li>
                     ))}
-                  </div>
+                  </ul>
                 )}
 
-                {/* Order Total Breakdown */}
-                <div className="rounded-xl border border-slate-200 bg-white px-3 py-2 flex items-center justify-between shadow-2xs">
-                  <div className="text-xs text-slate-400">
-                    <span>Subtotal: ৳{manualSubtotal.toLocaleString()}</span>
-                    <span> • Delivery: ৳{manualFee}</span>
-                    {manualCodFee > 0 && <span> • COD: ৳{manualCodFee}</span>}
+                <dl className="space-y-1 border-t border-slate-100 px-3 py-2.5 text-sm">
+                  <div className="flex justify-between text-slate-500">
+                    <dt>Subtotal</dt>
+                    <dd className="tabular-nums">{taka(manualSubtotal)}</dd>
                   </div>
-                  <div className="font-mono text-base font-bold text-slate-900">
-                    ৳{manualTotal.toLocaleString()}
+                  <div className="flex justify-between text-slate-500">
+                    <dt>Delivery ({manualDeliveryZone === 'inside_dhaka' ? 'inside Dhaka' : 'outside Dhaka'})</dt>
+                    <dd className="tabular-nums">{taka(manualFee)}</dd>
                   </div>
-                </div>
+                  {manualCodFee > 0 && (
+                    <div className="flex justify-between text-slate-500">
+                      <dt>COD fee</dt>
+                      <dd className="tabular-nums">{taka(manualCodFee)}</dd>
+                    </div>
+                  )}
+                </dl>
               </div>
-            </div>
+            </section>
           </div>
+        </div>
 
-          {/* Bottom Modal Actions */}
-          <div className="flex items-center justify-end gap-3 pt-4 mt-4 border-t border-slate-200">
-            <button
-              type="button"
-              onClick={onClose}
-              className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 px-5 py-2.5 text-xs font-bold uppercase tracking-wider cursor-pointer rounded-xl transition shadow-2xs"
-            >
+        {/* Footer */}
+        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3.5 sm:px-6">
+          <div className="min-w-0">
+            <div className="text-xs text-slate-500">Total</div>
+            <div className="text-xl font-semibold tabular-nums leading-tight text-slate-900">{taka(manualTotal)}</div>
+          </div>
+          <div className="flex items-center gap-2">
+            {!hasItems && (
+              <span className="hidden text-xs text-slate-400 md:inline">Add at least one piece</span>
+            )}
+            <button type="button" onClick={onClose} className={`${adminTheme.button.secondary} max-sm:hidden`}>
               {t.admin.modals.cancel}
             </button>
-            <button
-              type="submit"
-              disabled={manualItems.length === 0}
-              className="bg-slate-900 hover:bg-black disabled:opacity-40 text-white px-6 py-2.5 text-xs font-bold uppercase tracking-wider cursor-pointer rounded-xl shadow-sm transition"
-            >
+            <button type="submit" disabled={!hasItems} className={adminTheme.button.primary}>
               {t.admin.modals.createOrderBtn}
             </button>
           </div>
-        </form>
-      </div>
+        </footer>
+      </form>
     </div>
   );
 }

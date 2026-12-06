@@ -944,31 +944,31 @@ export function AdminFeature({
     {
       label: t.admin.nav.sales,
       items: [
-        { key: 'orders', label: t.admin.subTabs.orders, icon: ShoppingBag, badge: pendingOrdersList.length, badgeTone: 'alert' },
-        { key: 'customers', label: t.admin.nav.customers, icon: Users, badge: customers.length },
+        { key: 'orders', label: t.admin.subTabs.orders, icon: ShoppingBag, tone: 'emerald', badge: pendingOrdersList.length, badgeTone: 'alert' },
+        { key: 'customers', label: t.admin.nav.customers, icon: Users, tone: 'sky', badge: customers.length },
       ],
     },
     {
       label: t.admin.nav.catalogue,
       items: [
-        { key: 'products', label: t.admin.subTabs.products, icon: Package, badge: products.length },
-        { key: 'types', label: t.admin.subTabs.productTypes, icon: Tags, badge: productTypes.length },
+        { key: 'products', label: t.admin.subTabs.products, icon: Package, tone: 'violet', badge: products.length },
+        { key: 'types', label: t.admin.subTabs.productTypes, icon: Tags, tone: 'fuchsia', badge: productTypes.length },
       ],
     },
     {
       label: t.admin.nav.storefront,
       items: [
-        { key: 'homepage', label: t.admin.subTabs.homepage, icon: Sparkles },
-        { key: 'links', label: t.admin.subTabs.links, icon: Link2, badge: storeLinks.length },
+        { key: 'homepage', label: t.admin.subTabs.homepage, icon: Sparkles, tone: 'amber' },
+        { key: 'links', label: t.admin.subTabs.links, icon: Link2, tone: 'teal', badge: storeLinks.length },
       ],
     },
     {
       label: t.admin.nav.insights,
-      items: [{ key: 'analytics', label: t.admin.subTabs.analytics, icon: TrendingUp }],
+      items: [{ key: 'analytics', label: t.admin.subTabs.analytics, icon: TrendingUp, tone: 'indigo' }],
     },
     {
       label: t.admin.nav.business,
-      items: [{ key: 'operations', label: t.admin.nav.operations, icon: Briefcase }],
+      items: [{ key: 'operations', label: t.admin.nav.operations, icon: Briefcase, tone: 'orange' }],
     },
   ];
 

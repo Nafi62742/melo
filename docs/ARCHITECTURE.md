@@ -107,7 +107,8 @@ The store works **with or without** a database:
 | `melo_admin_authenticated` | `adminRepository` | Admin session flag (also in `sessionStorage`) |
 | `melo_cart`, `melo_wishlist` | `CartProvider`, `WishlistProvider` | Bag and wishlist |
 | `melo_lang` | `I18nProvider` | `en` or `bn` |
-| `melo_business_sourcing`, `_expenses`, `_tasks`, `_notes` | Admin **Business Operations** tab | Local-only, never synced |
+| `melo_business_sourcing`, `_expenses`, `_tasks`, `_notes` | Admin **Operations** page | Local-only, never synced |
+| `melo_admin_sidebar_collapsed`, `melo_admin_nav_closed_groups` | `AdminShell` | Admin sidebar collapsed state and which nav sections are closed |
 
 > Bumping a `_vN` suffix is how a stale cached catalogue gets discarded after a data change.
 
@@ -187,7 +188,11 @@ Uses `SUPABASE_SERVICE_ROLE_KEY` if set (falls back to the anon key). Trims ever
 Login is checked against the hardcoded default admin first, then against `public.admins` in Supabase. The session is a browser storage flag.
 
 The dashboard is client-only (`app/admin/admin-client.tsx` loads it with `ssr: false`) and is wrapped in `AdminShell` (`components/admin-shell.tsx`):
-- A grouped sidebar on the left. Below `lg` it becomes a slide-out drawer that closes on Escape or a backdrop click.
+- A grouped sidebar on the left with a coloured icon for each page.
+  - Each section header (Sales, Catalogue, …) opens and closes its section like a dropdown. A closed section shows a red dot when it holds an alert.
+  - On desktop the top-bar button collapses the sidebar to a 76px icon rail.
+  - Both choices are saved in `localStorage`.
+  - Below `lg` the sidebar becomes a slide-out drawer that closes on Escape or a backdrop click.
 - A sticky top bar showing the page title and description, the actions for the current page, **Sync to DB** and the notification bell.
 
 | Sidebar group | Page | Contents |
@@ -208,6 +213,13 @@ The notification bell (`components/admin-notices.tsx`) lists pending orders, unv
 All pages except Products, and all modals, are loaded on demand with `next/dynamic`. Modals mount only while they are open.
 
 Modals: `product-modal`, `delete-product-modal`, `manual-order-modal`, `image-zoom-modal`.
+
+The manual order modal is a three-step form:
+1. Customer: channel, returning-customer autofill, name, phone, address.
+2. Delivery & payment: selectable cards.
+3. Pieces: a searchable picker with inline quantity steppers.
+
+The footer, with the running total, stays visible. On phones the modal opens as a bottom sheet.
 
 Admin colours and the shared button and input classes live in `admin.palette.ts` (`adminTheme`). The admin uses a neutral slate palette with sentence-case labels. The storefront palette appears only in the Homepage tab previews and the login screen.
 
