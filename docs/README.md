@@ -32,6 +32,7 @@ docs/
 | Doc | What it covers |
 | :--- | :--- |
 | [`plans/DATABASE_OPTIMIZATION_PLAN.md`](./plans/DATABASE_OPTIMIZATION_PLAN.md) | Security (RLS, passwords, private order tracking), transactional order placement, migrations, indexes, pagination, caching, backups — with a phased rollout |
+| [`plans/API_LAYER_PLAN.md`](./plans/API_LAYER_PLAN.md) | Detailed plan for Phase 1: server API routes, signed-cookie sessions, hashed passwords, then locking the database. Lists every route, the owner's steps and how to verify |
 
 ## Archive (historical)
 

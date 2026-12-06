@@ -83,7 +83,7 @@ create policy "Public can read active store links"
 > [!WARNING]
 > Apply this **only after** the code changes in 3.2–3.4 are deployed. Otherwise checkout, the admin and login stop working, because they currently write from the browser.
 
-**Code changes this needs:**
+**Code changes this needs** (detailed in [API_LAYER_PLAN.md](./API_LAYER_PLAN.md)):
 - Admin writes (products, stock, types, links, content, order status) go through server routes (`/api/admin/...`) that check the admin session and use the service role key.
 - Order placement goes through `POST /api/orders` → `place_order` (3.3).
 - Order tracking and "My orders" go through server routes (3.2).
@@ -435,6 +435,8 @@ Each phase leaves the site working. Do them in order.
 - [ ] Take a manual backup with `pg_dump` (`supabase db dump` with the CLI) before changing anything.
 
 ### Phase 1 — Security (about 2–4 days)
+Step-by-step version: [API_LAYER_PLAN.md](./API_LAYER_PLAN.md).
+
 - [ ] Server routes: `/api/orders/track`, `/api/orders/mine`, and `/api/admin/*` for admin writes, using the service role key and an admin session check.
 - [ ] Account page uses the new routes, so it no longer downloads every order.
 - [ ] Hash passwords or move to Supabase Auth (3.4).
