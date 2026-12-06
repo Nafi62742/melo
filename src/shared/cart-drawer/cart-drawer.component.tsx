@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { useCart } from '@/core/services/cart.context';
 import { useI18n } from '@/core/i18n/i18n.context';
 import { formatBDT } from '@/core/utils/currency.util';
@@ -78,7 +78,7 @@ export function CartDrawer() {
               {items.map(({ product, quantity }) => (
                 <div key={product.id} className="flex gap-4 py-4 first:pt-0">
                   <div className="relative h-24 w-20 flex-shrink-0 overflow-hidden bg-white border border-[#E7E0D6]">
-                    <Image
+                    <SafeImage
                       src={product.imageUrl}
                       alt={product.name}
                       fill

@@ -206,6 +206,7 @@ Modals: `product-modal`, `delete-product-modal`, `manual-order-modal`, `image-zo
 | `navbar`, `footer`, `cart-drawer`, `wishlist-drawer`, `chat-widget` | Root layout |
 | `product-card` | Home, catalog, product detail |
 | `quick-view-modal` | Home, catalog |
+| `safe-image` | **Every product image.** Drop-in wrapper for `next/image` that shows `public/images/fallback-product.svg` when the URL is empty or fails to load |
 | `floating-chat`, `hero-slideshow` | **Not currently imported anywhere** (kept for reuse) |
 
 ---

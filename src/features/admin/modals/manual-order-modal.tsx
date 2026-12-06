@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Product } from '@/core/models/product.model';
 import { CartItem } from '@/core/models/cart.model';
 import { CustomerProfile } from '@/core/models/customer.model';
@@ -454,7 +454,7 @@ export function AdminManualOrderModal({
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-slate-700 bg-slate-950">
-                            <Image
+                            <SafeImage
                               src={p.imageUrl}
                               alt={p.name}
                               fill
@@ -535,7 +535,7 @@ export function AdminManualOrderModal({
                         className="flex items-center justify-between gap-2 bg-white border border-slate-200 px-2.5 py-1.5 rounded-xl shadow-2xs"
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <Image
+                          <SafeImage
                             src={item.product.imageUrl}
                             alt={item.product.name}
                             width={28}

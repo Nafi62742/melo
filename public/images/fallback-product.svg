@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000" viewBox="0 0 800 1000" role="img" aria-label="MELO — image unavailable">
+  <!-- Warm sand canvas (matches bg-[#F3EDE4] image containers) -->
+  <rect width="800" height="1000" fill="#F3EDE4"/>
+  <!-- Soft inner vignette panel -->
+  <rect x="40" y="40" width="720" height="920" fill="#FAF7F2" opacity="0.55"/>
+
+  <!-- Content kept inside the central 600px band so square crops (object-cover) still show it -->
+  <g transform="translate(400 490) scale(1.45)">
+    <!-- Champagne-gold editorial arch -->
+    <path d="M -120 150 L -120 -40 A 120 120 0 0 1 120 -40 L 120 150 Z"
+          fill="none" stroke="#C5A059" stroke-width="3" opacity="0.85"/>
+    <path d="M -104 134 L -104 -40 A 104 104 0 0 1 104 -40 L 104 134 Z"
+          fill="none" stroke="#E6D5B8" stroke-width="1.5"/>
+
+    <!-- Sparkle -->
+    <path d="M 0 -78 L 7 -57 L 28 -50 L 7 -43 L 0 -22 L -7 -43 L -28 -50 L -7 -57 Z"
+          fill="#C5A059"/>
+
+    <!-- Wordmark -->
+    <text x="4.5" y="46" text-anchor="middle"
+          font-family="'Cormorant Garamond', Georgia, 'Times New Roman', serif"
+          font-size="44" font-weight="600" letter-spacing="9" fill="#1C1917">MELO</text>
+
+    <!-- Hairline + caption -->
+    <line x1="-60" y1="80" x2="60" y2="80" stroke="#C5A059" stroke-width="1.5"/>
+    <text x="1.5" y="110" text-anchor="middle"
+          font-family="'Plus Jakarta Sans', 'Helvetica Neue', Arial, sans-serif"
+          font-size="13" font-weight="600" letter-spacing="3" fill="#78716C">IMAGE COMING SOON</text>
+  </g>
+</svg>

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Product } from '@/core/models/product.model';
 import { ProductType } from '@/core/models/product-type.model';
 import { AdminZoomImage } from '../modals/image-zoom-modal';
@@ -269,7 +269,7 @@ export function AdminProductsTab({
                             className="relative h-12 w-10 flex-shrink-0 overflow-hidden bg-slate-100 border border-slate-200 rounded-lg group cursor-zoom-in hover:border-slate-800 transition shadow-2xs"
                             title="Click to view full zoomed image"
                           >
-                            <Image
+                            <SafeImage
                               src={p.imageUrl}
                               alt={p.name}
                               fill

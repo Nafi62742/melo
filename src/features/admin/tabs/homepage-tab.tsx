@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import Link from 'next/link';
 import { Product } from '@/core/models/product.model';
 import { HeroContent, StoreContent } from '@/core/models/store-content.model';
@@ -195,7 +195,7 @@ export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) 
             {primarySelectedProduct && (
               <div className="pt-3 border-t border-[#E7E0D6] flex items-center gap-3">
                 <div className="relative h-16 w-14 flex-shrink-0 overflow-hidden bg-white border border-[#E7E0D6]">
-                  <Image
+                  <SafeImage
                     src={primarySelectedProduct.imageUrl}
                     alt={primarySelectedProduct.name}
                     fill
@@ -273,7 +273,7 @@ export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) 
             {secondarySelectedProduct && (
               <div className="pt-3 border-t border-[#E7E0D6] flex items-center gap-3">
                 <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden bg-white border border-[#E7E0D6]">
-                  <Image
+                  <SafeImage
                     src={secondarySelectedProduct.imageUrl}
                     alt={secondarySelectedProduct.name}
                     fill

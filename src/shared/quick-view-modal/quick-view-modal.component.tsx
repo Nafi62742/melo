@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Product } from '@/core/models/product.model';
@@ -174,13 +174,13 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
       {/* Left Column: Image & Thumbnails */}
       <div className="w-full md:w-1/2 bg-[#F3EDE4]/50 p-4 sm:p-6 flex flex-col justify-between">
         <div className="relative aspect-[4/5] w-full overflow-hidden bg-white border border-[#E7E0D6]">
-          <Image
+          <SafeImage
             src={selectedImage || product.imageUrl}
             alt={product.name}
             fill
             sizes="(max-width: 768px) 100vw, 400px"
             className={`object-cover ${isOutOfStock ? 'opacity-65 grayscale-[30%]' : ''}`}
-            priority
+            loading="eager"
           />
 
           {/* Out of Stock Ribbon */}
@@ -205,7 +205,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
                     : 'border-[#E7E0D6] opacity-70 hover:opacity-100'
                 }`}
               >
-                <Image src={img} alt={`View ${idx + 1}`} fill className="object-cover" />
+                <SafeImage src={img} alt={`View ${idx + 1}`} fill className="object-cover" />
               </button>
             ))}
           </div>

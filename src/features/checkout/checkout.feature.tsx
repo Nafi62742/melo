@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { useCart } from '@/core/services/cart.context';
 import { orderService } from '@/core/services/order.service';
 import { productService } from '@/core/services/product.service';
@@ -547,7 +547,7 @@ function CheckoutContent() {
         {items.map(({ product, quantity }) => (
           <div key={product.id} className="flex items-center gap-3.5 py-3.5 first:pt-0">
             <div className="relative h-14 w-12 flex-shrink-0 overflow-hidden bg-[#F3EDE4] border border-[#E7E0D6]">
-              <Image src={product.imageUrl} alt={product.name} fill className="object-cover" />
+              <SafeImage src={product.imageUrl} alt={product.name} fill className="object-cover" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="truncate font-serif-display text-base font-medium text-[#1C1917]">

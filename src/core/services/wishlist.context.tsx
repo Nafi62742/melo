@@ -1,8 +1,10 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 
 const WISHLIST_STORAGE_KEY = 'melo_wishlist';
+const EMPTY_WISHLIST: string[] = [];
+const emptySubscribe = () => () => {};
 
 interface WishlistContextType {
   wishlistIds: string[];
@@ -19,7 +21,7 @@ interface WishlistContextType {
 const WishlistContext = createContext<WishlistContextType | null>(null);
 
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
-  const [wishlistIds, setWishlistIds] = useState<string[]>(() => {
+  const [storedWishlistIds, setWishlistIds] = useState<string[]>(() => {
     if (typeof window !== 'undefined') {
       try {
         const stored = localStorage.getItem(WISHLIST_STORAGE_KEY);
@@ -36,16 +38,20 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
     return [];
   });
 
+  // Render an empty wishlist until hydration has finished so server and client HTML match.
+  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const wishlistIds = isHydrated ? storedWishlistIds : EMPTY_WISHLIST;
+
   const [isWishlistDrawerOpen, setIsWishlistDrawerOpen] = useState<boolean>(false);
 
   // Sync updates to localStorage
   useEffect(() => {
     try {
-      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlistIds));
+      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(storedWishlistIds));
     } catch (e) {
       console.warn('Failed to save wishlist to storage', e);
     }
-  }, [wishlistIds]);
+  }, [storedWishlistIds]);
 
   const isInWishlist = useCallback(
     (productId: string): boolean => {

@@ -44,6 +44,7 @@ This document outlines mandatory operational and development rules for any AI ag
    * Do not use raw iPhone `IMG_*` photos for production catalogue items.
    * Use web-optimized `.webp` images located in `public/products/`.
    * When adding new products, convert images using `npm run convert-images` (located in `scripts/convert-to-webp.mjs`).
+   * Render images with `SafeImage` from `src/shared/safe-image/safe-image.component.tsx`, not `next/image` directly. It falls back to `public/images/fallback-product.svg` when an image is missing or broken.
 5. **Bilingual UI:**
    * User-facing storefront text goes in both `src/core/i18n/en.ts` and `src/core/i18n/bn.ts`; read it through `useI18n()`.
 6. **Next.js Version:**

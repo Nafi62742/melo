@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Order, OrderStatus, PaymentStatus } from '@/core/models/order.model';
 import { CustomerProfile } from '@/core/models/customer.model';
 import { formatBDT } from '@/core/utils/currency.util';
@@ -537,7 +537,7 @@ export function AdminOrdersTab({
                                       }
                                       className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white cursor-zoom-in"
                                     >
-                                      <Image
+                                      <SafeImage
                                         src={it.product.imageUrl}
                                         alt={it.product.name}
                                         fill

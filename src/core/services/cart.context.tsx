@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useSyncExternalStore, ReactNode } from 'react';
 import { CartItem } from '../models/cart.model';
 import { Product } from '../models/product.model';
 import { DeliveryZone } from '../models/order.model';
@@ -24,8 +24,11 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+const EMPTY_CART: CartItem[] = [];
+const emptySubscribe = () => () => {};
+
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>(() => {
+  const [storedItems, setItems] = useState<CartItem[]>(() => {
     if (typeof window !== 'undefined') {
       try {
         const stored = localStorage.getItem('melo_cart');
@@ -51,6 +54,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     return [];
   });
+  // The server has no localStorage, so render an empty cart until hydration has
+  // finished; otherwise anything showing cart contents causes a hydration mismatch.
+  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const items = isHydrated ? storedItems : EMPTY_CART;
   const [deliveryZone, setDeliveryZone] = useState<DeliveryZone>('inside_dhaka');
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState<boolean>(false);
 
@@ -58,11 +65,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      localStorage.setItem('melo_cart', JSON.stringify(items));
+      localStorage.setItem('melo_cart', JSON.stringify(storedItems));
     } catch {
       // ignore storage errors
     }
-  }, [items]);
+  }, [storedItems]);
 
   const getItemQuantity = (productId: string): number => {
     const found = items.find((item) => item.product.id === productId);
