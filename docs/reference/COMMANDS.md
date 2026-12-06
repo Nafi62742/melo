@@ -26,7 +26,7 @@ npm run deploy:prod    # Deploy to live production URL
 ```
 
 ### Publish Changes to Live Website (Vercel `live` branch)
-Work happens on `dev` → merged into `main` → merged into `live` (only `live` deploys). See [`VERCEL_DEPLOYMENT.md`](./VERCEL_DEPLOYMENT.md).
+Work happens on `dev` → merged into `main` → merged into `live` (only `live` deploys). See [`VERCEL_DEPLOYMENT.md`](../setup/VERCEL_DEPLOYMENT.md).
 ```bash
 git checkout live
 git merge main
@@ -83,7 +83,7 @@ npx tsc --noEmit
 ```bash
 npm run convert-images
 ```
-*(Script source: [`scripts/convert-to-webp.mjs`](../scripts/convert-to-webp.mjs))*
+*(Script source: [`scripts/convert-to-webp.mjs`](../../scripts/convert-to-webp.mjs))*
 
 What it does:
 * **Named photos** in `Products/Ear Rings`, `Products/Rings`, and `Products/Bracelets` → WebP (quality 85) in `public/products/earrings`, `rings`, and `bracelets`. Old `IMG_*` and `.jpg` files in those output folders are deleted first.

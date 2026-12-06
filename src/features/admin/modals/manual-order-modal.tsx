@@ -55,6 +55,8 @@ interface AdminManualOrderModalProps {
 }
 
 const DELIVERY_FEES: Record<DeliveryZone, number> = { inside_dhaka: 60, outside_dhaka: 120 };
+/** Same rule as the storefront cart and `admin.feature.tsx` when the order is saved. */
+const FREE_DELIVERY_THRESHOLD = 1500;
 const COD_FEE = 10;
 
 const ZONE_OPTIONS: { value: DeliveryZone; label: string; hint: string }[] = [
@@ -307,7 +309,8 @@ export function AdminManualOrderModal({
 
   const hasItems = manualItems.length > 0;
   const manualSubtotal = manualItems.reduce((sum, i) => sum + i.product.priceBDT * i.quantity, 0);
-  const manualFee = hasItems ? DELIVERY_FEES[manualDeliveryZone] : 0;
+  const isFreeDelivery = manualSubtotal >= FREE_DELIVERY_THRESHOLD;
+  const manualFee = hasItems && !isFreeDelivery ? DELIVERY_FEES[manualDeliveryZone] : 0;
   const manualCodFee = hasItems && manualPaymentMethod === 'cod' ? COD_FEE : 0;
   const manualTotal = manualSubtotal + manualFee + manualCodFee;
   const totalSelectedUnits = manualItems.reduce((s, i) => s + i.quantity, 0);
@@ -678,7 +681,9 @@ export function AdminManualOrderModal({
                   </div>
                   <div className="flex justify-between text-slate-500">
                     <dt>Delivery ({manualDeliveryZone === 'inside_dhaka' ? 'inside Dhaka' : 'outside Dhaka'})</dt>
-                    <dd className="tabular-nums">{taka(manualFee)}</dd>
+                    <dd className={`tabular-nums ${isFreeDelivery ? 'font-medium text-emerald-600' : ''}`}>
+                      {isFreeDelivery ? 'Free' : taka(manualFee)}
+                    </dd>
                   </div>
                   {manualCodFee > 0 && (
                     <div className="flex justify-between text-slate-500">

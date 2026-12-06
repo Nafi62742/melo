@@ -29,7 +29,7 @@ This document outlines mandatory operational and development rules for any AI ag
 
 ## 3. Architecture & Code Quality Standards
 
-1. **Maintain 3-Tier Layering** (full details in [`ARCHITECTURE.md`](./ARCHITECTURE.md)):
+1. **Maintain 3-Tier Layering** (full details in [`ARCHITECTURE.md`](../reference/ARCHITECTURE.md)):
    * `src/core/`: Models, offline seed data, repositories, services, i18n dictionaries, email templates, and utilities.
      * `core/repositories/` is the **only** place that calls Supabase (`fetch` to PostgREST) or touches `localStorage`.
      * `core/services/` holds domain logic and React contexts, and delegates all I/O to repositories.
@@ -55,5 +55,6 @@ This document outlines mandatory operational and development rules for any AI ag
 ## 4. Documentation
 
 1. When you change behaviour that a doc in `docs/` describes (business rules, env vars, SQL, admin tabs, commands), update that doc in the same change.
-2. [`ARCHITECTURE.md`](./ARCHITECTURE.md) is the source of truth for how the code works. The planning documents are historical.
+   * Docs are grouped into `reference/`, `setup/`, `plans/`, `archive/` and `ai/`. Put new docs in the matching folder (see [`docs/README.md`](../README.md)).
+2. [`ARCHITECTURE.md`](../reference/ARCHITECTURE.md) is the source of truth for how the code works. The planning documents are historical.
 

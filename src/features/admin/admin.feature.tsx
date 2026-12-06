@@ -23,6 +23,7 @@ import {
 import { StoreLink, StoreLinkCategory } from '@/core/models/store-link.model';
 import { slugify } from '@/core/utils/slug.util';
 import { exportProductsToCsv, mergeProductsFromCsv } from '@/core/utils/csv-products.util';
+import { generateOrderNumber } from '@/core/utils/order-number.util';
 import { useI18n } from '@/core/i18n/i18n.context';
 
 // Organized Admin Sub-Modules
@@ -592,7 +593,7 @@ export function AdminFeature({
       subtotal >= 1500 ? 0 : manualDeliveryZone === 'inside_dhaka' ? 60 : 120;
     const codFee = manualPaymentMethod === 'cod' ? 10 : 0;
     const total = subtotal + deliveryFee + codFee;
-    const orderNumber = `MELO-${Math.floor(100000 + Math.random() * 900000)}`;
+    const orderNumber = generateOrderNumber();
 
     const newOrder: Order = {
       id: `order-${Date.now()}`,

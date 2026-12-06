@@ -101,7 +101,7 @@ The repository uses three long-lived branches:
 > [!IMPORTANT]
 > `NEXT_PUBLIC_*` values are baked in at **build time**, so changing them requires a new deployment.
 
-The full list with descriptions is in [`ARCHITECTURE.md`](./ARCHITECTURE.md#10-environment-variables).
+The full list with descriptions is in [`ARCHITECTURE.md`](../reference/ARCHITECTURE.md#10-environment-variables).
 
 ---
 

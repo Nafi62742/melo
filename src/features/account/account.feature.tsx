@@ -245,8 +245,8 @@ function AccountContent() {
         if (email.trim().toLowerCase() === adminEmail) {
           setEmailError('Admin email cannot be registered as a customer account.');
           hasError = true;
-        } else if (email.trim().length > 30) {
-          setEmailError('Email address cannot exceed 30 characters.');
+        } else if (email.trim().length > 100) {
+          setEmailError('Email address cannot exceed 100 characters.');
           hasError = true;
         } else if (!validateEmail(email)) {
           setEmailError('Please enter a valid email address (e.g. user@example.com).');
@@ -553,12 +553,12 @@ function AccountContent() {
                         {t.account.email} <span className="text-[#A8A29E] font-normal lowercase">(optional — for digital invoices)</span>
                       </label>
                       <span className="text-[10px] text-[#78716C] font-mono">
-                        {email.length}/30
+                        {email.length}/100
                       </span>
                     </div>
                     <input
                       type="email"
-                      maxLength={30}
+                      maxLength={100}
                       value={email}
                       onChange={(e) => {
                         setEmail(e.target.value);

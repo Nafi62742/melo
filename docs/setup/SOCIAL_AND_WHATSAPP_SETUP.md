@@ -92,9 +92,9 @@ Go to **Settings → Business Tools → Quick Replies** and create shortcuts so 
 Your storefront's floating bottom-right chat widget (`src/shared/chat-widget/chat-widget.component.tsx`) and **Footer** social buttons (`src/shared/footer/footer.component.tsx`) load their URLs through `storeLinkService`: from Supabase (`public.store_links`) when it is connected, otherwise from the browser cache and the built-in defaults in `src/core/models/store-link.model.ts`.
 
 ### 4.1 One-Time Database Table Setup (Supabase)
-`public.store_links` is already created by [`supabase/schema.sql`](../supabase/schema.sql). Only if your database was set up before that table existed:
+`public.store_links` is already created by [`supabase/schema.sql`](../../supabase/schema.sql). Only if your database was set up before that table existed:
 1. Open your **Supabase Dashboard → SQL Editor**.
-2. Copy and run the SQL inside [`supabase/store_links.sql`](../supabase/store_links.sql).
+2. Copy and run the SQL inside [`supabase/store_links.sql`](../../supabase/store_links.sql).
 
 ### 4.2 Updating Links Live from `/admin`
 1. Sign in to **`/admin`** on your website.
@@ -148,4 +148,4 @@ Whenever a customer orders a gadget or jewellery item through **WhatsApp**, **Fa
 ## 7. Dual-Channel Customer Invoicing (Email + WhatsApp)
 
 - **Email:** website orders trigger an HTML invoice through Gmail SMTP once you turn it on. Setup: [`GMAIL_INVOICE_SETUP.md`](./GMAIL_INVOICE_SETUP.md). Manual (WhatsApp/Messenger) orders do not send an email.
-- **WhatsApp:** a 1-tap "send invoice to WhatsApp" button is **not built yet**. The idea is sketched in [`FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md`](./FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md#5-dual-channel-invoice-strategy-email--whatsapp). For now, send the order number and total by hand using the `/track` quick reply above.
+- **WhatsApp:** a 1-tap "send invoice to WhatsApp" button is **not built yet**. The idea is sketched in [`FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md`](../archive/FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md#5-dual-channel-invoice-strategy-email--whatsapp). For now, send the order number and total by hand using the `/track` quick reply above.

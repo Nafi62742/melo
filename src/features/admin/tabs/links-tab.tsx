@@ -208,7 +208,6 @@ export function AdminLinksTab({
             >
               <option value="chat">Floating Concierge Chat</option>
               <option value="social">Footer Social Icon</option>
-              <option value="footer">Footer Custom Link (other)</option>
               <option value="other">Other</option>
             </select>
           </div>

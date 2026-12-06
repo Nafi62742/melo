@@ -5,6 +5,15 @@ import { CartItem } from '../models/cart.model';
 import { Product } from '../models/product.model';
 import { DeliveryZone } from '../models/order.model';
 
+/** What changed when the bag was checked against the current catalogue. */
+export interface CartSyncChange {
+  productId: string;
+  name: string;
+  kind: 'removed' | 'sold_out' | 'quantity_reduced' | 'price_changed';
+  /** New quantity for `quantity_reduced`, new price for `price_changed`. */
+  value?: number;
+}
+
 interface CartContextType {
   items: CartItem[];
   addItem: (product: Product, quantity?: number) => void;
@@ -12,6 +21,12 @@ interface CartContextType {
   updateQuantity: (productId: string, quantity: number) => void;
   getItemQuantity: (productId: string) => number;
   clearCart: () => void;
+  /**
+   * Replace each bag item's product snapshot with the current catalogue product, cap
+   * quantities at current stock and drop pieces that are gone or sold out.
+   * Returns what changed (empty when the bag was already up to date).
+   */
+  syncWithCatalogue: (getProduct: (id: string) => Product | undefined) => CartSyncChange[];
   totalQuantity: number;
   subtotal: number;
   deliveryZone: DeliveryZone;
@@ -131,6 +146,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems([]);
   };
 
+  const syncWithCatalogue = (getProduct: (id: string) => Product | undefined): CartSyncChange[] => {
+    const changes: CartSyncChange[] = [];
+    const next: CartItem[] = [];
+    for (const item of storedItems) {
+      const current = getProduct(item.product.id);
+      if (!current) {
+        changes.push({ productId: item.product.id, name: item.product.name, kind: 'removed' });
+        continue;
+      }
+      const stock = Math.max(0, Number(current.stock ?? 0));
+      if (stock <= 0) {
+        changes.push({ productId: current.id, name: current.name, kind: 'sold_out' });
+        continue;
+      }
+      if (Number(current.priceBDT) !== Number(item.product.priceBDT)) {
+        changes.push({ productId: current.id, name: current.name, kind: 'price_changed', value: current.priceBDT });
+      }
+      const quantity = Math.min(stock, item.quantity);
+      if (quantity < item.quantity) {
+        changes.push({ productId: current.id, name: current.name, kind: 'quantity_reduced', value: quantity });
+      }
+      next.push({ product: { ...current, stock }, quantity });
+    }
+    setItems(next);
+    return changes;
+  };
+
   const totalQuantity = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
   const subtotal = items.reduce(
     (sum, item) => sum + (Number(item.product.priceBDT) || 0) * (Number(item.quantity) || 0),
@@ -149,6 +191,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         updateQuantity,
         getItemQuantity,
         clearCart,
+        syncWithCatalogue,
         totalQuantity,
         subtotal,
         deliveryZone,
