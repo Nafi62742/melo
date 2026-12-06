@@ -49,9 +49,9 @@ export function Navbar() {
   const [langDropdownOpen, setLangDropdownOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isAdminLoggedIn, setIsAdminLoggedIn] = useState(false);
-  const [currentCustomer, setCurrentCustomer] = useState<CustomerProfile | null>(() =>
-    customerService.getCurrentCustomer()
-  );
+  // Starts as null on both server and client to avoid a hydration mismatch;
+  // the auth effect below loads the signed-in customer right after mount.
+  const [currentCustomer, setCurrentCustomer] = useState<CustomerProfile | null>(null);
   const headerSearchInputRef = useRef<HTMLInputElement>(null);
   const drawerSearchInputRef = useRef<HTMLInputElement>(null);
   const langDropdownRef = useRef<HTMLDivElement>(null);

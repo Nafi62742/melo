@@ -1,9 +1,18 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useSyncExternalStore, ReactNode } from 'react';
 import { CartItem } from '../models/cart.model';
 import { Product } from '../models/product.model';
 import { DeliveryZone } from '../models/order.model';
+
+/** What changed when the bag was checked against the current catalogue. */
+export interface CartSyncChange {
+  productId: string;
+  name: string;
+  kind: 'removed' | 'sold_out' | 'quantity_reduced' | 'price_changed';
+  /** New quantity for `quantity_reduced`, new price for `price_changed`. */
+  value?: number;
+}
 
 interface CartContextType {
   items: CartItem[];
@@ -12,6 +21,12 @@ interface CartContextType {
   updateQuantity: (productId: string, quantity: number) => void;
   getItemQuantity: (productId: string) => number;
   clearCart: () => void;
+  /**
+   * Replace each bag item's product snapshot with the current catalogue product, cap
+   * quantities at current stock and drop pieces that are gone or sold out.
+   * Returns what changed (empty when the bag was already up to date).
+   */
+  syncWithCatalogue: (getProduct: (id: string) => Product | undefined) => CartSyncChange[];
   totalQuantity: number;
   subtotal: number;
   deliveryZone: DeliveryZone;
@@ -24,8 +39,11 @@ interface CartContextType {
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
 
+const EMPTY_CART: CartItem[] = [];
+const emptySubscribe = () => () => {};
+
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>(() => {
+  const [storedItems, setItems] = useState<CartItem[]>(() => {
     if (typeof window !== 'undefined') {
       try {
         const stored = localStorage.getItem('melo_cart');
@@ -51,6 +69,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
     return [];
   });
+  // The server has no localStorage, so render an empty cart until hydration has
+  // finished; otherwise anything showing cart contents causes a hydration mismatch.
+  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const items = isHydrated ? storedItems : EMPTY_CART;
   const [deliveryZone, setDeliveryZone] = useState<DeliveryZone>('inside_dhaka');
   const [isCartDrawerOpen, setIsCartDrawerOpen] = useState<boolean>(false);
 
@@ -58,11 +80,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
     try {
-      localStorage.setItem('melo_cart', JSON.stringify(items));
+      localStorage.setItem('melo_cart', JSON.stringify(storedItems));
     } catch {
       // ignore storage errors
     }
-  }, [items]);
+  }, [storedItems]);
 
   const getItemQuantity = (productId: string): number => {
     const found = items.find((item) => item.product.id === productId);
@@ -124,6 +146,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems([]);
   };
 
+  const syncWithCatalogue = (getProduct: (id: string) => Product | undefined): CartSyncChange[] => {
+    const changes: CartSyncChange[] = [];
+    const next: CartItem[] = [];
+    for (const item of storedItems) {
+      const current = getProduct(item.product.id);
+      if (!current) {
+        changes.push({ productId: item.product.id, name: item.product.name, kind: 'removed' });
+        continue;
+      }
+      const stock = Math.max(0, Number(current.stock ?? 0));
+      if (stock <= 0) {
+        changes.push({ productId: current.id, name: current.name, kind: 'sold_out' });
+        continue;
+      }
+      if (Number(current.priceBDT) !== Number(item.product.priceBDT)) {
+        changes.push({ productId: current.id, name: current.name, kind: 'price_changed', value: current.priceBDT });
+      }
+      const quantity = Math.min(stock, item.quantity);
+      if (quantity < item.quantity) {
+        changes.push({ productId: current.id, name: current.name, kind: 'quantity_reduced', value: quantity });
+      }
+      next.push({ product: { ...current, stock }, quantity });
+    }
+    setItems(next);
+    return changes;
+  };
+
   const totalQuantity = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
   const subtotal = items.reduce(
     (sum, item) => sum + (Number(item.product.priceBDT) || 0) * (Number(item.quantity) || 0),
@@ -142,6 +191,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         updateQuantity,
         getItemQuantity,
         clearCart,
+        syncWithCatalogue,
         totalQuantity,
         subtotal,
         deliveryZone,

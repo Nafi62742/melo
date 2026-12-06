@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { customerService, CUSTOMER_AUTH_CHANGED_EVENT } from '@/core/services/customer.service';
 import { adminService, ADMIN_AUTH_CHANGED_EVENT } from '@/core/services/admin.service';
@@ -245,8 +245,8 @@ function AccountContent() {
         if (email.trim().toLowerCase() === adminEmail) {
           setEmailError('Admin email cannot be registered as a customer account.');
           hasError = true;
-        } else if (email.trim().length > 30) {
-          setEmailError('Email address cannot exceed 30 characters.');
+        } else if (email.trim().length > 100) {
+          setEmailError('Email address cannot exceed 100 characters.');
           hasError = true;
         } else if (!validateEmail(email)) {
           setEmailError('Please enter a valid email address (e.g. user@example.com).');
@@ -553,12 +553,12 @@ function AccountContent() {
                         {t.account.email} <span className="text-[#A8A29E] font-normal lowercase">(optional — for digital invoices)</span>
                       </label>
                       <span className="text-[10px] text-[#78716C] font-mono">
-                        {email.length}/30
+                        {email.length}/100
                       </span>
                     </div>
                     <input
                       type="email"
-                      maxLength={30}
+                      maxLength={100}
                       value={email}
                       onChange={(e) => {
                         setEmail(e.target.value);
@@ -1019,7 +1019,7 @@ function OrderTrackingDisplayCard({
             className="flex items-center gap-3 border border-[#E7E0D6] bg-[#FAF7F2]/50 p-2.5"
           >
             <div className="relative h-12 w-10 flex-shrink-0 overflow-hidden bg-[#F3EDE4]">
-              <Image
+              <SafeImage
                 src={item.product.imageUrl}
                 alt={item.product.name}
                 fill

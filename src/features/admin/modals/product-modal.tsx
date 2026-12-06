@@ -1,9 +1,9 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { ProductType } from '@/core/models/product-type.model';
-import { X, ZoomIn, Plus, Trash2, Image as ImageIcon } from 'lucide-react';
+import { X, ZoomIn, Plus, Trash2 } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
 
 export interface ProductFormState {
@@ -263,7 +263,7 @@ export function AdminProductModal({
                         isMain ? 'border-indigo-500 ring-2 ring-indigo-500/50' : 'border-slate-800'
                       } bg-slate-950 aspect-square flex items-center justify-center`}
                     >
-                      <Image
+                      <SafeImage
                         src={url}
                         alt="Preview"
                         fill

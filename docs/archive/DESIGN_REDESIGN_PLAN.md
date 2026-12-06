@@ -1,5 +1,8 @@
 # MELO — Luxury & Editorial Jewelry Redesign Plan
 
+> [!NOTE]
+> **Status (2026-12-06): implemented.** This plan is kept as a design record. The live code uses Cormorant Garamond + Plus Jakarta Sans, the ivory/espresso/champagne-gold palette, the `.arch-frame`, `.font-serif-display` and `.boutique-btn-*` utilities in `globals.css`, 4:5 product cards, the espresso footer, and "You May Also Like" on product pages. Line-number links below point to the pre-redesign code and are out of date. The original project path (`i:/Work/business/melo`) is from another machine.
+
 **Project:** MELO Online Store (`i:/Work/business/melo`)  
 **Reference Templates Studied:**
 
@@ -16,7 +19,7 @@ Across all four reference templates, there is a clear architectural and visual c
 
 ### 1.1 Visual & Design System Anatomy
 
-| Design Dimension            | Reference Templates Consensus (Wix, Blingg 04, Jewelix, Deweler)                                                                                                                                                                                                                          | Current MELO Implementation ([`globals.css`](../src/app/globals.css))                                                                                                                            |
+| Design Dimension            | Reference Templates Consensus (Wix, Blingg 04, Jewelix, Deweler)                                                                                                                                                                                                                          | Current MELO Implementation ([`globals.css`](../../src/app/globals.css))                                                                                                                            |
 | :-------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Typography Pairing**      | **High-contrast editorial Serif** (`Cormorant Garamond`, `Playfair Display`, or `Cinzel`) for `H1`–`H3` headings paired with a clean **geometric Sans-Serif** (`Plus Jakarta Sans`, `Inter`, or `Jost`) for body, price tags, and UI controls.                                            | Single font (`Inter`) used everywhere with heavy `font-black` / `font-extrabold` weights, giving a SaaS/tech dashboard feel rather than a boutique jewelry vibe.                                 |
 | **Color Palette**           | **Warm Alabaster, Ivory, Champagne & Espresso/Onyx:** Soft cream/ivory canvas (`#FAF7F2` / `#F6F1EB`), deep charcoal/espresso ink (`#1C1917`), muted stone (`#78716C`), and **Champagne Gold / Antique Brass** (`#C5A059` / `#B08D57`) accents.                                           | **SaaS Violet & Cyan Aurora:** `#7c3aed` (Violet), `#06b6d4` (Cyan), `#f43f5e` (Rose) with purple shadows (`shadow-violet-500/25`). Competes visually with gold and pearl product photos.        |
@@ -78,11 +81,11 @@ flowchart LR
     Current -->|Redesign Plan| Target
 ```
 
-1. **The Hero Section Lacks Product Photography ([`home.feature.tsx`](../src/features/home/home.feature.tsx#L25-L62)):**
+1. **The Hero Section Lacks Product Photography ([`home.feature.tsx`](../../src/features/home/home.feature.tsx#L25-L62)):**
    Currently, the hero section is just centered text over two blurred purple/cyan circles. Jewelry buyers buy with their eyes first—every reference template leads with striking product imagery in the hero fold.
-2. **Purple & Cyan Clash with Gold & Pearl Jewelry ([`globals.css`](../src/app/globals.css#L6-L20)):**
-   All 54 products in [`products.data.ts`](../src/core/data/products.data.ts) feature warm gold, silver, and pearl tones. Bright violet buttons and badges visually overpower the delicate jewelry photos.
-3. **Boxy 16:9 Category Cards ([`home.feature.tsx`](../src/features/home/home.feature.tsx#L75-L110)):**
+2. **Purple & Cyan Clash with Gold & Pearl Jewelry ([`globals.css`](../../src/app/globals.css#L6-L20)):**
+   All 54 products in [`products.data.ts`](../../src/core/data/products.data.ts) feature warm gold, silver, and pearl tones. Bright violet buttons and badges visually overpower the delicate jewelry photos.
+3. **Boxy 16:9 Category Cards ([`home.feature.tsx`](../../src/features/home/home.feature.tsx#L75-L110)):**
    Categories currently use `aspect-video` (`16:9`), which crops vertical earrings and rings awkwardly. Switching to `aspect-[4/5]` or `aspect-[3/4]` portrait cards (or arch-top frames) immediately showcases jewelry properly.
 
 ---
@@ -95,15 +98,15 @@ All changes strictly preserve MELO's 3-tier architecture (`src/core/`, `src/shar
 
 **Files to Modify:**
 
-- [`src/app/layout.tsx`](../src/app/layout.tsx)
-- [`src/app/globals.css`](../src/app/globals.css)
+- [`src/app/layout.tsx`](../../src/app/layout.tsx)
+- [`src/app/globals.css`](../../src/app/globals.css)
 
 **Planned Changes:**
 
-1. **Load Editorial Google Fonts in [`src/app/layout.tsx`](../src/app/layout.tsx):**
+1. **Load Editorial Google Fonts in [`src/app/layout.tsx`](../../src/app/layout.tsx):**
    - Import `Cormorant_Garamond` (weights `400`, `500`, `600`, `700`, normal & italic) for display/headings (`--font-serif`).
    - Import `Plus_Jakarta_Sans` (or keep `Inter` alongside `Cormorant_Garamond`) for crisp UI, body copy, and BDT currency formatting (`--font-sans`).
-2. **Update Design Tokens in [`src/app/globals.css`](../src/app/globals.css):**
+2. **Update Design Tokens in [`src/app/globals.css`](../../src/app/globals.css):**
    - `--bg-base`: `#FAF7F2` (Warm Alabaster / Ivory)
    - `--bg-surface`: `#FFFFFF` (Pure White)
    - `--bg-muted`: `#F3EDE4` (Soft Sand / Champagne Tint)
@@ -114,7 +117,7 @@ All changes strictly preserve MELO's 3-tier architecture (`src/core/`, `src/shar
    - `--color-gold`: `#C5A059` (Champagne Gold for accents, badges, active borders)
    - `--color-gold-light`: `#E6D5B8` (Soft Gold hairline border)
    - `--border-subtle`: `#E7E0D6` (Warm Hairline Border)
-3. **Add Utility Classes in [`src/app/globals.css`](../src/app/globals.css):**
+3. **Add Utility Classes in [`src/app/globals.css`](../../src/app/globals.css):**
    - `.font-serif-display`: Applies `var(--font-serif)` with refined tracking.
    - `.arch-frame`: Applies `border-radius: 9999px 9999px 12px 12px` for Wix/Blingg-inspired arched editorial imagery.
    - `.boutique-btn-primary` & `.boutique-btn-outline`: Uppercase, wide-tracked (`tracking-[0.18em]`), refined rectangular/slightly-rounded (`rounded-none` or `rounded-sm`) luxury buttons with smooth gold/espresso hover transitions.
@@ -124,7 +127,7 @@ All changes strictly preserve MELO's 3-tier architecture (`src/core/`, `src/shar
 
 ### Phase 2: Shared Components Transformation (`src/shared/`)
 
-#### 2.1 Boutique Navbar ([`src/shared/navbar/navbar.component.tsx`](../src/shared/navbar/navbar.component.tsx))
+#### 2.1 Boutique Navbar ([`src/shared/navbar/navbar.component.tsx`](../../src/shared/navbar/navbar.component.tsx))
 
 - **Top Announcement Bar:** Transition from the loud purple-cyan gradient to a sleek **Deep Espresso (`#181512`)** bar with Champagne Gold (`#D4AF37`) sparkle icon and tracked-out uppercase announcement text (`CASH ON DELIVERY ACROSS BANGLADESH • FREE SHIPPING OVER ৳1,500`).
 - **Main Header Layout (Blingg 04 / Jewelix style):**
@@ -132,7 +135,7 @@ All changes strictly preserve MELO's 3-tier architecture (`src/core/`, `src/shar
   - **Center (or Left-aligned with Editorial Spacing):** `MELO` rendered in large tracked-out `Cormorant Garamond` serif (`tracking-[0.28em] font-semibold text-2xl sm:text-3xl`) with a subtle `DHAKA • EST. 2026` sub-label.
   - **Right:** Minimalist expandable/inline search input with bottom hairline border, clean `EN / বাংলা` toggle, subtle Admin link, and a refined shopping bag trigger with a champagne-gold or espresso badge counter.
 
-#### 2.2 Editorial Product Card ([`src/shared/product-card/product-card.component.tsx`](../src/shared/product-card/product-card.component.tsx))
+#### 2.2 Editorial Product Card ([`src/shared/product-card/product-card.component.tsx`](../../src/shared/product-card/product-card.component.tsx))
 
 - **Portrait Aspect Ratio:** Change image container from `aspect-square` to `aspect-[4/5]` (`bg-[#F3EDE4]/50`) so earrings and rings have vertical breathing room.
 - **Refined Badges:** Replace bright purple/orange pills with crisp, minimal boutique tags (`top-3 left-3`):
@@ -145,11 +148,11 @@ All changes strictly preserve MELO's 3-tier architecture (`src/core/`, `src/shar
   - Product title in `font-serif text-base sm:text-lg font-medium text-[#1C1917] group-hover:text-[#9A7B3E]`.
   - Price in crisp sans-serif (`text-sm font-semibold text-[#1C1917]`) with strikethrough original price in `#A8A29E`.
 
-#### 2.3 Slide-Out Cart Drawer ([`src/shared/cart-drawer/cart-drawer.component.tsx`](../src/shared/cart-drawer/cart-drawer.component.tsx))
+#### 2.3 Slide-Out Cart Drawer ([`src/shared/cart-drawer/cart-drawer.component.tsx`](../../src/shared/cart-drawer/cart-drawer.component.tsx))
 
 - Restyle header with serif title (`Your Shopping Bag`), warm alabaster summary footer (`bg-[#FAF7F2]`), champagne-gold active border on the Inside/Outside Dhaka selector, and a full-width dark espresso primary checkout button (`PROCEED TO CHECKOUT`).
 
-#### 2.4 Luxury Editorial Footer ([`src/shared/footer/footer.component.tsx`](../src/shared/footer/footer.component.tsx))
+#### 2.4 Luxury Editorial Footer ([`src/shared/footer/footer.component.tsx`](../../src/shared/footer/footer.component.tsx))
 
 - **Contrast Dark Section (Deweler / Jewelix style):** Transition the footer to a rich dark espresso (`bg-[#181512] text-[#FAF7F2]`) or warm sand-ivory layout with hairline dividers (`border-[#2E2925]`).
 - **Top Service Guarantees Strip:** 4-column editorial service bar (Nationwide Delivery, Cash on Delivery, Painless Silicone Ear Clips, Direct Concierge Support) with thin vertical dividers and gold line icons.
@@ -172,7 +175,7 @@ flowchart TD
     H1 --> H2 --> H3 --> H4 --> H5 --> H6 --> H7
 ```
 
-**Planned Changes in [`src/features/home/home.feature.tsx`](../src/features/home/home.feature.tsx):**
+**Planned Changes in [`src/features/home/home.feature.tsx`](../../src/features/home/home.feature.tsx):**
 
 1. **Asymmetric Split Hero Section (Wix + Blingg 04 + Deweler fusion):**
    - **Left Column:** Uppercase gold eyebrow (`CURATED FRENCH LIGHT LUXURY`), large `Cormorant Garamond` headline (_"Where Little Wonders Light Up."_ with italic serif emphasis), refined subheading, primary dark CTA (`EXPLORE COLLECTION`), secondary outline CTA (`FRENCH EAR CLIPS`), and quick trust metrics (`50+ Curated Pieces` • `100% Painless Clips` • `Nationwide COD`).
@@ -186,26 +189,26 @@ flowchart TD
 5. **Editorial Split Banner ("The MELO Ear Clip Experience"):**
    - Inspired by Jewelix's mid-page storytelling block: 2-column split with close-up photography of the transparent silicone cushion ear clips on one side, and narrative copy explaining why MELO's French ear clips never pinch or require pierced ears on the other.
 6. **New Arrivals & Dark Luxury Promise Section:**
-   - Replace the purple/indigo gradient box at the bottom of [`home.feature.tsx`](../src/features/home/home.feature.tsx#L176-L204) with a rich **Espresso & Champagne Gold (`bg-[#181512]`)** editorial banner with 3 architectural value pillars.
+   - Replace the purple/indigo gradient box at the bottom of [`home.feature.tsx`](../../src/features/home/home.feature.tsx#L176-L204) with a rich **Espresso & Champagne Gold (`bg-[#181512]`)** editorial banner with 3 architectural value pillars.
 
 ---
 
 ### Phase 4: Inner Pages Refinement (`src/features/`)
 
-1. **Shop / Catalog Page ([`src/features/catalog/catalog.feature.tsx`](../src/features/catalog/catalog.feature.tsx)):**
+1. **Shop / Catalog Page ([`src/features/catalog/catalog.feature.tsx`](../../src/features/catalog/catalog.feature.tsx)):**
    - Add a minimal editorial page header banner (`bg-[#F3EDE4]/60`) with breadcrumb (`Home / Collection`), serif title (`The Jewellery Collection`), and item count.
    - Restyle category filter tabs from purple pills to boutique editorial tabs (`bg-[#1C1917] text-white` when active, `bg-white border border-[#E7E0D6] text-[#78716C]` when inactive).
-2. **Product Detail Page ([`src/features/product-detail/product-detail.feature.tsx`](../src/features/product-detail/product-detail.feature.tsx)):**
+2. **Product Detail Page ([`src/features/product-detail/product-detail.feature.tsx`](../../src/features/product-detail/product-detail.feature.tsx)):**
    - Upgrade product presentation to a 2-column luxury layout with `aspect-[4/5]` framed imagery, breadcrumb navigation, serif product title (`text-3xl sm:text-4xl`), gold/espresso stock & category badges, refined quantity stepper, full-width dark `ADD TO BAG` and gold-accented `BUY IT NOW` buttons, plus structured accordion/info blocks for _Material & Care_, _Silicone Clip Comfort_, and _Bangladesh Delivery Rates_.
    - Add a **"You May Also Like"** 4-column related products section at the bottom using `productService.getProductsByCategory(product.category)`.
-3. **Checkout Page ([`src/features/checkout/checkout.feature.tsx`](../src/features/checkout/checkout.feature.tsx)):**
+3. **Checkout Page ([`src/features/checkout/checkout.feature.tsx`](../../src/features/checkout/checkout.feature.tsx)):**
    - Replace violet focus rings and buttons with warm stone borders, champagne-gold active delivery zone cards, and a high-trust dark espresso `COMPLETE ORDER` button.
 
 ---
 
 ## 4. Verification & Quality Assurance Plan
 
-Per [`docs/CLAUDE_INSTRUCTIONS.md`](./CLAUDE_INSTRUCTIONS.md):
+Per [`docs/CLAUDE_INSTRUCTIONS.md`](../ai/CLAUDE_INSTRUCTIONS.md):
 
 1. **3-Tier Architecture Check:** Verify all UI components remain strictly in `src/shared/` and `src/features/`, with no business logic leakage.
 2. **TypeScript & Linter Check:** Run `npm run lint` to confirm **0 errors and 0 warnings**.

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Product } from '@/core/models/product.model';
 import { formatBDT } from '@/core/utils/currency.util';
 import { useCart } from '@/core/services/cart.context';
@@ -40,8 +40,8 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
     >
       {/* Portrait 4:5 Editorial Image Container */}
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#F3EDE4]/60">
-        <Link href={`/product/${product.slug}`} className="block h-full w-full">
-          <Image
+        <Link href={`/product/${product.slug}`} className="relative block h-full w-full">
+          <SafeImage
             src={product.imageUrl}
             alt={product.name}
             fill

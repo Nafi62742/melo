@@ -4,6 +4,7 @@ import React from 'react';
 import { StoreLink, StoreLinkCategory } from '@/core/models/store-link.model';
 import { Link2, Trash2, Plus } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { adminTheme } from '../admin.palette';
 
 interface AdminLinksTabProps {
   storeLinks: StoreLink[];
@@ -38,189 +39,184 @@ export function AdminLinksTab({
 }: AdminLinksTabProps) {
   const { t } = useI18n();
 
+  const btn = adminTheme.button;
+  const fieldLabel = 'mb-1.5 block text-xs font-medium text-slate-700';
+  // The translated labels already carry their own "*" for required fields.
+  const stripRequiredMark = (label: string) => label.replace(/\s*\*+\s*$/, '');
+
   return (
     <div className="space-y-4">
-      <div className="border border-slate-200 bg-white p-6 rounded-2xl shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-200 gap-2">
-          <div className="flex items-center gap-2.5">
-            <Link2 className="w-5 h-5 text-indigo-600" />
-            <div>
-              <h2 className="text-base sm:text-lg font-bold text-slate-900">
-                {t.admin.linksTab.title}
-              </h2>
-              <p className="text-xs text-slate-500">
-                {t.admin.linksTab.subtitle}
-              </p>
+      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+        <header className="flex flex-col gap-2 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+              <Link2 className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-sm font-semibold text-slate-900">{t.admin.linksTab.title}</h2>
+              <p className="mt-0.5 text-xs text-slate-500">{t.admin.linksTab.subtitle}</p>
             </div>
           </div>
-          <span className="text-[11px] text-slate-500 font-mono">
-            Table: <code className="bg-slate-100 px-2 py-0.5 text-slate-800 rounded border border-slate-200 font-bold">public.store_links</code>
-          </span>
-        </div>
+          <code className="shrink-0 self-start rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-500 sm:self-auto">
+            public.store_links
+          </code>
+        </header>
 
-        <div className="mt-5 space-y-3">
-          {storeLinks.map((item) => (
-            <div
-              key={item.key}
-              className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center border border-slate-200 bg-slate-50/70 p-4 rounded-xl shadow-2xs"
-            >
-              <div className="md:col-span-3">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-900">{item.label}</span>
-                  <span className="border border-slate-200 bg-white px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-700 rounded-md shadow-2xs">
-                    {item.category}
-                  </span>
+        <ul className="divide-y divide-slate-100">
+          {storeLinks.map((item) => {
+            const isBuiltIn = item.key === 'whatsapp' || item.key === 'messenger';
+            return (
+              <li
+                key={item.key}
+                className="grid grid-cols-1 items-center gap-3 px-5 py-4 md:grid-cols-12"
+              >
+                <div className="min-w-0 md:col-span-3">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`h-2 w-2 shrink-0 rounded-full ${item.isActive ? 'bg-emerald-500' : 'bg-slate-300'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="truncate text-sm font-medium text-slate-900">{item.label}</span>
+                    <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium capitalize text-slate-600">
+                      {item.category}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 pl-4 font-mono text-[11px] text-slate-400">{item.key}</div>
                 </div>
-                <div className="text-[10px] font-mono text-slate-500 mt-0.5">key: {item.key}</div>
-              </div>
 
-              <div className="md:col-span-6">
-                <input
-                  type="text"
-                  value={item.url}
-                  onChange={(e) => {
-                    const updated = storeLinks.map((l) =>
-                      l.key === item.key ? { ...l, url: e.target.value } : l
-                    );
-                    onChangeStoreLinks(updated);
-                  }}
-                  placeholder={
-                    item.key === 'whatsapp'
-                      ? 'https://wa.me/88017XXXXXXXX or 017XXXXXXXX'
-                      : item.key === 'messenger'
-                      ? 'https://m.me/yourpage or page username'
-                      : 'https://...'
-                  }
-                  className="w-full border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 rounded-lg shadow-2xs"
-                />
-              </div>
-
-              <div className="md:col-span-3 flex items-center justify-end gap-2">
-                <label className="flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer mr-2">
+                <div className="md:col-span-6">
                   <input
-                    type="checkbox"
-                    checked={item.isActive}
+                    type="text"
+                    value={item.url}
                     onChange={(e) => {
-                      const updatedLink = { ...item, isActive: e.target.checked };
-                      onUpdateStoreLink(updatedLink);
+                      const updated = storeLinks.map((l) =>
+                        l.key === item.key ? { ...l, url: e.target.value } : l
+                      );
+                      onChangeStoreLinks(updated);
                     }}
-                    className="accent-slate-900 rounded"
+                    placeholder={
+                      item.key === 'whatsapp'
+                        ? 'https://wa.me/88017XXXXXXXX or 017XXXXXXXX'
+                        : item.key === 'messenger'
+                        ? 'https://m.me/yourpage or page username'
+                        : 'https://...'
+                    }
+                    aria-label={`${item.label} URL`}
+                    className={adminTheme.input.base}
                   />
-                  <span className="text-[11px] font-semibold">{t.admin.linksTab.active}</span>
-                </label>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => onUpdateStoreLink(item)}
-                  className="bg-slate-900 hover:bg-black text-white px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer rounded-lg shadow-xs transition"
-                >
-                  {t.admin.linksTab.saveUrl}
-                </button>
+                <div className="flex items-center justify-end gap-2 md:col-span-3">
+                  <label className="mr-1 flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600">
+                    <input
+                      type="checkbox"
+                      checked={item.isActive}
+                      onChange={(e) => {
+                        const updatedLink = { ...item, isActive: e.target.checked };
+                        onUpdateStoreLink(updatedLink);
+                      }}
+                      className="h-4 w-4 rounded accent-slate-900"
+                    />
+                    {t.admin.linksTab.active}
+                  </label>
 
-                {item.key !== 'whatsapp' && item.key !== 'messenger' && (
-                  <button
-                    type="button"
-                    onClick={() => onDeleteStoreLink(item)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer transition"
-                    title={`Delete ${item.label}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
+                  <button type="button" onClick={() => onUpdateStoreLink(item)} className={btn.secondary}>
+                    {t.admin.linksTab.saveUrl}
                   </button>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
 
-      {/* Add Any Custom URL Form */}
-      <form
-        onSubmit={onAddNewStoreLink}
-        className="border border-slate-200 bg-white p-6 space-y-4 rounded-2xl shadow-xs"
-      >
-        <div className="border-b border-slate-100 pb-3">
-          <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
-            {t.admin.linksTab.addBadge}
-          </div>
-          <h3 className="text-base font-bold text-slate-900 mt-0.5">
-            {t.admin.linksTab.addTitle}
-          </h3>
-        </div>
+                  {isBuiltIn ? (
+                    <span className="h-8 w-8 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onDeleteStoreLink(item)}
+                      className={`${btn.icon} hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600`}
+                      title={`Delete ${item.label}`}
+                      aria-label={`Delete ${item.label}`}
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+      {/* Add a custom URL */}
+      <form onSubmit={onAddNewStoreLink} className="rounded-xl border border-slate-200 bg-white shadow-xs">
+        <header className="border-b border-slate-200 px-5 py-4">
+          <h3 className="text-sm font-semibold text-slate-900">{t.admin.linksTab.addTitle}</h3>
+          <p className="mt-0.5 text-xs text-slate-500">{t.admin.linksTab.addBadge}</p>
+        </header>
+
+        <div className="grid grid-cols-1 gap-4 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-              {t.admin.linksTab.displayLabel} *
+            <label htmlFor="new-link-label" className={fieldLabel}>
+              {stripRequiredMark(t.admin.linksTab.displayLabel)} <span className="text-rose-500">*</span>
             </label>
             <input
+              id="new-link-label"
               type="text"
               required
               value={newLinkLabel}
               onChange={(e) => onChangeNewLinkLabel(e.target.value)}
               placeholder="e.g. Telegram Support / YouTube"
-              className="w-full border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 rounded-xl shadow-2xs"
+              className={adminTheme.input.base}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+            <label htmlFor="new-link-key" className={fieldLabel}>
               {t.admin.linksTab.uniqueKey}
             </label>
             <input
+              id="new-link-key"
               type="text"
               value={newLinkKey}
               onChange={(e) => onChangeNewLinkKey(e.target.value)}
               placeholder="e.g. telegram"
-              className="w-full border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 rounded-xl shadow-2xs"
+              className={`${adminTheme.input.base} font-mono`}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-              {t.admin.linksTab.fullUrl} *
+            <label htmlFor="new-link-url" className={fieldLabel}>
+              {stripRequiredMark(t.admin.linksTab.fullUrl)} <span className="text-rose-500">*</span>
             </label>
             <input
+              id="new-link-url"
               type="text"
               required
               value={newLinkUrl}
               onChange={(e) => onChangeNewLinkUrl(e.target.value)}
               placeholder="https://..."
-              className="w-full border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 rounded-xl shadow-2xs"
+              className={adminTheme.input.base}
             />
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+            <label htmlFor="new-link-category" className={fieldLabel}>
               {t.admin.linksTab.placementCategory}
             </label>
             <select
+              id="new-link-category"
               value={newLinkCategory}
               onChange={(e) => onChangeNewLinkCategory(e.target.value as StoreLinkCategory)}
-              className="w-full border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-900 rounded-xl shadow-2xs"
+              className={adminTheme.input.base}
             >
-              <option value="chat" className="bg-white text-slate-900">
-                Floating Concierge Chat
-              </option>
-              <option value="social" className="bg-white text-slate-900">
-                Footer Social Icon
-              </option>
-              <option value="footer" className="bg-white text-slate-900">
-                Footer Custom Link (other)
-              </option>
-              <option value="other" className="bg-white text-slate-900">
-                Other
-              </option>
+              <option value="chat">Floating Concierge Chat</option>
+              <option value="social">Footer Social Icon</option>
+              <option value="other">Other</option>
             </select>
           </div>
         </div>
 
-        <div className="flex justify-end pt-2">
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-black text-white px-5 py-2.5 text-xs font-bold uppercase tracking-wider cursor-pointer rounded-xl shadow-xs transition"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Store Link</span>
+        <div className="flex justify-end border-t border-slate-100 px-5 py-3">
+          <button type="submit" className={btn.primary}>
+            <Plus className="h-4 w-4" />
+            <span>Add store link</span>
           </button>
         </div>
       </form>

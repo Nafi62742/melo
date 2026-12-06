@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { useCart } from '@/core/services/cart.context';
 import { orderService } from '@/core/services/order.service';
 import { productService } from '@/core/services/product.service';
@@ -10,6 +10,7 @@ import { customerService, CUSTOMER_AUTH_CHANGED_EVENT } from '@/core/services/cu
 import { CustomerProfile } from '@/core/models/customer.model';
 import { Order, PaymentMethod, DeliveryZone } from '@/core/models/order.model';
 import { formatBDT } from '@/core/utils/currency.util';
+import { generateOrderNumber } from '@/core/utils/order-number.util';
 import { useI18n } from '@/core/i18n/i18n.context';
 import {
   CheckCircle2,
@@ -27,6 +28,15 @@ import {
 } from 'lucide-react';
 
 const emptySubscribe = () => () => {};
+
+/** The quick demo sign-in uses a shared test account, so it is only offered in development. */
+const SHOW_DEMO_SIGN_IN = process.env.NODE_ENV !== 'production';
+const EMAIL_MAX_LENGTH = 100;
+const FREE_DELIVERY_THRESHOLD = 1500;
+
+// Some translated labels already end in "*" or "(৳60)"; the form adds its own marker and price.
+const withoutRequiredMark = (label: string) => label.replace(/\s*\*+\s*$/, '');
+const withoutPrice = (label: string) => label.replace(/\s*\(৳\s*\d+\)\s*$/, '');
 
 export function CheckoutFeature() {
   const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -47,7 +57,9 @@ export function CheckoutFeature() {
 
 function CheckoutContent() {
   const { t } = useI18n();
-  const { items, subtotal, deliveryZone, setDeliveryZone, deliveryFee, total, clearCart } = useCart();
+  const { items, subtotal, deliveryZone, setDeliveryZone, deliveryFee, total, clearCart, syncWithCatalogue } =
+    useCart();
+  const [cartNotice, setCartNotice] = useState<string[] | null>(null);
 
   const [loggedInCustomer, setLoggedInCustomer] = useState<CustomerProfile | null>(() =>
     customerService.getCurrentCustomer()
@@ -237,8 +249,8 @@ function CheckoutContent() {
           return;
         }
         if (authEmail.trim()) {
-          if (authEmail.trim().length > 30) {
-            setAuthError('Email cannot exceed 30 characters.');
+          if (authEmail.trim().length > EMAIL_MAX_LENGTH) {
+            setAuthError(`Email cannot exceed ${EMAIL_MAX_LENGTH} characters.`);
             setIsAuthSubmitting(false);
             return;
           }
@@ -336,8 +348,8 @@ function CheckoutContent() {
     }
 
     if (email.trim()) {
-      if (email.trim().length > 30) {
-        setEmailError('Email address cannot exceed 30 characters.');
+      if (email.trim().length > EMAIL_MAX_LENGTH) {
+        setEmailError(`Email address cannot exceed ${EMAIL_MAX_LENGTH} characters.`);
         hasError = true;
       } else if (!validateEmail(email)) {
         setEmailError('Please enter a valid email address (e.g. customer@gmail.com).');
@@ -373,9 +385,32 @@ function CheckoutContent() {
       return;
     }
 
+    // The bag keeps a copy of each product from when it was added. Check it against the
+    // current catalogue so the order never uses an old price or more units than are in stock.
+    const cartChanges = syncWithCatalogue((id) => productService.getProductById(id));
+    if (cartChanges.length > 0) {
+      setCartNotice(
+        cartChanges.map((c) => {
+          switch (c.kind) {
+            case 'removed':
+              return `"${c.name}" is no longer available and was removed from your bag.`;
+            case 'sold_out':
+              return `"${c.name}" just sold out and was removed from your bag.`;
+            case 'quantity_reduced':
+              return `Only ${c.value} of "${c.name}" left, so the quantity was reduced.`;
+            case 'price_changed':
+              return `The price of "${c.name}" is now ${formatBDT(c.value ?? 0)}.`;
+          }
+        })
+      );
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    setCartNotice(null);
+
     setIsSubmitting(true);
 
-    const orderNumber = `MELO-${Date.now().toString().slice(-6)}`;
+    const orderNumber = generateOrderNumber();
     const activeCustomer = customerService.getCurrentCustomer();
 
     const newOrder: Order = {
@@ -420,18 +455,7 @@ function CheckoutContent() {
       void customerService.addTrxIdToCustomer(phone, newOrder.trxId);
     }
 
-    // 3. Post to /api/orders server route to persist to database
-    void fetch('/api/orders', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order: newOrder }),
-    }).then(async (res) => {
-      if (!res.ok) {
-        console.warn('API /orders response status:', res.status, await res.text());
-      }
-    }).catch((err) => {
-      console.warn('Background sync to /api/orders failed:', err);
-    });
+    // 3. The order is written to the database by orderService.saveOrder() above (via /api/orders).
 
     // 4. Trigger automated email invoice in background (safe, inactive by default until Gmail credentials are set)
     void fetch('/api/send-invoice', {
@@ -547,7 +571,7 @@ function CheckoutContent() {
         {items.map(({ product, quantity }) => (
           <div key={product.id} className="flex items-center gap-3.5 py-3.5 first:pt-0">
             <div className="relative h-14 w-12 flex-shrink-0 overflow-hidden bg-[#F3EDE4] border border-[#E7E0D6]">
-              <Image src={product.imageUrl} alt={product.name} fill className="object-cover" />
+              <SafeImage src={product.imageUrl} alt={product.name} fill className="object-cover" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="truncate font-serif-display text-base font-medium text-[#1C1917]">
@@ -575,7 +599,7 @@ function CheckoutContent() {
             {t.checkout.delivery} ({deliveryZone === 'inside_dhaka' ? t.account.insideDhaka : t.account.outsideDhaka})
           </span>
           <span className="font-semibold text-[#1C1917]">
-            {subtotal >= 1500 ? (
+            {subtotal >= FREE_DELIVERY_THRESHOLD ? (
               <span className="text-emerald-700 font-bold uppercase tracking-wider text-[11px]">
                 {t.checkout.freeShippingBadge}
               </span>
@@ -648,6 +672,23 @@ function CheckoutContent() {
         </h1>
       </div>
 
+      {cartNotice && cartNotice.length > 0 && (
+        <div
+          role="alert"
+          className="mb-6 flex items-start gap-2.5 border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <div>
+            <p className="font-semibold">Your bag was updated. Please review it before placing your order.</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-4">
+              {cartNotice.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
       {!loggedInCustomer ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Auth Gate Card on Left */}
@@ -710,12 +751,12 @@ function CheckoutContent() {
                       <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
                         Mobile Phone Number or Email <span className="text-rose-600">*</span>
                       </label>
-                      <span className="text-[10px] text-[#78716C] font-mono">{authPhone.length}/30</span>
+                      <span className="text-[10px] text-[#78716C] font-mono">{authPhone.length}/{EMAIL_MAX_LENGTH}</span>
                     </div>
                     <input
                       type="text"
                       required
-                      maxLength={30}
+                      maxLength={EMAIL_MAX_LENGTH}
                       placeholder="017XXXXXXXX or user@example.com"
                       value={authPhone}
                       onChange={(e) => setAuthPhone(e.target.value.trim())}
@@ -762,6 +803,7 @@ function CheckoutContent() {
                     </button>
                   </div>
 
+                  {SHOW_DEMO_SIGN_IN && (
                   <div className="pt-2">
                     <button
                       type="button"
@@ -772,6 +814,7 @@ function CheckoutContent() {
                       ⚡ Fast Demo Sign In (Nusrat Jahan)
                     </button>
                   </div>
+                  )}
                 </form>
               ) : (
                 /* Registration Tab */
@@ -835,11 +878,11 @@ function CheckoutContent() {
                       <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
                         Email Address <span className="text-[#A8A29E] font-normal lowercase">(optional — for invoices)</span>
                       </label>
-                      <span className="text-[10px] text-[#78716C] font-mono">{authEmail.length}/30</span>
+                      <span className="text-[10px] text-[#78716C] font-mono">{authEmail.length}/{EMAIL_MAX_LENGTH}</span>
                     </div>
                     <input
                       type="email"
-                      maxLength={30}
+                      maxLength={EMAIL_MAX_LENGTH}
                       placeholder="customer@gmail.com"
                       value={authEmail}
                       onChange={(e) => setAuthEmail(e.target.value)}
@@ -986,7 +1029,7 @@ function CheckoutContent() {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
-                    {t.checkout.fullName} <span className="text-rose-600">*</span>
+                    {withoutRequiredMark(t.checkout.fullName)} <span className="text-rose-600">*</span>
                   </label>
                   <span className="text-[10px] text-[#78716C] font-mono">
                     {fullName.length}/30
@@ -1019,7 +1062,7 @@ function CheckoutContent() {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
-                    {t.checkout.phone} <span className="text-rose-600">*</span>
+                    {withoutRequiredMark(t.checkout.phone)} <span className="text-rose-600">*</span>
                   </label>
                   <span className="text-[10px] text-[#78716C] font-mono">
                     {phone.length}/11 digits
@@ -1060,12 +1103,12 @@ function CheckoutContent() {
                     Email Address <span className="text-[#A8A29E] font-normal lowercase tracking-normal">(optional — to receive your invoice copy)</span>
                   </label>
                   <span className="text-[10px] text-[#78716C] font-mono">
-                    {email.length}/30
+                    {email.length}/{EMAIL_MAX_LENGTH}
                   </span>
                 </div>
                 <input
                   type="email"
-                  maxLength={30}
+                  maxLength={EMAIL_MAX_LENGTH}
                   placeholder="e.g. customer@gmail.com"
                   value={email}
                   onChange={(e) => {
@@ -1089,7 +1132,7 @@ function CheckoutContent() {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
-                    {t.checkout.address} <span className="text-rose-600">*</span>
+                    {withoutRequiredMark(t.checkout.address)} <span className="text-rose-600">*</span>
                   </label>
                   <span className="text-[10px] text-[#78716C] font-mono">
                     {address.length}/250
@@ -1124,9 +1167,18 @@ function CheckoutContent() {
                 <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917] mb-2">
                   {t.checkout.deliveryZone}
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label={t.checkout.deliveryZone}>
                   <div
+                    role="radio"
+                    aria-checked={deliveryZone === 'inside_dhaka'}
+                    tabIndex={0}
                     onClick={() => setDeliveryZone('inside_dhaka')}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setDeliveryZone('inside_dhaka');
+                      }
+                    }}
                     className={`cursor-pointer border p-4 flex items-center justify-between transition ${
                       deliveryZone === 'inside_dhaka'
                         ? 'border-[#C5A059] bg-[#FAF7F2]'
@@ -1134,13 +1186,28 @@ function CheckoutContent() {
                     }`}
                   >
                     <div>
-                      <div className="font-semibold text-[#1C1917]">{t.checkout.insideDhaka}</div>
+                      <div className="font-semibold text-[#1C1917]">{withoutPrice(t.checkout.insideDhaka)}</div>
                     </div>
-                    <span className="font-serif-display text-lg font-bold text-[#1C1917]">৳60</span>
+                    {subtotal >= FREE_DELIVERY_THRESHOLD ? (
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                        {t.checkout.freeShippingBadge}
+                      </span>
+                    ) : (
+                      <span className="font-serif-display text-lg font-bold text-[#1C1917]">৳60</span>
+                    )}
                   </div>
 
                   <div
+                    role="radio"
+                    aria-checked={deliveryZone === 'outside_dhaka'}
+                    tabIndex={0}
                     onClick={() => setDeliveryZone('outside_dhaka')}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setDeliveryZone('outside_dhaka');
+                      }
+                    }}
                     className={`cursor-pointer border p-4 flex items-center justify-between transition ${
                       deliveryZone === 'outside_dhaka'
                         ? 'border-[#C5A059] bg-[#FAF7F2]'
@@ -1148,9 +1215,15 @@ function CheckoutContent() {
                     }`}
                   >
                     <div>
-                      <div className="font-semibold text-[#1C1917]">{t.checkout.outsideDhaka}</div>
+                      <div className="font-semibold text-[#1C1917]">{withoutPrice(t.checkout.outsideDhaka)}</div>
                     </div>
-                    <span className="font-serif-display text-lg font-bold text-[#1C1917]">৳120</span>
+                    {subtotal >= FREE_DELIVERY_THRESHOLD ? (
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                        {t.checkout.freeShippingBadge}
+                      </span>
+                    ) : (
+                      <span className="font-serif-display text-lg font-bold text-[#1C1917]">৳120</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1256,7 +1329,7 @@ function CheckoutContent() {
                       <div>
                         <div className="flex items-center justify-between mb-1">
                           <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#1C1917]">
-                            {t.checkout.trxId} <span className="text-rose-600">*</span>
+                            {withoutRequiredMark(t.checkout.trxId)} <span className="text-rose-600">*</span>
                           </label>
                           <span className="text-[9px] text-[#78716C] font-mono">
                             {trxId.length}/15
@@ -1273,7 +1346,7 @@ function CheckoutContent() {
                             setTrxId(clean);
                             if (trxIdError) setTrxIdError(null);
                           }}
-                          className={`w-full border px-3.5 py-2 text-xs font-mono uppercase focus:outline-none ${
+                          className={`w-full border px-3.5 py-2 text-xs font-mono uppercase placeholder:normal-case focus:outline-none ${
                             trxIdError
                               ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
                               : 'border-pink-300 focus:border-pink-600'

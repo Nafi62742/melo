@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { useRouter } from 'next/navigation';
 import { Product } from '@/core/models/product.model';
 import { productService } from '@/core/services/product.service';
@@ -135,7 +135,7 @@ export function ProductDetailFeature({ product: initialProduct }: ProductDetailF
       }
     }
     if (!cleanPhone) {
-      cleanPhone = '8801760887297';
+      cleanPhone = '8801522111036';
     }
 
     const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
@@ -238,11 +238,12 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
             className="group relative aspect-[4/5] w-full overflow-hidden bg-[#F3EDE4] border border-[#E7E0D6] cursor-zoom-in text-left block select-none"
             aria-label={`Enlarge and inspect ${product.name} image`}
           >
-            <Image
+            <SafeImage
               src={selectedImage || product.imageUrl}
               alt={product.name}
               fill
-              priority
+              loading="eager"
+              fetchPriority="high"
               unoptimized
               sizes="(max-width: 768px) 100vw, 50vw"
               className={`object-cover transition-transform duration-500 group-hover:scale-105 ${
@@ -295,7 +296,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                   }`}
                   aria-label={`Select product image view ${idx + 1}`}
                 >
-                  <Image src={img} alt={`View ${idx + 1}`} fill unoptimized className="object-cover" />
+                  <SafeImage src={img} alt={`View ${idx + 1}`} fill unoptimized className="object-cover" />
                 </button>
               ))}
             </div>

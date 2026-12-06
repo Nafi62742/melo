@@ -1,5 +1,8 @@
 # MELO --- Website Development Plan
 
+> [!NOTE]
+> **Status (2026-12-06): historical planning document.** The MVP described here has been built, with some changes. It uses **Next.js 16 + React 19** (not React + Vite), Supabase over its REST API, Vercel hosting, bKash (manual TrxID) and COD payments, a manual admin panel, and English/বাংলা UI. For how the code actually works, see [`ARCHITECTURE.md`](../reference/ARCHITECTURE.md).
+
 **Project:** MELO multi-category online store\
 **Initial market:** Bangladesh\
 **Document status:** Initial product and development plan\

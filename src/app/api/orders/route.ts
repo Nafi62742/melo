@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     const safeCustomerName = (order.customer.fullName || '').trim().slice(0, 30);
     const safeCustomerPhone = (order.customerPhone || order.customer.phone || '').trim().slice(0, 14);
     const safeDeliveryAddress = (order.customer.address || '').trim().slice(0, 250);
-    const safeCustomerEmail = order.customer.email ? order.customer.email.trim().slice(0, 30) : undefined;
+    const safeCustomerEmail = order.customer.email ? order.customer.email.trim().slice(0, 100) : undefined;
     const safeNotes = order.customer.notes ? order.customer.notes.trim().slice(0, 200) : undefined;
     const safeTrxId = order.trxId ? order.trxId.trim().toUpperCase().slice(0, 15) : null;
     const safeBkashSenderNumber = order.bkashSenderNumber ? order.bkashSenderNumber.trim().slice(0, 14) : null;

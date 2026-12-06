@@ -1,0 +1,311 @@
+# MELO — Architecture & Codebase Reference
+
+The technical reference for the MELO storefront and admin dashboard as it exists in the code today. Setup guides live in the other files in this folder (see [`README.md`](../README.md)).
+
+_Last reviewed against the code: 2026-12-06._
+
+---
+
+## 1. Stack
+
+| Layer | Choice |
+| :--- | :--- |
+| Framework | **Next.js 16.4** (App Router, Turbopack) + **React 19.3** |
+| Language | TypeScript 5 (strict, no `any`) |
+| Styling | Tailwind CSS v4 (via `@tailwindcss/turbopack` loader in [`next.config.ts`](../../next.config.ts)) + custom utilities in [`globals.css`](../../src/app/globals.css) |
+| Fonts | `Cormorant Garamond` (`--font-serif`) + `Plus Jakarta Sans` (`--font-sans`), loaded in [`layout.tsx`](../../src/app/layout.tsx) |
+| Icons | `lucide-react` |
+| Database | Supabase (PostgreSQL), called directly over the **PostgREST REST API** with `fetch` — there is no `@supabase/supabase-js` dependency |
+| Email | `nodemailer` over Gmail SMTP (off by default) |
+| Analytics | `@vercel/analytics` |
+| Images | `sharp` (dev-only) via [`scripts/convert-to-webp.mjs`](../../scripts/convert-to-webp.mjs) |
+| Tests | Jest 30 (`next/jest`, `node` environment) |
+| Hosting | Vercel (production deploys from the `live` branch) |
+
+> [!IMPORTANT]
+> This Next.js version has breaking changes from older releases. Read [`AGENTS.md`](../ai/AGENTS.md) and the bundled guides in `node_modules/next/dist/docs/` before changing routing, caching, or config.
+
+---
+
+## 2. Folder Layout
+
+```
+melo/
+├── src/
+│   ├── app/            # App Router routes — thin wrappers that mount a feature
+│   ├── core/           # Models, data, repositories, services, i18n, utils, email templates
+│   ├── features/       # Page-level feature modules (home, catalog, checkout, admin, …)
+│   └── shared/         # Reusable UI components (navbar, footer, cart drawer, …)
+├── supabase/           # SQL scripts + CSV import files
+├── scripts/            # convert-to-webp.mjs (image pipeline)
+├── Products/           # Raw source photos (JPG + iPhone HEIC) — input to the image script
+├── public/             # Served assets: products/*.webp, slideshow/*.webp, icons, manifest
+├── melo_icons_png/     # Master copies of the brand icons
+├── scratch/            # One-off codemod scripts used during refactors (not part of the app)
+└── docs/               # Documentation: reference/, setup/, plans/, archive/, ai/ (see docs/README.md)
+```
+
+### Layering rules
+
+```
+src/app  ──mounts──▶  src/features  ──uses──▶  src/shared
+                            │                      │
+                            └──────────┬───────────┘
+                                       ▼
+                   src/core/services  (domain logic, React contexts)
+                                       ▼
+                   src/core/repositories  (all I/O: Supabase REST + localStorage)
+                                       ▼
+                   src/core/models  +  src/core/data  (types + offline seed data)
+```
+
+- **Routes never contain logic.** Each `page.tsx` renders one `*Feature` component (and sets `metadata`).
+- **Services never touch storage or the network directly.** They delegate to a repository.
+- **Repositories** are the only place that calls `fetch` against Supabase or reads/writes `localStorage`.
+- Barrel files (`index.ts`) exist for `models`, `services`, `repositories`, `data`, and `utils`.
+
+---
+
+## 3. Routes
+
+| Route | Page file | Feature | Notes |
+| :--- | :--- | :--- | :--- |
+| `/` | [`app/page.tsx`](../../src/app/page.tsx) | `HomeFeature` | Hero copy and showcase pieces come from `storeContentService` |
+| `/shop` | [`app/shop/page.tsx`](../../src/app/shop/page.tsx) | `CatalogFeature` | Supports `?category=<slug>` filtering |
+| `/product/[slug]` | [`app/product/[slug]/page.tsx`](../../src/app/product/[slug]/page.tsx) | `ProductDetailFeature` | Server component: tries Supabase first, then falls back to the local catalogue. `generateStaticParams` pre-renders every slug |
+| `/checkout` | [`app/checkout/page.tsx`](../../src/app/checkout/page.tsx) | `CheckoutFeature` | |
+| `/account` | [`app/account/page.tsx`](../../src/app/account/page.tsx) | `AccountFeature` | Customer login/register + order tracking |
+| `/admin` | [`app/admin/page.tsx`](../../src/app/admin/page.tsx) | `AdminClient` → `AdminFeature` | Opens on **Catalogue → Products** |
+| `/admin/orders` | [`app/admin/orders/page.tsx`](../../src/app/admin/orders/page.tsx) | `AdminClient initialSection="orders"` | Opens on **Orders & bKash** |
+| `POST /api/orders` | [`app/api/orders/route.ts`](../../src/app/api/orders/route.ts) | — | Server-side order insert into Supabase |
+| `POST /api/send-invoice` | [`app/api/send-invoice/route.ts`](../../src/app/api/send-invoice/route.ts) | — | Gmail invoice email (inactive unless enabled) |
+
+The root layout wraps every page in `I18nProvider → CartProvider → WishlistProvider` and mounts `Navbar`, `Footer`, `CartDrawer`, `WishlistDrawer`, `ChatWidget`, and Vercel `Analytics`.
+
+---
+
+## 4. Data Strategy: Local-First with Supabase Sync
+
+The store works **with or without** a database:
+
+1. **Offline seed data** in `src/core/data/` (54 products, 3 product types, 4 store links, default hero content) is used on first load.
+2. Everything the browser changes is cached in **`localStorage`** so the site keeps working with no Supabase keys.
+3. When `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set, repositories also read from and write to Supabase. Writes are fire-and-forget (`void repo.xxxInDb(...)`) — the UI updates from local state immediately.
+4. In the admin, **Sync to DB** pushes the local product types, products, and store links up to Supabase (`adminService.pushAllToDatabase`). On load the admin pulls everything down (`adminService.syncAllFromDatabase`).
+
+### `localStorage` keys
+
+| Key | Owner | Contents |
+| :--- | :--- | :--- |
+| `melo_products_catalogue_v3` | `productRepository` | Product catalogue |
+| `melo_product_types_v1` | `productTypeRepository` | Product types |
+| `melo_orders` | `orderRepository` | Orders |
+| `melo_bkash_number` | `orderRepository` | bKash collection number set in admin |
+| `melo_store_links` | `storeLinkRepository` | Chat/social URLs |
+| `melo_store_content_v1` | `storeContentRepository` | Homepage hero content |
+| `melo_customers_list`, `melo_current_customer` | `customerRepository` | Customer profiles + signed-in customer |
+| `melo_admin_authenticated` | `adminRepository` | Admin session flag (also in `sessionStorage`) |
+| `melo_cart`, `melo_wishlist` | `CartProvider`, `WishlistProvider` | Bag and wishlist |
+| `melo_lang` | `I18nProvider` | `en` or `bn` |
+| `melo_business_sourcing`, `_expenses`, `_tasks`, `_notes` | Admin **Operations** page | Local-only, never synced |
+| `melo_admin_sidebar_collapsed`, `melo_admin_nav_closed_groups` | `AdminShell` | Admin sidebar collapsed state and which nav sections are closed |
+
+> Bumping a `_vN` suffix is how a stale cached catalogue gets discarded after a data change.
+
+---
+
+## 5. Core Modules (`src/core/`)
+
+### Models (`models/`)
+`Product`, `ProductType`, `Category`, `CartItem`/`CartSummary`, `Order` (+ `OrderStatus`, `PaymentStatus`, `PaymentMethod`, `DeliveryZone`, `OrderSource`), `CustomerProfile`, `StoreLink`, `StoreContent`/`HeroContent`.
+
+Key enums:
+
+| Type | Values |
+| :--- | :--- |
+| `OrderStatus` | `pending` → `confirmed` → `dispatched` → `delivered` (or `cancelled`) |
+| `PaymentStatus` | `pending`, `verified`, `failed` |
+| `PaymentMethod` | `bkash`, `cod`, `card` (card is hidden at checkout) |
+| `DeliveryZone` | `inside_dhaka`, `outside_dhaka` |
+| `OrderSource` | `website`, `whatsapp`, `messenger` |
+
+### Repositories (`repositories/`)
+`supabase.client.ts` holds the shared REST client (`baseUrl`, `getHeaders()`, `isConfigured()`, `checkConnection()`). Domain repositories: `product`, `product-type`, `order`, `customer`, `store-link`, `store-content`, `admin`. Each exposes `loadLocal`/`saveLocal` plus `fetch…FromDb`/`upsert…InDb`/`delete…FromDb` style methods.
+
+### Services (`services/`)
+| Service | Responsibility |
+| :--- | :--- |
+| `productService` | Catalogue queries (by slug/category/featured/new/search), stock changes, CRUD, CSV import diff, DB sync |
+| `productTypeService` | Product type CRUD + sync |
+| `orderService` | Save orders, track by phone / order number / tracking number / TrxID, update status, payment status, tracking and TrxID |
+| `customerService` | Register/login (phone or email + password), auto-create customers from orders, saved TrxIDs |
+| `storeLinkService` | WhatsApp/Messenger/social URLs; normalises `017…` numbers into `https://wa.me/88017…` |
+| `storeContentService` | Editable hero content for the homepage |
+| `adminService` | Admin login/logout, DB health check, push/pull all data |
+| `supabaseService` | Legacy facade over the repositories |
+| `CartProvider` / `useCart` | Bag state, delivery zone, delivery fee, totals |
+| `WishlistProvider` | Wishlist IDs |
+
+### Other
+- `i18n/` — `en.ts` and `bn.ts` dictionaries + `I18nProvider` / `useI18n` (English and বাংলা).
+- `emails/invoice-template.ts` — `generateInvoiceHtml(order)`.
+- `utils/` — `formatBDT`, `slugify`, CSV parse/export/merge, `reveal` (scroll animations), courier tracking-URL builders (`tracking.util.ts`: Steadfast, Pathao, Paperfly, RedX, Sundarban).
+
+---
+
+## 6. Business Rules (as coded)
+
+| Rule | Value | Where |
+| :--- | :--- | :--- |
+| Delivery fee — Inside Dhaka | **৳60** | `cart.context.tsx` |
+| Delivery fee — Outside Dhaka | **৳120** | `cart.context.tsx` |
+| Free delivery threshold | Subtotal **≥ ৳1,500** | `cart.context.tsx`, `admin.feature.tsx` |
+| COD handling fee | **+৳10** added to the order total | `checkout.feature.tsx`, `admin.feature.tsx` |
+| Estimated delivery | Inside Dhaka 24–48 hours; Outside Dhaka 3–4 business days | checkout + admin |
+| Order number | `MELO-YYMMDD-XXXXX` (5 random characters, no look-alikes); ID is `ord-<timestamp>` | `core/utils/order-number.util.ts`, used by checkout and admin manual orders |
+| Payment at checkout | **bKash** (manual TrxID, max 15 chars, required) and **COD**. Card is behind `SHOW_CARD_PAYMENT = false` | `checkout.feature.tsx` |
+| Stock | Decremented in the browser when an order is placed; cart quantity is capped at stock | checkout, `cart.context.tsx` |
+| New orders | Always start as `status: 'pending'`, `paymentStatus: 'pending'` | checkout |
+
+> [!NOTE]
+> For COD orders, `order.total = subtotal + deliveryFee + 10`, so `subtotal + deliveryFee` does not equal `total`. Reports that recompute totals need to account for the COD fee.
+
+### Checkout flow
+
+1. Validate the form (BD phone format, email up to 100 characters, bKash TrxID and sender number).
+2. Check the bag against the current catalogue with `syncWithCatalogue()` (`cart.context.tsx`). If a piece is gone or sold out, its quantity exceeds stock, or its price changed, the bag is updated, a notice explains what changed, and the order is **not** placed until the customer submits again.
+3. Build the `Order` and call `orderService.saveOrder()`. This saves it locally, inserts it into the DB via `/api/orders`, and links or creates the customer record.
+4. Decrement stock for each item; save the TrxID on the customer profile.
+5. `POST /api/send-invoice` in the background.
+6. Show the confirmation screen and clear the cart.
+
+The **Fast Demo Sign In** button on the checkout sign-in card is shown only when `NODE_ENV !== 'production'`.
+
+### `/api/orders`
+Uses `SUPABASE_SERVICE_ROLE_KEY` if set (falls back to the anon key). Trims every text field to a length limit, then tries a **full payload** (tracking columns from `customers_and_tracking.sql`). If that fails it retries with the **base payload** (columns from `schema.sql` only). With no Supabase env vars it returns `{ success: true, offline: true }`.
+
+---
+
+## 7. Admin Dashboard (`src/features/admin/`)
+
+Login is checked against the hardcoded default admin first, then against `public.admins` in Supabase. The session is a browser storage flag.
+
+The dashboard is client-only (`app/admin/admin-client.tsx` loads it with `ssr: false`) and is wrapped in `AdminShell` (`components/admin-shell.tsx`):
+- A grouped sidebar on the left with a coloured icon for each page.
+  - Each section header (Sales, Catalogue, …) opens and closes its section like a dropdown. A closed section shows a red dot when it holds an alert.
+  - On desktop the top-bar button collapses the sidebar to a 76px icon rail.
+  - Both choices are saved in `localStorage`.
+  - Below `lg` the sidebar becomes a slide-out drawer that closes on Escape or a backdrop click.
+- A sticky top bar showing the page title and description, the actions for the current page, **Sync to DB** and the notification bell.
+
+| Sidebar group | Page | Contents |
+| :--- | :--- | :--- |
+| **Sales** | Orders & bKash | Order list with status tabs and search, manual bKash verification, status changes, courier + tracking number, bKash collection number setting (`orders-tab.tsx`). Top bar: **Manual Order (WA/FB)** |
+| | Customers | Customer directory with order history and totals (`customers-tab.tsx`). Top bar: **Manual Order (WA/FB)** |
+| **Catalogue** | Products | Metric cards plus the product list with search, category and stock filters, stock stepper and quick stock actions (`products-tab.tsx`, `admin-metrics.tsx`). The table shows from 1360px wide; narrower screens get a card list. Top bar: **Import CSV**, **Export CSV**, **Add New Piece** |
+| | Product Types | Add or remove categories (`product-types-tab.tsx`) |
+| **Storefront** | Homepage & Hero | Hero showcase pieces, headline copy, trust metrics, announcement ticker (`homepage-tab.tsx`) |
+| | Chat & URLs | WhatsApp/Messenger chat links and custom social or footer URLs (`links-tab.tsx`) |
+| **Insights** | Profit & Analytics | Landed cost, expected and realized profit, breakdown by product type (`analytics-tab.tsx`) |
+| **Business** | Operations | Sourcing, expenses, tasks and notes. Stored in `localStorage` only (`operations-tab.tsx`) |
+
+The Orders sidebar item shows a red badge with the number of pending orders.
+
+The notification bell (`components/admin-notices.tsx`) lists pending orders, unverified bKash payments, overdue shipments (2+ days), sold-out or low-stock items, and DB connection problems.
+
+All pages except Products, and all modals, are loaded on demand with `next/dynamic`. Modals mount only while they are open.
+
+Modals: `product-modal`, `delete-product-modal`, `manual-order-modal`, `image-zoom-modal`.
+
+The manual order modal is a three-step form:
+1. Customer: channel, returning-customer autofill, name, phone, address.
+2. Delivery & payment: selectable cards.
+3. Pieces: a searchable picker with inline quantity steppers.
+
+The footer, with the running total, stays visible. On phones the modal opens as a bottom sheet.
+
+Admin colours and the shared button and input classes live in `admin.palette.ts` (`adminTheme`). The admin uses a neutral slate palette with sentence-case labels. The storefront palette appears only in the Homepage tab previews and the login screen.
+
+---
+
+## 8. Shared Components (`src/shared/`)
+
+| Component | Used by |
+| :--- | :--- |
+| `navbar`, `footer`, `cart-drawer`, `wishlist-drawer`, `chat-widget` | Root layout |
+| `product-card` | Home, catalog, product detail |
+| `quick-view-modal` | Home, catalog |
+| `safe-image` | **Every product image.** Drop-in wrapper for `next/image` that shows `public/images/fallback-product.svg` when the URL is empty or fails to load |
+| `floating-chat`, `hero-slideshow` | **Not currently imported anywhere** (kept for reuse) |
+
+---
+
+## 9. Database (Supabase)
+
+| Table | Created by | Purpose |
+| :--- | :--- | :--- |
+| `admins` | `schema.sql` | Admin logins |
+| `product_types` | `schema.sql` / `product_types.sql` | Categories; `products.category` is a foreign key to `product_types.slug` |
+| `products` | `schema.sql` | Catalogue (camelCase quoted columns, e.g. `"priceBDT"`) |
+| `orders` | `schema.sql` (base) + `customers_and_tracking.sql` (tracking columns) | Orders; `customer` and `items` are JSONB |
+| `customers` | `customers_and_tracking.sql` | Customer accounts (snake_case columns) |
+| `store_links` | `schema.sql` / `store_links.sql` | Chat/social URLs |
+| `store_content` | `store_content.sql` | Homepage hero JSON (`key = 'home_content'`) |
+
+The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/DATABASE_AND_CHAT_SETUP.md). Proposed security and performance improvements are in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/DATABASE_OPTIMIZATION_PLAN.md). CSV files for bulk import are in `supabase/csv/` (the copies at `supabase/*.csv` are identical duplicates).
+
+---
+
+## 10. Environment Variables
+
+| Variable | Side | Required | Purpose |
+| :--- | :--- | :--- | :--- |
+| `NEXT_PUBLIC_SUPABASE_URL` | client + server | for DB | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client + server | for DB | Supabase anon key |
+| `SUPABASE_URL` | server | optional | Overrides the URL in `/api/orders` |
+| `SUPABASE_SERVICE_ROLE_KEY` | server | optional | Used by `/api/orders` instead of the anon key. **Never prefix with `NEXT_PUBLIC_`** |
+| `NEXT_PUBLIC_SITE_URL` | client + server | optional | `metadataBase` for OG tags (default `https://melo-bd.vercel.app`) |
+| `NEXT_PUBLIC_BKASH_NUMBER` | client | optional | Default bKash collection number |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | client | optional | Default WhatsApp link (`88017…`) |
+| `NEXT_PUBLIC_MESSENGER_USERNAME` | client | optional | Default Messenger link |
+| `ENABLE_EMAIL_INVOICES` | server | optional | `true` turns on invoice emails |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | server | with invoices | Gmail SMTP login |
+| `STORE_NOTIFICATION_EMAIL` | server | optional | BCC copy of every invoice |
+
+Values from the database (bKash number in admin, store links) override the `NEXT_PUBLIC_*` defaults.
+
+---
+
+## 11. Testing
+
+Four unit-test files, all for `core/`:
+
+```
+src/core/services/product.service.test.ts
+src/core/services/order.service.test.ts
+src/core/utils/currency.util.test.ts
+src/core/utils/slug.util.test.ts
+```
+
+Run only the file you are working on (`npx jest <path>`). There are no component or end-to-end tests. See [`COMMANDS.md`](./COMMANDS.md).
+
+---
+
+## 12. Known Issues & Security Notes
+
+These are facts about the current code, listed so they are not missed before scaling up:
+
+1. **Admin auth is client-side only.** The default admin email and password are hardcoded in `admin.repository.ts` and seeded in `schema.sql`, and the session is a `localStorage` flag. Anyone who reads the JS bundle can sign in. Change the credentials and move auth to the server (e.g. Supabase Auth) before relying on it.
+2. **RLS policies are fully open.** Every table uses `USING (true) WITH CHECK (true)`, so anyone with the public anon key can read and write products, orders, customers, store links, and **read `public.admins`**.
+3. **Passwords are stored in plain text** in `admins.password` and `customers.password`.
+4. **Stock is decremented in the browser**, so two customers can buy the last unit at the same time. Checkout now re-checks stock just before ordering, which narrows the window but does not close it; the fix is the `place_order` function in the database plan.
+5. `images.unoptimized: true` in `next.config.ts` means the `formats` (AVIF/WebP) setting has no effect; product images are already pre-converted WebP files.
+6. **`costPriceCNY` is used as taka.** Profit & Analytics computes `priceBDT − (costPriceCNY + shipping per piece)` with no currency conversion, so the field effectively holds the per-piece cost in BDT despite its name.
+7. **The invoice email's WhatsApp link is hardcoded** in `invoice-template.ts` and ignores the Chat & URLs setting.
+8. `schema.sql` uses `CREATE POLICY` without `DROP POLICY IF EXISTS`, so running it a second time fails on the policy statements. The other SQL files are safe to re-run.
+9. **The account page downloads every order.** Order tracking and "My orders" call `orderService.syncFromDatabase()`, which fetches the whole `orders` table into the visitor's browser and filters by phone there, so any visitor can see other customers' orders.
+10. **Order prices and totals come from the browser.** `/api/orders` stores whatever subtotal, fees and total it is sent.
+11. **Admin lists are capped at 1,000 rows.** Orders and customers are fetched with `select=*` and no pagination, and Supabase returns at most 1,000 rows by default.
+12. **The quick demo customer** (`01700000000` / `melo1234`) is seeded into the database by `customers_and_tracking.sql`.
+
+Fixes for 1–3 and 9–12 are planned in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/DATABASE_OPTIMIZATION_PLAN.md).

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Sparkles, ArrowRight } from 'lucide-react';
 
@@ -138,12 +138,13 @@ export function HeroSlideshow() {
               }`}
             >
               {/* Background Image */}
-              <Image
+              <SafeImage
                 src={slide.image}
                 alt={slide.title}
                 fill
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 90vw, 1200px"
-                priority={index === 0}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                fetchPriority={index === 0 ? 'high' : 'auto'}
                 className={`object-cover object-center transition-transform duration-[6000ms] ease-out ${
                   isActive ? 'scale-105' : 'scale-100'
                 }`}

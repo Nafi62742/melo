@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState, useMemo } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Product } from '@/core/models/product.model';
 import { ProductType } from '@/core/models/product-type.model';
 import { StoreContent } from '@/core/models/store-content.model';
@@ -216,7 +216,7 @@ export function HomeFeature() {
                   href={heroPrimaryProduct ? `/product/${heroPrimaryProduct.slug}` : '/shop'}
                   className="group relative block aspect-[4/5] w-full overflow-hidden arch-frame bg-[#F3EDE4] border border-[#E7E0D6] shadow-2xl"
                 >
-                  <Image
+                  <SafeImage
                     src={heroPrimaryProduct?.imageUrl || '/products/earrings/Wreath%20Flowers.webp'}
                     alt={
                       heroPrimaryProduct
@@ -224,7 +224,8 @@ export function HomeFeature() {
                         : 'Wreath Flowers — French Light Luxury Ear Clip'
                     }
                     fill
-                    priority
+                    loading="eager"
+                    fetchPriority="high"
                     sizes="(max-width: 1024px) 90vw, 420px"
                     className="object-cover transition-transform duration-700 group-hover:scale-105"
                   />
@@ -258,7 +259,7 @@ export function HomeFeature() {
                   className="hidden sm:flex items-center gap-3.5 absolute -bottom-6 -left-8 bg-white/95 backdrop-blur-md border border-[#E7E0D6] p-3 shadow-xl hover:border-[#C5A059] transition-all max-w-[240px]"
                 >
                   <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden bg-[#F3EDE4] border border-[#E7E0D6]">
-                    <Image
+                    <SafeImage
                       src={heroSecondaryProduct?.imageUrl || '/products/rings/J008%20gold.webp'}
                       alt={heroSecondaryProduct?.name || 'Minimalist Band - J008 Gold'}
                       fill
@@ -332,7 +333,7 @@ export function HomeFeature() {
             >
               <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#F3EDE4]">
                 {cat.imageUrl && (
-                  <Image
+                  <SafeImage
                     src={cat.imageUrl}
                     alt={cat.name}
                     fill
@@ -422,7 +423,7 @@ export function HomeFeature() {
         <div className="grid grid-cols-1 lg:grid-cols-12 border border-[#E7E0D6] bg-white overflow-hidden">
           {/* Left Visual Column */}
           <div className="lg:col-span-6 relative min-h-[340px] sm:min-h-[440px] bg-[#F3EDE4]">
-            <Image
+            <SafeImage
               src="/products/earrings/Love%20Cross-Link%20all%20with%20transparent%20silicone%20cushion.webp"
               alt="French Ear Clips with Transparent Silicone Cushion"
               fill

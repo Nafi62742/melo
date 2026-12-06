@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import Image from 'next/image';
+import { SafeImage, FALLBACK_IMAGE_SRC } from '@/shared/safe-image/safe-image.component';
 import {
   X,
   ChevronLeft,
@@ -11,7 +11,6 @@ import {
   ZoomOut,
   RotateCcw,
   Loader2,
-  AlertTriangle,
 } from 'lucide-react';
 
 interface ProductLightboxProps {
@@ -262,13 +261,12 @@ function ProductLightboxContent({
             className="flex flex-col items-center justify-center p-8 text-center max-w-md z-20"
             onClick={(e) => e.stopPropagation()}
           >
-            <AlertTriangle className="w-10 h-10 text-amber-500 mb-3" />
-            <h4 className="font-serif-display text-lg text-white font-medium mb-1">
-              Image Could Not Be Loaded
-            </h4>
-            <p className="text-xs text-[#A8A29E] mb-4 font-mono break-all">
-              {currentImage}
-            </p>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={FALLBACK_IMAGE_SRC}
+              alt={`${productName} — image unavailable`}
+              className="max-h-[70vh] max-w-[80vw] object-contain shadow-2xl rounded-xs select-none"
+            />
           </div>
         ) : (
           /* Scaled Image Frame */
@@ -341,7 +339,7 @@ function ProductLightboxContent({
                   : 'border-[#3E3832] opacity-60 hover:opacity-100'
               }`}
             >
-              <Image
+              <SafeImage
                 src={img}
                 alt={`Thumbnail ${idx + 1}`}
                 fill

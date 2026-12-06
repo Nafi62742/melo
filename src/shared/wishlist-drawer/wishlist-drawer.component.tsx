@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Product } from '@/core/models/product.model';
 import { useWishlist } from '@/core/services/wishlist.context';
 import { useCart } from '@/core/services/cart.context';
@@ -120,7 +120,7 @@ export function WishlistDrawer() {
                       onClick={() => setIsWishlistDrawerOpen(false)}
                       className="relative h-24 w-20 flex-shrink-0 overflow-hidden bg-[#F3EDE4] border border-[#E7E0D6]"
                     >
-                      <Image
+                      <SafeImage
                         src={product.imageUrl}
                         alt={product.name}
                         fill

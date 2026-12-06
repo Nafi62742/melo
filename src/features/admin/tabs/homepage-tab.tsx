@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
-import Image from 'next/image';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import Link from 'next/link';
 import { Product } from '@/core/models/product.model';
 import { HeroContent, StoreContent } from '@/core/models/store-content.model';
 import { storeContentService } from '@/core/services/store-content.service';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { adminTheme } from '../admin.palette';
 import {
-  Sparkles,
   Save,
   RotateCcw,
   ExternalLink,
@@ -73,62 +73,31 @@ export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) 
   };
 
   return (
-    <div className="space-y-8 max-w-6xl">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border border-[#E7E0D6] bg-white p-6 shadow-xs rounded-xl">
-        <div>
-          <div className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A7B3E] mb-1">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>{t.admin.homepageTab.badge}</span>
-          </div>
-          <h2 className="font-serif-display text-2xl font-semibold text-[#1C1917]">
-            {t.admin.homepageTab.title}
-          </h2>
-          <p className="text-xs text-[#78716C] mt-1">
-            {t.admin.homepageTab.subtitle}
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
+    <div className="space-y-6">
+      {/* Action bar (the page title lives in the admin top bar) */}
+      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <p className="text-sm text-slate-500">{t.admin.homepageTab.subtitle}</p>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <Link
             href="/"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 border border-[#E7E0D6] bg-[#FAF7F2] px-3.5 py-2 text-xs font-semibold text-[#1C1917] hover:border-[#1C1917] transition rounded-lg shadow-2xs"
+            className={adminTheme.button.secondary}
           >
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="h-4 w-4" />
             <span>{t.admin.homepageTab.viewStorefront}</span>
           </Link>
-
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex items-center gap-1.5 border border-[#E7E0D6] bg-white px-3.5 py-2 text-xs font-semibold text-[#78716C] hover:text-[#1C1917] hover:border-[#1C1917] transition cursor-pointer rounded-lg shadow-2xs"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
+          <button type="button" onClick={handleReset} className={adminTheme.button.secondary}>
+            <RotateCcw className="h-4 w-4" />
             <span>{t.admin.homepageTab.reset}</span>
           </button>
-
           <button
             type="button"
             onClick={handleSave}
-            className={`inline-flex items-center gap-2 px-5 py-2 text-xs font-semibold uppercase tracking-wider transition shadow-2xs cursor-pointer rounded-lg ${
-              isSaved
-                ? 'bg-emerald-700 text-white'
-                : 'bg-[#1C1917] text-[#FAF7F2] hover:bg-[#9A7B3E]'
-            }`}
+            className={isSaved ? adminTheme.button.success : adminTheme.button.primary}
           >
-            {isSaved ? (
-              <>
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{t.admin.homepageTab.saved}</span>
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4" />
-                <span>{t.admin.homepageTab.saveChanges}</span>
-              </>
-            )}
+            {isSaved ? <CheckCircle2 className="h-4 w-4" /> : <Save className="h-4 w-4" />}
+            <span>{isSaved ? t.admin.homepageTab.saved : t.admin.homepageTab.saveChanges}</span>
           </button>
         </div>
       </div>
@@ -195,7 +164,7 @@ export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) 
             {primarySelectedProduct && (
               <div className="pt-3 border-t border-[#E7E0D6] flex items-center gap-3">
                 <div className="relative h-16 w-14 flex-shrink-0 overflow-hidden bg-white border border-[#E7E0D6]">
-                  <Image
+                  <SafeImage
                     src={primarySelectedProduct.imageUrl}
                     alt={primarySelectedProduct.name}
                     fill
@@ -273,7 +242,7 @@ export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) 
             {secondarySelectedProduct && (
               <div className="pt-3 border-t border-[#E7E0D6] flex items-center gap-3">
                 <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden bg-white border border-[#E7E0D6]">
-                  <Image
+                  <SafeImage
                     src={secondarySelectedProduct.imageUrl}
                     alt={secondarySelectedProduct.name}
                     fill

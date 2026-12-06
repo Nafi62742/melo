@@ -26,10 +26,17 @@ npm run deploy:prod    # Deploy to live production URL
 ```
 
 ### Publish Changes to Live Website (Vercel `live` branch)
+Work happens on `dev` → merged into `main` → merged into `live` (only `live` deploys). See [`VERCEL_DEPLOYMENT.md`](../setup/VERCEL_DEPLOYMENT.md).
 ```bash
 git checkout live
 git merge main
 git push origin live
+```
+
+### First-Time Setup
+```bash
+npm install
+cp .env.example .env.local   # then fill in the values you need (all optional for local dev)
 ```
 
 ---
@@ -63,16 +70,26 @@ npm run test:watch
 npm run lint
 ```
 
+### Type-Check Without Building
+```bash
+npx tsc --noEmit
+```
+
 ---
 
 ## 🖼️ Image Conversion & Assets
 
-### Convert Labeled Images to WebP
-Converts all named product photos to lightweight `.webp` format and outputs them to `public/products/`:
+### Convert Product Photos to WebP
 ```bash
 npm run convert-images
 ```
-*(Script source is located at `scripts/convert-to-webp.mjs`)*
+*(Script source: [`scripts/convert-to-webp.mjs`](../../scripts/convert-to-webp.mjs))*
+
+What it does:
+* **Named photos** in `Products/Ear Rings`, `Products/Rings`, and `Products/Bracelets` → WebP (quality 85) in `public/products/earrings`, `rings`, and `bracelets`. Old `IMG_*` and `.jpg` files in those output folders are deleted first.
+* **iPhone photos** (`IMG_*.HEIC`) → WebP in `public/slideshow/`. This step uses the macOS-only `sips` tool, so it only works on a Mac.
+
+After adding a new photo, reference it from the product's `imageUrl` as `/products/<category>/<File%20Name>.webp` (spaces URL-encoded).
 
 ---
 
@@ -86,6 +103,12 @@ lsof -ti :3000 | xargs kill -9
 ### Clear Next.js Build Cache
 ```bash
 rm -rf .next
+```
+
+### Reset the Browser's Local Catalogue / Orders
+The store caches products, orders, cart, and settings in `localStorage` (keys starting with `melo_`). To start fresh, run this in the browser DevTools console:
+```js
+Object.keys(localStorage).filter(k => k.startsWith('melo_')).forEach(k => localStorage.removeItem(k));
 ```
 
 ### View Uncommitted File Changes (Git Status)

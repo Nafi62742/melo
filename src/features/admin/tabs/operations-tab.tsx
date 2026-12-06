@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import {
-  Briefcase,
   Package,
   DollarSign,
   CheckSquare,
@@ -13,6 +12,7 @@ import {
   CheckCircle,
 } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { adminTheme } from '../admin.palette';
 
 export interface SourcingItem {
   id: string;
@@ -341,35 +341,23 @@ export function AdminOperationsTab() {
   return (
     <div className="space-y-6">
       {/* Overview Info Header */}
-      <div className="bg-[#FAF7F2] border border-[#E7E0D6] p-5 rounded-xl shadow-xs">
+      <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-xl shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <Briefcase className="w-4 h-4 text-[#9A7B3E]" />
-              <h2 className="font-serif-display text-xl font-medium text-[#1C1917]">
-                {t.admin.operationsTab.title}
-              </h2>
-            </div>
-            <p className="mt-1 text-xs text-[#78716C] max-w-xl">
-              {t.admin.operationsTab.subtitle}
-            </p>
-          </div>
-
           {/* Quick Metrics */}
           <div className="flex items-center gap-3">
-            <div className="bg-white border border-[#E7E0D6] px-3.5 py-2 text-center rounded-lg shadow-2xs">
-              <span className="text-[10px] uppercase font-semibold text-[#78716C] block">
+            <div className="bg-white border border-slate-200 px-3.5 py-2 text-center rounded-lg shadow-2xs">
+              <span className="text-xs font-medium text-slate-500 block">
                 {t.admin.operationsTab.sourcedItems}
               </span>
-              <span className="font-serif-display text-lg font-bold text-[#1C1917]">
+              <span className="text-lg font-bold text-slate-900">
                 {sourcingItems.length}
               </span>
             </div>
-            <div className="bg-white border border-[#E7E0D6] px-3.5 py-2 text-center rounded-lg shadow-2xs">
-              <span className="text-[10px] uppercase font-semibold text-[#78716C] block">
+            <div className="bg-white border border-slate-200 px-3.5 py-2 text-center rounded-lg shadow-2xs">
+              <span className="text-xs font-medium text-slate-500 block">
                 {t.admin.operationsTab.loggedOverhead}
               </span>
-              <span className="font-serif-display text-lg font-bold text-[#9A7B3E]">
+              <span className="text-lg font-bold text-slate-700">
                 ৳{totalExpenseBDT.toLocaleString()}
               </span>
             </div>
@@ -377,43 +365,43 @@ export function AdminOperationsTab() {
         </div>
 
         {/* Sub-Tabs Navigation */}
-        <div className="flex items-center gap-2 border-t border-[#E7E0D6] mt-4 pt-4 overflow-x-auto scrollbar-none">
+        <div className="flex items-center gap-2 border-t border-slate-200 mt-4 pt-4 overflow-x-auto scrollbar-none">
           <button
             type="button"
             onClick={() => setSubTab('sourcing')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider transition cursor-pointer rounded-lg ${
+            className={`inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium whitespace-nowrap transition cursor-pointer rounded-lg ${
               subTab === 'sourcing'
-                ? 'bg-[#1C1917] text-white shadow-2xs'
-                : 'bg-white border border-[#E7E0D6] text-[#78716C] hover:text-[#1C1917]'
+                ? 'bg-slate-900 text-white shadow-2xs'
+                : 'bg-white border border-slate-200 text-slate-500 hover:text-slate-900'
             }`}
           >
-            <Package className="w-3.5 h-3.5 text-[#C5A059]" />
+            <Package className="w-3.5 h-3.5 text-slate-500" />
             <span>{t.admin.operationsTab.tabSourcing} ({sourcingItems.length})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSubTab('expenses')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider transition cursor-pointer rounded-lg ${
+            className={`inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium whitespace-nowrap transition cursor-pointer rounded-lg ${
               subTab === 'expenses'
-                ? 'bg-[#1C1917] text-white shadow-2xs'
-                : 'bg-white border border-[#E7E0D6] text-[#78716C] hover:text-[#1C1917]'
+                ? 'bg-slate-900 text-white shadow-2xs'
+                : 'bg-white border border-slate-200 text-slate-500 hover:text-slate-900'
             }`}
           >
-            <DollarSign className="w-3.5 h-3.5 text-[#C5A059]" />
+            <DollarSign className="w-3.5 h-3.5 text-slate-500" />
             <span>{t.admin.operationsTab.tabExpenses} (৳{totalExpenseBDT.toLocaleString()})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSubTab('tasks')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider transition cursor-pointer rounded-lg ${
+            className={`inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium whitespace-nowrap transition cursor-pointer rounded-lg ${
               subTab === 'tasks'
-                ? 'bg-[#1C1917] text-white shadow-2xs'
-                : 'bg-white border border-[#E7E0D6] text-[#78716C] hover:text-[#1C1917]'
+                ? 'bg-slate-900 text-white shadow-2xs'
+                : 'bg-white border border-slate-200 text-slate-500 hover:text-slate-900'
             }`}
           >
-            <CheckSquare className="w-3.5 h-3.5 text-[#C5A059]" />
+            <CheckSquare className="w-3.5 h-3.5 text-slate-500" />
             <span>
               {t.admin.operationsTab.tabTasks} ({tasks.filter((tItem) => !tItem.completed).length}/{tasks.length})
             </span>
@@ -422,13 +410,13 @@ export function AdminOperationsTab() {
           <button
             type="button"
             onClick={() => setSubTab('notes')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider transition cursor-pointer rounded-lg ${
+            className={`inline-flex items-center gap-2 px-3 py-1.5 text-sm font-medium whitespace-nowrap transition cursor-pointer rounded-lg ${
               subTab === 'notes'
-                ? 'bg-[#1C1917] text-white shadow-2xs'
-                : 'bg-white border border-[#E7E0D6] text-[#78716C] hover:text-[#1C1917]'
+                ? 'bg-slate-900 text-white shadow-2xs'
+                : 'bg-white border border-slate-200 text-slate-500 hover:text-slate-900'
             }`}
           >
-            <FileText className="w-3.5 h-3.5 text-[#C5A059]" />
+            <FileText className="w-3.5 h-3.5 text-slate-500" />
             <span>{t.admin.operationsTab.tabNotes}</span>
           </button>
         </div>
@@ -440,13 +428,13 @@ export function AdminOperationsTab() {
       {subTab === 'sourcing' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-serif-display text-lg font-medium text-[#1C1917]">
+            <h3 className="text-lg font-medium text-slate-900">
               {t.admin.operationsTab.sourcingTitle}
             </h3>
             <button
               type="button"
               onClick={() => setIsAddingSourcing(!isAddingSourcing)}
-              className="inline-flex items-center gap-1.5 boutique-btn-primary px-3.5 py-2 text-xs cursor-pointer rounded-lg shadow-2xs"
+              className={adminTheme.button.primary}
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{isAddingSourcing ? t.admin.operationsTab.closeForm : t.admin.operationsTab.logSourcedItem}</span>
@@ -457,14 +445,14 @@ export function AdminOperationsTab() {
           {isAddingSourcing && (
             <form
               onSubmit={handleAddSourcing}
-              className="bg-white border border-[#C5A059] p-4 space-y-3 rounded-xl shadow-xs"
+              className="bg-white border border-slate-900 p-4 space-y-3 rounded-xl shadow-xs"
             >
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
                 New Sourced Item Record
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#78716C] mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                     Product / Item Name *
                   </label>
                   <input
@@ -473,17 +461,17 @@ export function AdminOperationsTab() {
                     placeholder="e.g. Robot Desktop Fidget Toy"
                     value={newSrcName}
                     onChange={(e) => setNewSrcName(e.target.value)}
-                    className="w-full border border-[#D6CFC5] px-3 py-2 text-xs rounded-lg"
+                    className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#78716C] mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                     Vertical / Category
                   </label>
                   <select
                     value={newSrcCat}
                     onChange={(e) => setNewSrcCat(e.target.value as SourcingItem['category'])}
-                    className="w-full border border-[#D6CFC5] bg-white px-3 py-2 text-xs rounded-lg"
+                    className="w-full border border-slate-200 bg-white px-3 py-2 text-xs rounded-lg"
                   >
                     <option value="gadgets">Gadgets &amp; Desk Tech</option>
                     <option value="toys">Toys &amp; Collectibles</option>
@@ -492,7 +480,7 @@ export function AdminOperationsTab() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#78716C] mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                     Supplier / Source
                   </label>
                   <input
@@ -500,11 +488,11 @@ export function AdminOperationsTab() {
                     placeholder="e.g. 1688 Factory / Shenzhen"
                     value={newSrcSupplier}
                     onChange={(e) => setNewSrcSupplier(e.target.value)}
-                    className="w-full border border-[#D6CFC5] px-3 py-2 text-xs rounded-lg"
+                    className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#78716C] mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                     Unit Cost (CNY)
                   </label>
                   <input
@@ -513,11 +501,11 @@ export function AdminOperationsTab() {
                     placeholder="25.0"
                     value={newSrcCny}
                     onChange={(e) => setNewSrcCny(e.target.value)}
-                    className="w-full border border-[#D6CFC5] px-3 py-2 text-xs rounded-lg"
+                    className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#78716C] mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                     Est. Landed Cost (BDT)
                   </label>
                   <input
@@ -525,11 +513,11 @@ export function AdminOperationsTab() {
                     placeholder="580"
                     value={newSrcBdt}
                     onChange={(e) => setNewSrcBdt(e.target.value)}
-                    className="w-full border border-[#D6CFC5] px-3 py-2 text-xs rounded-lg"
+                    className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#78716C] mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                     MOQ &amp; Status
                   </label>
                   <div className="flex gap-2">
@@ -538,12 +526,12 @@ export function AdminOperationsTab() {
                       placeholder="MOQ"
                       value={newSrcMoq}
                       onChange={(e) => setNewSrcMoq(e.target.value)}
-                      className="w-20 border border-[#D6CFC5] px-3 py-2 text-xs rounded-lg"
+                      className="w-20 border border-slate-200 px-3 py-2 text-xs rounded-lg"
                     />
                     <select
                       value={newSrcStatus}
                       onChange={(e) => setNewSrcStatus(e.target.value as SourcingItem['status'])}
-                      className="flex-1 border border-[#D6CFC5] bg-white px-2 py-2 text-xs rounded-lg"
+                      className="flex-1 border border-slate-200 bg-white px-2 py-2 text-xs rounded-lg"
                     >
                       <option value="researching">Researching</option>
                       <option value="sample_ordered">Sample Ordered</option>
@@ -555,7 +543,7 @@ export function AdminOperationsTab() {
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#78716C] mb-1">
+                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                   Notes / Supplier Specs
                 </label>
                 <input
@@ -563,20 +551,20 @@ export function AdminOperationsTab() {
                   placeholder="e.g. Needs USB-C charging cable, test packaging size..."
                   value={newSrcNotes}
                   onChange={(e) => setNewSrcNotes(e.target.value)}
-                  className="w-full border border-[#D6CFC5] px-3 py-2 text-xs rounded-lg"
+                  className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setIsAddingSourcing(false)}
-                  className="boutique-btn-outline px-4 py-1.5 text-xs rounded-lg shadow-2xs cursor-pointer"
+                  className={adminTheme.button.secondary}
                 >
                   {t.admin.modals.cancel}
                 </button>
                 <button
                   type="submit"
-                  className="boutique-btn-primary px-4 py-1.5 text-xs rounded-lg shadow-2xs cursor-pointer"
+                  className={adminTheme.button.primary}
                 >
                   {t.admin.operationsTab.saveSourcingItem}
                 </button>
@@ -585,9 +573,9 @@ export function AdminOperationsTab() {
           )}
 
           {/* Sourcing Items Table */}
-          <div className="bg-white border border-[#E7E0D6] overflow-x-auto rounded-xl shadow-xs">
+          <div className="bg-white border border-slate-200 overflow-x-auto rounded-xl shadow-xs">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#FAF7F2] border-b border-[#E7E0D6] text-[10px] font-semibold uppercase tracking-wider text-[#78716C]">
+              <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="py-3 px-4">Item &amp; Vertical</th>
                   <th className="py-3 px-4">Supplier</th>
@@ -599,30 +587,30 @@ export function AdminOperationsTab() {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7E0D6]/60">
+              <tbody className="divide-y divide-slate-100">
                 {sourcingItems.map((item) => (
-                  <tr key={item.id} className="hover:bg-[#FAF7F2]/40 transition">
+                  <tr key={item.id} className="hover:bg-slate-50 transition">
                     <td className="py-3.5 px-4">
-                      <div className="font-semibold text-[#1C1917]">{item.name}</div>
-                      <span className="inline-block mt-0.5 text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 bg-stone-100 text-[#78716C]">
+                      <div className="font-semibold text-slate-900">{item.name}</div>
+                      <span className="inline-block mt-0.5 text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 bg-stone-100 text-slate-500">
                         {item.category}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-[#78716C]">
+                    <td className="py-3.5 px-4 text-slate-500">
                       {item.supplier}
                       {item.trackingNumber && (
-                        <div className="text-[10px] font-mono text-[#9A7B3E]">
+                        <div className="text-[10px] font-mono text-slate-700">
                           Trk: {item.trackingNumber}
                         </div>
                       )}
                     </td>
-                    <td className="py-3.5 px-4 font-mono font-medium text-[#1C1917]">
+                    <td className="py-3.5 px-4 font-mono font-medium text-slate-900">
                       ¥{item.unitCostCNY}
                     </td>
-                    <td className="py-3.5 px-4 font-mono font-semibold text-[#9A7B3E]">
+                    <td className="py-3.5 px-4 font-mono font-semibold text-slate-700">
                       ৳{item.estLandedBDT}
                     </td>
-                    <td className="py-3.5 px-4 text-[#78716C]">{item.moq} pcs</td>
+                    <td className="py-3.5 px-4 text-slate-500">{item.moq} pcs</td>
                     <td className="py-3.5 px-4">
                       <span
                         className={`inline-block px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-sm ${
@@ -638,7 +626,7 @@ export function AdminOperationsTab() {
                         {item.status.replace('_', ' ')}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-[#78716C] max-w-xs truncate">
+                    <td className="py-3.5 px-4 text-slate-500 max-w-xs truncate">
                       {item.notes || '—'}
                     </td>
                     <td className="py-3.5 px-4 text-right">
@@ -666,17 +654,17 @@ export function AdminOperationsTab() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-serif-display text-lg font-medium text-[#1C1917]">
+              <h3 className="text-lg font-medium text-slate-900">
                 {t.admin.operationsTab.expensesTitle}
               </h3>
-              <p className="text-xs text-[#78716C]">
+              <p className="text-xs text-slate-500">
                 {t.admin.operationsTab.expensesSub}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setIsAddingExpense(!isAddingExpense)}
-              className="inline-flex items-center gap-1.5 boutique-btn-primary px-3.5 py-2 text-xs cursor-pointer rounded-lg shadow-2xs"
+              className={adminTheme.button.primary}
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{isAddingExpense ? t.admin.operationsTab.closeForm : t.admin.operationsTab.logExpense}</span>
@@ -687,14 +675,14 @@ export function AdminOperationsTab() {
           {isAddingExpense && (
             <form
               onSubmit={handleAddExpense}
-              className="bg-white border border-[#C5A059] p-4 space-y-3 rounded-xl shadow-xs"
+              className="bg-white border border-slate-900 p-4 space-y-3 rounded-xl shadow-xs"
             >
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#1C1917]">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
                 Record Business Overhead Expense
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#78716C] mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                     Expense Title *
                   </label>
                   <input
@@ -703,17 +691,17 @@ export function AdminOperationsTab() {
                     placeholder="e.g. Courier advance balance"
                     value={newExpTitle}
                     onChange={(e) => setNewExpTitle(e.target.value)}
-                    className="w-full border border-[#D6CFC5] px-3 py-2 text-xs rounded-lg"
+                    className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#78716C] mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                     Category
                   </label>
                   <select
                     value={newExpCat}
                     onChange={(e) => setNewExpCat(e.target.value as BusinessExpense['category'])}
-                    className="w-full border border-[#D6CFC5] bg-white px-3 py-2 text-xs rounded-lg"
+                    className="w-full border border-slate-200 bg-white px-3 py-2 text-xs rounded-lg"
                   >
                     <option value="packaging">Packaging &amp; Boxes</option>
                     <option value="courier_deposit">Courier COD Advance</option>
@@ -723,7 +711,7 @@ export function AdminOperationsTab() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#78716C] mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                     Amount (BDT) *
                   </label>
                   <input
@@ -732,12 +720,12 @@ export function AdminOperationsTab() {
                     placeholder="2500"
                     value={newExpAmount}
                     onChange={(e) => setNewExpAmount(e.target.value)}
-                    className="w-full border border-[#D6CFC5] px-3 py-2 text-xs rounded-lg"
+                    className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
                   />
                 </div>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#78716C] mb-1">
+                <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                   Notes
                 </label>
                 <input
@@ -745,20 +733,20 @@ export function AdminOperationsTab() {
                   placeholder="Receipt number or details..."
                   value={newExpNotes}
                   onChange={(e) => setNewExpNotes(e.target.value)}
-                  className="w-full border border-[#D6CFC5] px-3 py-2 text-xs rounded-lg"
+                  className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
                 />
               </div>
               <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
                   onClick={() => setIsAddingExpense(false)}
-                  className="boutique-btn-outline px-4 py-1.5 text-xs rounded-lg shadow-2xs cursor-pointer"
+                  className={adminTheme.button.secondary}
                 >
                   {t.admin.modals.cancel}
                 </button>
                 <button
                   type="submit"
-                  className="boutique-btn-primary px-4 py-1.5 text-xs rounded-lg shadow-2xs cursor-pointer"
+                  className={adminTheme.button.primary}
                 >
                   {t.admin.operationsTab.saveExpense}
                 </button>
@@ -767,9 +755,9 @@ export function AdminOperationsTab() {
           )}
 
           {/* Expenses List */}
-          <div className="bg-white border border-[#E7E0D6] overflow-x-auto rounded-xl shadow-xs">
+          <div className="bg-white border border-slate-200 overflow-x-auto rounded-xl shadow-xs">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#FAF7F2] border-b border-[#E7E0D6] text-[10px] font-semibold uppercase tracking-wider text-[#78716C]">
+              <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4">Expense Title</th>
@@ -779,20 +767,20 @@ export function AdminOperationsTab() {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7E0D6]/60">
+              <tbody className="divide-y divide-slate-100">
                 {expenses.map((exp) => (
-                  <tr key={exp.id} className="hover:bg-[#FAF7F2]/40 transition">
-                    <td className="py-3.5 px-4 font-mono text-[#78716C]">{exp.date}</td>
-                    <td className="py-3.5 px-4 font-semibold text-[#1C1917]">{exp.title}</td>
+                  <tr key={exp.id} className="hover:bg-slate-50 transition">
+                    <td className="py-3.5 px-4 font-mono text-slate-500">{exp.date}</td>
+                    <td className="py-3.5 px-4 font-semibold text-slate-900">{exp.title}</td>
                     <td className="py-3.5 px-4">
-                      <span className="inline-block text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 bg-stone-100 text-[#78716C] rounded">
+                      <span className="inline-block text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 bg-stone-100 text-slate-500 rounded">
                         {exp.category.replace('_', ' ')}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 font-mono font-bold text-[#1C1917]">
+                    <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
                       ৳{exp.amountBDT.toLocaleString()}
                     </td>
-                    <td className="py-3.5 px-4 text-[#78716C]">{exp.notes || '—'}</td>
+                    <td className="py-3.5 px-4 text-slate-500">{exp.notes || '—'}</td>
                     <td className="py-3.5 px-4 text-right">
                       <button
                         type="button"
@@ -817,7 +805,7 @@ export function AdminOperationsTab() {
       {subTab === 'tasks' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="font-serif-display text-lg font-medium text-[#1C1917]">
+            <h3 className="text-lg font-medium text-slate-900">
               {t.admin.operationsTab.tasksTitle}
             </h3>
           </div>
@@ -830,12 +818,12 @@ export function AdminOperationsTab() {
               placeholder={t.admin.operationsTab.addTaskPlaceholder}
               value={newTaskTitle}
               onChange={(e) => setNewTaskTitle(e.target.value)}
-              className="flex-1 border border-[#D6CFC5] bg-white px-3.5 py-2 text-xs rounded-lg"
+              className="flex-1 border border-slate-200 bg-white px-3.5 py-2 text-xs rounded-lg"
             />
             <select
               value={newTaskPriority}
               onChange={(e) => setNewTaskPriority(e.target.value as BusinessTask['priority'])}
-              className="border border-[#D6CFC5] bg-white px-3 py-2 text-xs rounded-lg"
+              className="border border-slate-200 bg-white px-3 py-2 text-xs rounded-lg"
             >
               <option value="high">High Priority</option>
               <option value="medium">Medium Priority</option>
@@ -843,31 +831,31 @@ export function AdminOperationsTab() {
             </select>
             <button
               type="submit"
-              className="boutique-btn-primary px-4 py-2 text-xs uppercase tracking-wider cursor-pointer rounded-lg shadow-2xs"
+              className={adminTheme.button.primary}
             >
               {t.admin.operationsTab.addTaskBtn}
             </button>
           </form>
 
           {/* Tasks List */}
-          <div className="bg-white border border-[#E7E0D6] divide-y divide-[#E7E0D6] rounded-xl shadow-xs overflow-hidden">
+          <div className="bg-white border border-slate-200 divide-y divide-slate-200 rounded-xl shadow-xs overflow-hidden">
             {tasks.map((task) => (
               <div
                 key={task.id}
-                className="flex items-center justify-between p-3.5 hover:bg-[#FAF7F2]/50 transition"
+                className="flex items-center justify-between p-3.5 hover:bg-slate-50 transition"
               >
                 <div className="flex items-center gap-3">
                   <input
                     type="checkbox"
                     checked={task.completed}
                     onChange={() => toggleTask(task.id)}
-                    className="accent-[#9A7B3E] h-4 w-4 cursor-pointer rounded"
+                    className="accent-slate-900 h-4 w-4 cursor-pointer rounded"
                   />
                   <span
                     className={`text-xs ${
                       task.completed
                         ? 'line-through text-stone-400'
-                        : 'text-[#1C1917] font-medium'
+                        : 'text-slate-900 font-medium'
                     }`}
                   >
                     {task.title}
@@ -904,17 +892,17 @@ export function AdminOperationsTab() {
         <div className="space-y-3">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="font-serif-display text-lg font-medium text-[#1C1917]">
+              <h3 className="text-lg font-medium text-slate-900">
                 {t.admin.operationsTab.notesTitle}
               </h3>
-              <p className="text-xs text-[#78716C]">
+              <p className="text-xs text-slate-500">
                 {t.admin.operationsTab.notesSub}
               </p>
             </div>
             <button
               type="button"
               onClick={handleSaveNotes}
-              className="inline-flex items-center gap-1.5 boutique-btn-primary px-4 py-2 text-xs cursor-pointer rounded-lg shadow-2xs"
+              className={adminTheme.button.primary}
             >
               {notesSaved ? <CheckCircle className="w-3.5 h-3.5 text-emerald-300" /> : <Save className="w-3.5 h-3.5" />}
               <span>{notesSaved ? t.admin.operationsTab.notesSaved : t.admin.operationsTab.saveNotes}</span>
@@ -925,7 +913,7 @@ export function AdminOperationsTab() {
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={16}
-            className="w-full border border-[#D6CFC5] bg-white p-4 font-mono text-xs text-[#1C1917] leading-relaxed focus:outline-none focus:border-[#C5A059] rounded-xl shadow-xs"
+            className="w-full border border-slate-200 bg-white p-4 font-mono text-xs text-slate-900 leading-relaxed focus:outline-none focus:border-slate-400 rounded-xl shadow-xs"
           />
         </div>
       )}
