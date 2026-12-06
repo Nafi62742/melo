@@ -1,5 +1,11 @@
 # MELO — Free Email Invoice System & Social Media Integration Plan
 
+> [!NOTE]
+> **Status (2026-12-06): partly implemented, with a different provider.**
+> - **Built:** `POST /api/send-invoice` and `src/core/emails/invoice-template.ts`, called from checkout. It uses **Gmail SMTP via `nodemailer`**, not Resend, and is off by default. Setup guide: [`GMAIL_INVOICE_SETUP.md`](./GMAIL_INVOICE_SETUP.md).
+> - **Not built:** Resend integration (`RESEND_API_KEY`, `SENDER_EMAIL` and `ADMIN_NOTIFICATION_EMAIL` are not read anywhere), and the 1-tap WhatsApp invoice share button.
+> - The code samples in sections 4–5 are the original proposal, not the code in the repo.
+
 This document outlines the complete architectural, implementation, and operational strategy to set up a **100% free transactional email and customer invoice system** for **MELO**, integrated with our **social media channels (Facebook, Instagram, and WhatsApp)**.
 
 ---

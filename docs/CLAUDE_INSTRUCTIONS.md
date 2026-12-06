@@ -29,11 +29,13 @@ This document outlines mandatory operational and development rules for any AI ag
 
 ## 3. Architecture & Code Quality Standards
 
-1. **Maintain 3-Tier Layering:**
-   * `src/core/`: Models, data layer, global services, i18n dictionaries, and utilities.
-   * `src/shared/`: Reusable, presentation-only UI components (Navbar, Footer, ProductCard, CartDrawer).
-   * `src/features/`: Feature modules and domain logic (Home, Catalog, ProductDetail, Checkout, Admin).
-   * `src/app/`: Next.js App Router endpoints that simply mount and route to the corresponding feature.
+1. **Maintain 3-Tier Layering** (full details in [`ARCHITECTURE.md`](./ARCHITECTURE.md)):
+   * `src/core/`: Models, offline seed data, repositories, services, i18n dictionaries, email templates, and utilities.
+     * `core/repositories/` is the **only** place that calls Supabase (`fetch` to PostgREST) or touches `localStorage`.
+     * `core/services/` holds domain logic and React contexts, and delegates all I/O to repositories.
+   * `src/shared/`: Reusable, presentation-only UI components (Navbar, Footer, ProductCard, CartDrawer, ChatWidget, …).
+   * `src/features/`: Feature modules (Home, Catalog, ProductDetail, Checkout, Account, Admin).
+   * `src/app/`: Next.js App Router routes that only mount the corresponding feature, plus the `api/` route handlers.
 2. **Strict TypeScript (No `any`):**
    * Never use `any`. Always declare explicit interfaces under `src/core/models/`.
 3. **Zero Lint Warnings:**
@@ -42,4 +44,15 @@ This document outlines mandatory operational and development rules for any AI ag
    * Do not use raw iPhone `IMG_*` photos for production catalogue items.
    * Use web-optimized `.webp` images located in `public/products/`.
    * When adding new products, convert images using `npm run convert-images` (located in `scripts/convert-to-webp.mjs`).
+5. **Bilingual UI:**
+   * User-facing storefront text goes in both `src/core/i18n/en.ts` and `src/core/i18n/bn.ts`; read it through `useI18n()`.
+6. **Next.js Version:**
+   * This project uses Next.js 16. Read [`AGENTS.md`](./AGENTS.md) and the guides in `node_modules/next/dist/docs/` before changing routing, caching, or config.
+
+---
+
+## 4. Documentation
+
+1. When you change behaviour that a doc in `docs/` describes (business rules, env vars, SQL, admin tabs, commands), update that doc in the same change.
+2. [`ARCHITECTURE.md`](./ARCHITECTURE.md) is the source of truth for how the code works. The planning documents are historical.
 

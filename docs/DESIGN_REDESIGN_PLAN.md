@@ -1,5 +1,8 @@
 # MELO — Luxury & Editorial Jewelry Redesign Plan
 
+> [!NOTE]
+> **Status (2026-12-06): implemented.** This plan is kept as a design record. The live code uses Cormorant Garamond + Plus Jakarta Sans, the ivory/espresso/champagne-gold palette, the `.arch-frame`, `.font-serif-display` and `.boutique-btn-*` utilities in `globals.css`, 4:5 product cards, the espresso footer, and "You May Also Like" on product pages. Line-number links below point to the pre-redesign code and are out of date. The original project path (`i:/Work/business/melo`) is from another machine.
+
 **Project:** MELO Online Store (`i:/Work/business/melo`)  
 **Reference Templates Studied:**
 
