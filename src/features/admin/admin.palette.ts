@@ -117,9 +117,9 @@ export const ADMIN_COLORS = {
 export const adminTheme = {
   // Layout & Containers
   layout: {
-    page: 'min-h-screen bg-slate-50 text-slate-900 py-3 md:py-5',
-    outerContainer: 'mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8',
-    innerContainer: 'mx-auto max-w-7xl px-4 sm:px-8 lg:px-14 pt-2 pb-10',
+    page: 'min-h-screen bg-slate-50 text-slate-900',
+    /** Width of every admin page's content column. */
+    content: 'mx-auto w-full max-w-7xl',
   },
 
   // Surfaces & Cards
@@ -144,16 +144,18 @@ export const adminTheme = {
 
   // Action Buttons
   button: {
-    primary: 'inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 text-white px-4 py-2 cursor-pointer text-[11px] font-bold uppercase tracking-wider rounded-xl shadow-xs transition-all',
-    secondary: 'inline-flex items-center gap-1.5 border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 px-3.5 py-2 cursor-pointer text-[11px] font-bold uppercase tracking-wider rounded-xl shadow-2xs transition-all',
-    success: 'inline-flex items-center gap-1.5 border border-emerald-500 bg-emerald-600 text-white px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider hover:bg-emerald-500 transition-all cursor-pointer rounded-xl shadow-sm',
-    danger: 'inline-flex items-center gap-1.5 border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider rounded-xl transition-all cursor-pointer',
-    ghost: 'inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-all cursor-pointer',
+    primary: 'inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-slate-800 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
+    secondary: 'inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50',
+    success: 'inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-emerald-700 cursor-pointer',
+    danger: 'inline-flex items-center justify-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-sm font-medium text-rose-700 transition hover:bg-rose-100 cursor-pointer',
+    ghost: 'inline-flex items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer',
+    /** Square icon-only button; pair with an aria-label. */
+    icon: 'inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 hover:text-slate-900 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40',
   },
 
   // Form Controls
   input: {
-    base: 'w-full border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 focus:ring-1 focus:ring-slate-900 rounded-xl shadow-2xs',
+    base: 'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-2xs placeholder:text-slate-400 focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10',
     select: 'border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-900 rounded-xl shadow-2xs',
     label: 'block text-xs font-bold text-slate-900 uppercase tracking-wider mb-1.5',
     helper: 'text-[11px] text-slate-500 mt-1',

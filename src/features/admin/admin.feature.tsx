@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { adminService } from '@/core/services/admin.service';
 import { productService } from '@/core/services/product.service';
 import { productTypeService } from '@/core/services/product-type.service';
@@ -28,39 +28,57 @@ import { useI18n } from '@/core/i18n/i18n.context';
 // Organized Admin Sub-Modules
 import { AdminLogin } from './components/admin-login';
 import { AdminMetrics } from './components/admin-metrics';
-import { AdminProductsTab, StockFilterType } from './tabs/products-tab';
-import { AdminProductTypesTab } from './tabs/product-types-tab';
-import { AdminOrdersTab } from './tabs/orders-tab';
-import { AdminCustomersTab } from './tabs/customers-tab';
-import { AdminAnalyticsTab } from './tabs/analytics-tab';
-import { AdminLinksTab } from './tabs/links-tab';
-import { AdminHomepageTab } from './tabs/homepage-tab';
-import { AdminOperationsTab } from './tabs/operations-tab';
-import { AdminProductModal, ProductFormState } from './modals/product-modal';
-import { AdminManualOrderModal } from './modals/manual-order-modal';
-import { AdminImageZoomModal, AdminZoomImage } from './modals/image-zoom-modal';
-import { AdminDeleteProductModal } from './modals/delete-product-modal';
-import { ADMIN_COLORS, adminTheme } from './admin.palette';
+import { AdminShell, type AdminNavGroup } from './components/admin-shell';
+import { AdminNotices, type AdminNoticeItem } from './components/admin-notices';
+import { AdminProductsTab, type StockFilterType } from './tabs/products-tab';
+import type { ProductFormState } from './modals/product-modal';
+import type { AdminZoomImage } from './modals/image-zoom-modal';
+import { adminTheme } from './admin.palette';
 
 import {
   CheckCircle,
   Plus,
   Database,
   X,
-  LogOut,
   Upload,
   Download,
   TrendingUp,
   Sparkles,
-  Store,
   Briefcase,
-  ExternalLink,
   ShoppingBag,
-  Bell,
-  AlertTriangle,
-  Clock,
   Users,
+  Package,
+  Tags,
+  Link2,
 } from 'lucide-react';
+
+/** Placeholder shown while a lazily loaded admin page downloads. */
+function AdminPageSkeleton() {
+  return (
+    <div className="space-y-4 animate-pulse" aria-hidden="true">
+      <div className="h-24 rounded-xl border border-slate-200 bg-white" />
+      <div className="h-80 rounded-xl border border-slate-200 bg-white" />
+    </div>
+  );
+}
+
+// Pages other than Products, and all modals, are code-split: their JavaScript is only
+// downloaded when the page is opened or the modal is shown.
+const AdminProductTypesTab = dynamic(() => import('./tabs/product-types-tab').then((m) => m.AdminProductTypesTab), { loading: AdminPageSkeleton });
+const AdminOrdersTab = dynamic(() => import('./tabs/orders-tab').then((m) => m.AdminOrdersTab), { loading: AdminPageSkeleton });
+const AdminCustomersTab = dynamic(() => import('./tabs/customers-tab').then((m) => m.AdminCustomersTab), { loading: AdminPageSkeleton });
+const AdminAnalyticsTab = dynamic(() => import('./tabs/analytics-tab').then((m) => m.AdminAnalyticsTab), { loading: AdminPageSkeleton });
+const AdminLinksTab = dynamic(() => import('./tabs/links-tab').then((m) => m.AdminLinksTab), { loading: AdminPageSkeleton });
+const AdminHomepageTab = dynamic(() => import('./tabs/homepage-tab').then((m) => m.AdminHomepageTab), { loading: AdminPageSkeleton });
+const AdminOperationsTab = dynamic(() => import('./tabs/operations-tab').then((m) => m.AdminOperationsTab), { loading: AdminPageSkeleton });
+const AdminProductModal = dynamic(() => import('./modals/product-modal').then((m) => m.AdminProductModal));
+const AdminManualOrderModal = dynamic(() => import('./modals/manual-order-modal').then((m) => m.AdminManualOrderModal));
+const AdminImageZoomModal = dynamic(() => import('./modals/image-zoom-modal').then((m) => m.AdminImageZoomModal));
+const AdminDeleteProductModal = dynamic(() => import('./modals/delete-product-modal').then((m) => m.AdminDeleteProductModal));
+
+type AdminView = 'orders' | 'customers' | 'products' | 'types' | 'homepage' | 'links' | 'analytics' | 'operations';
+type StoreTab = 'products' | 'types' | 'analytics' | 'links' | 'homepage';
+const STORE_TABS: readonly StoreTab[] = ['products', 'types', 'analytics', 'links', 'homepage'];
 
 const INITIAL_FORM: ProductFormState = {
   name: '',
@@ -184,7 +202,8 @@ export function AdminFeature({
       : 0;
 
   // Realized Profit from Orders filtered by timeframe (today, week, month, all) and scope
-  const [nowMs, setNowMs] = useState<number | null>(null);
+  // Reference time for "overdue" checks; refreshed when notices/analytics are opened.
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const handleChangeTimeframe = (tf: 'all' | 'today' | 'week' | 'month') => {
     setNowMs(Date.now());
     setAnalyticsTimeframe(tf);
@@ -193,7 +212,7 @@ export function AdminFeature({
     const matchesScope =
       analyticsOrderScope === 'delivered' ? o.status === 'delivered' : o.status !== 'cancelled';
     if (!matchesScope) return false;
-    if (analyticsTimeframe === 'all' || nowMs === null) return true;
+    if (analyticsTimeframe === 'all') return true;
     const orderTimeMs = new Date(o.createdAt).getTime();
     if (Number.isNaN(orderTimeMs)) return true;
     const diffHours = (nowMs - orderTimeMs) / (1000 * 60 * 60);
@@ -259,7 +278,7 @@ export function AdminFeature({
   }, []);
 
   // Compute Important Admin Notices (1. Pending Orders, 2. Hanging Orders > 2 Days, 3. Important Alerts)
-  const currentNow = nowMs ?? Date.now();
+  const currentNow = nowMs;
   const twoDaysMs = 2 * 24 * 60 * 60 * 1000;
   const hangingOrders = orders.filter((o) => {
     if (o.status === 'delivered' || o.status === 'cancelled') return false;
@@ -270,16 +289,6 @@ export function AdminFeature({
   const pendingBkashChecksList = orders.filter(
     (o) => o.paymentMethod === 'bkash' && o.paymentStatus === 'pending' && o.status !== 'cancelled'
   );
-
-  type AdminNoticeItem = {
-    id: string;
-    category: 'hanging' | 'pending' | 'alert';
-    severity: 'critical' | 'warning' | 'info';
-    title: string;
-    description: string;
-    badge: string;
-    onClick: () => void;
-  };
 
   const adminNotices: AdminNoticeItem[] = [
     ...hangingOrders.map((o) => {
@@ -376,7 +385,6 @@ export function AdminFeature({
 
   const criticalAlertCount =
     hangingOrders.length + pendingOrdersList.length + pendingBkashChecksList.length + (soldOutCount > 0 ? 1 : 0);
-  const totalNoticeCount = adminNotices.length;
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -915,653 +923,358 @@ export function AdminFeature({
     );
   }
 
+  // ---------- Navigation ----------
+  const currentView: AdminView = adminSystem === 'store'
+    ? (STORE_TABS as readonly string[]).includes(activeTab) ? (activeTab as StoreTab) : 'products'
+    : adminSystem;
+
+  const navigateTo = (view: AdminView) => {
+    if ((STORE_TABS as readonly string[]).includes(view)) {
+      setAdminSystem('store');
+      setActiveTab(view as StoreTab);
+    } else {
+      setAdminSystem(view as 'orders' | 'customers' | 'operations');
+    }
+    if (view === 'analytics') setNowMs(Date.now());
+    setNotifOpen(false);
+    window.scrollTo({ top: 0 });
+  };
+
+  const navGroups: AdminNavGroup<AdminView>[] = [
+    {
+      label: t.admin.nav.sales,
+      items: [
+        { key: 'orders', label: t.admin.subTabs.orders, icon: ShoppingBag, badge: pendingOrdersList.length, badgeTone: 'alert' },
+        { key: 'customers', label: t.admin.nav.customers, icon: Users, badge: customers.length },
+      ],
+    },
+    {
+      label: t.admin.nav.catalogue,
+      items: [
+        { key: 'products', label: t.admin.subTabs.products, icon: Package, badge: products.length },
+        { key: 'types', label: t.admin.subTabs.productTypes, icon: Tags, badge: productTypes.length },
+      ],
+    },
+    {
+      label: t.admin.nav.storefront,
+      items: [
+        { key: 'homepage', label: t.admin.subTabs.homepage, icon: Sparkles },
+        { key: 'links', label: t.admin.subTabs.links, icon: Link2, badge: storeLinks.length },
+      ],
+    },
+    {
+      label: t.admin.nav.insights,
+      items: [{ key: 'analytics', label: t.admin.subTabs.analytics, icon: TrendingUp }],
+    },
+    {
+      label: t.admin.nav.business,
+      items: [{ key: 'operations', label: t.admin.nav.operations, icon: Briefcase }],
+    },
+  ];
+
+  const pageTitles: Record<AdminView, string> = {
+    orders: t.admin.subTabs.orders,
+    customers: t.admin.nav.customers,
+    products: t.admin.subTabs.products,
+    types: t.admin.subTabs.productTypes,
+    homepage: t.admin.subTabs.homepage,
+    links: t.admin.subTabs.links,
+    analytics: t.admin.subTabs.analytics,
+    operations: t.admin.nav.operations,
+  };
+
+  const btn = adminTheme.button;
+
+  const topBarActions = (
+    <>
+      {currentView === 'products' && (
+        <>
+          <button
+            type="button"
+            onClick={() => csvFileInputRef.current?.click()}
+            className={`${btn.secondary} max-md:hidden`}
+            title={t.admin.productsTab.importCsvDiff}
+          >
+            <Upload className="h-4 w-4" />
+            <span>{t.admin.header.importCsv}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => handleExportCsv(false)}
+            className={`${btn.secondary} max-md:hidden`}
+          >
+            <Download className="h-4 w-4" />
+            <span>{t.admin.header.exportCsv}</span>
+          </button>
+          <button type="button" onClick={openAddModal} className={btn.primary}>
+            <Plus className="h-4 w-4" />
+            <span className="hidden sm:inline">{t.admin.header.addNewPiece}</span>
+          </button>
+        </>
+      )}
+      {(currentView === 'orders' || currentView === 'customers') && (
+        <button
+          type="button"
+          onClick={openManualOrderModal}
+          className={btn.success}
+          title="Create an order from WhatsApp or Facebook Messenger and automatically deduct stock"
+        >
+          <Plus className="h-4 w-4" />
+          <span className="hidden sm:inline">{t.admin.header.manualOrder}</span>
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={handlePushToDatabase}
+        className={`${btn.secondary} px-2.5 sm:px-3.5`}
+        title="Push the local catalogue, product types and links to Supabase"
+        aria-label={t.admin.header.syncToDb}
+      >
+        <Database className="h-4 w-4 text-slate-500" />
+        <span className="hidden xl:inline">{t.admin.header.syncToDb}</span>
+      </button>
+      <AdminNotices
+        notices={adminNotices}
+        pendingCount={pendingOrdersList.length}
+        overdueCount={hangingOrders.length}
+        alertCount={pendingBkashChecksList.length + (soldOutCount > 0 ? 1 : 0) + (lowStockCount > 0 ? 1 : 0)}
+        hasCritical={criticalAlertCount > 0}
+        isOpen={notifOpen}
+        onToggle={() => {
+          setNowMs(Date.now());
+          setNotifOpen((prev) => !prev);
+        }}
+        onClose={() => setNotifOpen(false)}
+        containerRef={notifDropdownRef}
+        label={t.admin.nav.notices}
+      />
+    </>
+  );
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 py-3 md:py-5">
-      <div className="mx-auto max-w-[1600px] px-4 sm:px-6 lg:px-8">
-        {/* Modern High-Productivity Admin Top Bar */}
-        <div className="flex flex-wrap items-center justify-between bg-white border border-slate-200 rounded-2xl px-4 sm:px-5 py-3 shadow-xs gap-3 mb-4">
-          <div className="flex flex-wrap items-center gap-3 xl:gap-5">
-            {/* Brand Monogram & Admin Identity */}
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-900 border border-slate-800 shadow-xs">
-                <span className="font-serif-display text-base font-bold tracking-wider text-white">
-                  M
-                </span>
-              </div>
-              <div>
-                <h1 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight leading-tight">
-                  {t.admin.header.title}
-                </h1>
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-                  <span>
-                    {t.admin.header.signedInAs} <strong className="text-slate-900 font-semibold">{adminEmail}</strong>
-                  </span>
-                </div>
-              </div>
-            </div>
+    <>
+      <input
+        ref={csvFileInputRef}
+        type="file"
+        accept=".csv,text/csv"
+        onChange={handleImportCsvFile}
+        className="hidden"
+      />
 
-            {/* Primary System Switcher Pill Group */}
-            <div className="flex flex-wrap items-center gap-1 bg-slate-100 border border-slate-200 p-1 rounded-xl shadow-inner">
-              <button
-                type="button"
-                onClick={() => setAdminSystem('store')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] transition-all cursor-pointer rounded-lg ${
-                  adminSystem === 'store'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                }`}
-              >
-                <Store className={`w-3.5 h-3.5 ${adminSystem === 'store' ? 'text-white' : 'text-slate-500'}`} />
-                <span>{t.admin.header.storeManagement}</span>
-              </button>
+      <AdminShell
+        groups={navGroups}
+        activeKey={currentView}
+        onNavigate={navigateTo}
+        title={pageTitles[currentView]}
+        description={t.admin.pages[currentView]}
+        actions={topBarActions}
+        adminEmail={adminEmail}
+        onSignOut={handleLogout}
+        labels={{
+          signedInAs: t.admin.header.signedInAs,
+          viewStorefront: t.admin.nav.viewStorefront,
+          signOut: t.admin.header.signOut,
+          openMenu: t.admin.nav.openMenu,
+          closeMenu: t.admin.nav.closeMenu,
+        }}
+      >
+        {currentView === 'operations' && <AdminOperationsTab />}
 
-              <button
-                type="button"
-                onClick={() => setAdminSystem('orders')}
-                className={`relative inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] transition-all cursor-pointer rounded-lg ${
-                  adminSystem === 'orders'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                }`}
-              >
-                <ShoppingBag className={`w-3.5 h-3.5 ${adminSystem === 'orders' ? 'text-white' : 'text-slate-500'}`} />
-                <span>{t.admin.subTabs.orders}</span>
-                {orders.length > 0 ? (
-                  <span
-                    style={{ backgroundColor: ADMIN_COLORS.status.alert.badge, color: ADMIN_COLORS.text.white }}
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-extrabold shadow-xs"
-                  >
-                    <span
-                      style={{ backgroundColor: ADMIN_COLORS.text.white }}
-                      className="h-1.5 w-1.5 rounded-full animate-pulse"
-                    />
-                    {orders.length}
-                  </span>
-                ) : (
-                  <span
-                    className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold ${
-                      adminSystem === 'orders' ? 'bg-slate-800 text-white' : 'bg-slate-200 text-slate-700'
-                    }`}
-                  >
-                    0
-                  </span>
-                )}
-              </button>
+        {currentView === 'orders' && (
+          <AdminOrdersTab
+            orders={orders}
+            customers={customers}
+            bkashNumber={bkashNumber}
+            onChangeBkashNumber={setBkashNumber}
+            onSaveBkashNumber={handleSaveBkashNumber}
+            onRefreshOrders={() => {
+              void orderService.syncFromDatabase().then((o) => setOrders([...o]));
+              void customerService.getAllCustomers().then((c) => setCustomers(c));
+            }}
+            onPaymentStatusChange={handlePaymentStatusChange}
+            onOrderStatusChange={handleStatusChange}
+            onUpdateOrderTracking={handleUpdateOrderTracking}
+            onZoomImage={setZoomedImage}
+          />
+        )}
 
-              <button
-                type="button"
-                onClick={() => setAdminSystem('customers')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] transition-all cursor-pointer rounded-lg ${
-                  adminSystem === 'customers'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                }`}
-              >
-                <Users className={`w-3.5 h-3.5 ${adminSystem === 'customers' ? 'text-white' : 'text-slate-500'}`} />
-                <span>Customers</span>
-                <span
-                  className={`text-[10px] px-2 py-0.5 rounded-full font-extrabold ${
-                    adminSystem === 'customers' ? 'bg-slate-800 text-white' : 'bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {customers.length}
-                </span>
-              </button>
+        {currentView === 'customers' && (
+          <AdminCustomersTab orders={orders} customers={customers} onZoomImage={setZoomedImage} />
+        )}
 
-              <button
-                type="button"
-                onClick={() => setAdminSystem('operations')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.08em] transition-all cursor-pointer rounded-lg ${
-                  adminSystem === 'operations'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                }`}
-              >
-                <Briefcase className={`w-3.5 h-3.5 ${adminSystem === 'operations' ? 'text-white' : 'text-slate-500'}`} />
-                <span>{t.admin.header.businessOperations}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Right Side: Notification Bell + Storefront + Sign Out (always pinned to the right) */}
-          <div className="flex items-center gap-2 ml-auto shrink-0">
-            {/* Notification Bell Icon Left to Storefront Button */}
-            <div className="relative" ref={notifDropdownRef}>
-              <button
-                type="button"
-                onClick={() => {
-                  setNowMs(Date.now());
-                  setNotifOpen((prev) => !prev);
-                }}
-                className={`relative inline-flex items-center gap-1.5 border px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all cursor-pointer rounded-xl shadow-2xs ${
-                  notifOpen
-                    ? 'border-slate-900 bg-slate-900 text-white'
-                    : criticalAlertCount > 0
-                    ? 'border-rose-300 bg-rose-50 text-rose-900 hover:border-rose-400 hover:bg-rose-100'
-                    : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300 hover:bg-slate-50'
-                }`}
-                title="Important Store Notices & Order Alerts"
-              >
-                <Bell
-                  className={`w-3.5 h-3.5 ${
-                    notifOpen
-                      ? 'text-white'
-                      : criticalAlertCount > 0
-                      ? 'text-rose-600'
-                      : 'text-slate-700'
-                  }`}
-                />
-                <span className="hidden sm:inline">Notices</span>
-                {totalNoticeCount > 0 && (
-                  <span
-                    style={{
-                      backgroundColor: criticalAlertCount > 0 ? ADMIN_COLORS.status.alert.badge : ADMIN_COLORS.status.pending.badge,
-                      color: ADMIN_COLORS.text.white,
-                    }}
-                    className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.2 text-[10px] font-extrabold shadow-xs"
-                  >
-                    <span
-                      style={{ backgroundColor: ADMIN_COLORS.text.white }}
-                      className="h-1.5 w-1.5 rounded-full animate-pulse"
-                    />
-                    {totalNoticeCount}
-                  </span>
-                )}
-              </button>
-
-              {/* Dropdown Popover for Important Notices */}
-              {notifOpen && (
-                <div
-                  style={{ width: '420px', maxWidth: 'calc(100vw - 24px)' }}
-                  className="absolute right-0 mt-2 rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xl z-50 overflow-hidden"
-                >
-                  {/* Header */}
-                  <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3 text-slate-900">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 border border-indigo-100 text-indigo-700">
-                        <Bell className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <h3 className="text-xs font-bold uppercase tracking-[0.14em] text-slate-900">
-                          Important Store Notices
-                        </h3>
-                        <p className="text-[11px] text-slate-500 mt-0.5 truncate">
-                          Pending orders, 2+ day hanging orders &amp; critical alerts
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setNotifOpen(false)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-800 transition cursor-pointer shrink-0"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-
-                  {/* Quick Summary Chips */}
-                  <div className="grid grid-cols-3 gap-2 border-b border-slate-100 bg-slate-50/70 p-3">
-                    <div className="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-900">
-                        Pending
-                      </span>
-                      <span
-                        style={{ backgroundColor: ADMIN_COLORS.status.pending.badge, color: ADMIN_COLORS.text.white }}
-                        className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
-                      >
-                        {pendingOrdersList.length}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-2.5 py-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-rose-900">
-                        &gt;2d Old
-                      </span>
-                      <span
-                        style={{ backgroundColor: ADMIN_COLORS.status.alert.badge, color: ADMIN_COLORS.text.white }}
-                        className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
-                      >
-                        {hangingOrders.length}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-2.5 py-1.5">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-slate-700">
-                        Alerts
-                      </span>
-                      <span
-                        style={{ backgroundColor: ADMIN_COLORS.status.neutral.solid, color: ADMIN_COLORS.text.white }}
-                        className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
-                      >
-                        {pendingBkashChecksList.length + (soldOutCount > 0 ? 1 : 0) + (lowStockCount > 0 ? 1 : 0)}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Notice List */}
-                  <div className="max-h-96 overflow-y-auto divide-y divide-slate-100">
-                    {adminNotices.length === 0 ? (
-                      <div className="px-5 py-8 text-center">
-                        <CheckCircle className="w-8 h-8 text-emerald-600 mx-auto mb-2" />
-                        <p className="text-xs font-bold text-slate-900">
-                          All caught up!
-                        </p>
-                        <p className="text-[11px] text-slate-500 mt-0.5">
-                          No pending orders, overdue shipments, or critical alerts.
-                        </p>
-                      </div>
-                    ) : (
-                      adminNotices.map((notice) => (
-                        <button
-                          key={notice.id}
-                          type="button"
-                          onClick={notice.onClick}
-                          className="w-full text-left px-4 py-3 hover:bg-slate-50 transition flex items-start gap-3 cursor-pointer group"
-                        >
-                          <div
-                            className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border ${
-                              notice.severity === 'critical'
-                                ? 'border-rose-200 bg-rose-50 text-rose-700'
-                                : notice.severity === 'warning'
-                                ? 'border-amber-200 bg-amber-50 text-amber-800'
-                                : 'border-slate-200 bg-slate-100 text-slate-700'
-                            }`}
-                          >
-                            {notice.category === 'hanging' ? (
-                              <Clock className="w-4 h-4" />
-                            ) : notice.category === 'pending' ? (
-                              <ShoppingBag className="w-4 h-4" />
-                            ) : (
-                              <AlertTriangle className="w-4 h-4" />
-                            )}
-                          </div>
-                          <div
-                            className="min-w-0 flex-1"
-                            style={{ overflowWrap: 'anywhere', wordBreak: 'break-word' }}
-                          >
-                            <div className="flex items-center justify-between gap-2 mb-1">
-                              <span
-                                className={`inline-flex items-center rounded-md px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider ${
-                                  notice.severity === 'critical'
-                                    ? 'bg-rose-100 text-rose-900'
-                                    : notice.severity === 'warning'
-                                    ? 'bg-amber-100 text-amber-900'
-                                    : 'bg-slate-100 text-slate-800'
-                                }`}
-                              >
-                                {notice.badge}
-                              </span>
-                              <span className="text-[10px] font-bold text-indigo-600 group-hover:text-indigo-800 transition shrink-0">
-                                Open →
-                              </span>
-                            </div>
-                            <div className="text-xs font-bold text-slate-900 leading-snug">
-                              {notice.title}
-                            </div>
-                            <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
-                              {notice.description}
-                            </p>
-                          </div>
-                        </button>
-                      ))
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <Link
-              href="/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-800 hover:border-slate-300 hover:bg-slate-50 transition-all cursor-pointer rounded-xl shadow-2xs"
-              title="Open live storefront in new tab"
-            >
-              <ExternalLink className="w-3.5 h-3.5 text-slate-700" />
-              <span>{t.admin.header.storefront}</span>
-            </Link>
-
-            <button
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-600 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 transition-all cursor-pointer rounded-xl shadow-2xs"
-              title={t.admin.header.signOut}
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>{t.admin.header.signOut}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Inner Page Container with Left & Right Whitespace */}
-        <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:px-14 pt-2 pb-10">
-          {/* Global Status / Sync Toast */}
-          {syncMessage && (
-            <div className="mb-4 flex items-center justify-between border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-900 rounded-xl shadow-md">
-              <div className="flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 text-emerald-400" />
-                <span>{syncMessage}</span>
-              </div>
-              <button
-                onClick={() => setSyncMessage(null)}
-                className="text-emerald-700 hover:text-emerald-950 p-1 rounded-full hover:bg-emerald-100 transition cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
-          {/* Dedicated Page 1: Non-Store Business Operations */}
-          {adminSystem === 'operations' && <AdminOperationsTab />}
-
-          {/* Dedicated Page 2: Orders & bKash Fulfillment Hub */}
-          {adminSystem === 'orders' && (
-            <AdminOrdersTab
+        {currentView === 'products' && (
+          <>
+            <AdminMetrics
+              products={products}
               orders={orders}
-              customers={customers}
-              bkashNumber={bkashNumber}
-              onChangeBkashNumber={setBkashNumber}
-              onSaveBkashNumber={handleSaveBkashNumber}
-              onOpenManualOrderModal={openManualOrderModal}
-              onRefreshOrders={() => {
-                void orderService.syncFromDatabase().then((o) => setOrders([...o]));
-                void customerService.getAllCustomers().then((c) => setCustomers(c));
-              }}
-              onPaymentStatusChange={handlePaymentStatusChange}
-              onOrderStatusChange={handleStatusChange}
-              onUpdateOrderTracking={handleUpdateOrderTracking}
-              onZoomImage={setZoomedImage}
+              totalStock={totalStock}
+              soldOutCount={soldOutCount}
+              lowStockCount={lowStockCount}
+              onOpenOrdersPage={() => navigateTo('orders')}
             />
-          )}
-
-          {/* Dedicated Page 3: Customer Directory */}
-          {adminSystem === 'customers' && (
-            <AdminCustomersTab
-              orders={orders}
-              customers={customers}
+            <AdminProductsTab
+              products={products}
+              filteredProducts={filteredProducts}
+              productTypes={productTypes}
+              selectedCategory={selectedCategory}
+              onChangeSelectedCategory={setSelectedCategory}
+              stockFilter={stockFilter}
+              onChangeStockFilter={setStockFilter}
+              searchQuery={searchQuery}
+              onChangeSearchQuery={setSearchQuery}
+              lowStockCount={lowStockCount}
+              soldOutCount={soldOutCount}
+              onTriggerCsvImport={() => csvFileInputRef.current?.click()}
+              onExportCsv={handleExportCsv}
+              getUnitLandedCost={getUnitLandedCost}
+              getUnitMinSellPrice={getUnitMinSellPrice}
+              getUnitNetProfit={getUnitNetProfit}
               onZoomImage={setZoomedImage}
+              onToggleFeatured={handleToggleFeatured}
+              onStockDelta={handleStockDelta}
+              onMarkOneSold={handleMarkOneSold}
+              onMarkSoldOut={handleMarkSoldOut}
+              onQuickRestock={handleQuickRestock}
+              onOpenEditModal={openEditModal}
+              onDeleteProduct={handleDeleteProduct}
             />
-          )}
+          </>
+        )}
 
-          {/* Dedicated Page 4: Store Management */}
-          {adminSystem === 'store' && (
-            <>
-              {/* Action Controls & Store Sub-Tab Switch */}
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4 bg-white border border-slate-200 px-4 py-3 rounded-2xl shadow-xs">
-                <div className="flex flex-wrap items-center gap-2">
-                  <input
-                    ref={csvFileInputRef}
-                    type="file"
-                    accept=".csv,text/csv"
-                    onChange={handleImportCsvFile}
-                    className="hidden"
-                  />
+        {currentView === 'types' && (
+          <AdminProductTypesTab
+            products={products}
+            productTypes={productTypes}
+            newTypeName={newTypeName}
+            onChangeNewTypeName={setNewTypeName}
+            newTypeDesc={newTypeDesc}
+            onChangeNewTypeDesc={setNewTypeDesc}
+            onAddProductType={handleAddProductType}
+            onDeleteProductType={handleDeleteProductType}
+          />
+        )}
 
-                  <button
-                    onClick={openAddModal}
-                    className="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-black text-white px-4 py-2 cursor-pointer text-[11px] font-bold uppercase tracking-wider rounded-xl shadow-xs transition-all"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{t.admin.header.addNewPiece}</span>
-                  </button>
+        {currentView === 'analytics' && (
+          <AdminAnalyticsTab
+            products={products}
+            productTypes={productTypes}
+            shippingCostPerPiece={shippingCostPerPiece}
+            onChangeShippingCost={setShippingCostPerPiece}
+            analyticsTimeframe={analyticsTimeframe}
+            onChangeTimeframe={handleChangeTimeframe}
+            analyticsOrderScope={analyticsOrderScope}
+            onChangeOrderScope={setAnalyticsOrderScope}
+            totalStock={totalStock}
+            totalInventoryBaseCost={totalInventoryBaseCost}
+            totalInventoryLandedCost={totalInventoryLandedCost}
+            totalExpectedRevenue={totalExpectedRevenue}
+            totalExpectedNetProfit={totalExpectedNetProfit}
+            expectedMarginPercent={expectedMarginPercent}
+            analyticsFilteredOrders={analyticsFilteredOrders}
+            realizedOrderStats={realizedOrderStats}
+            getUnitLandedCost={getUnitLandedCost}
+          />
+        )}
 
-                  <button
-                    type="button"
-                    onClick={openManualOrderModal}
-                    className="inline-flex items-center gap-1.5 border border-emerald-500 bg-emerald-600 text-white px-3.5 py-2 text-[11px] font-bold uppercase tracking-wider hover:bg-emerald-500 transition-all cursor-pointer rounded-xl shadow-sm"
-                    title="Create an order from WhatsApp or Facebook Messenger and automatically deduct stock"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>{t.admin.header.manualOrder}</span>
-                  </button>
+        {currentView === 'links' && (
+          <AdminLinksTab
+            storeLinks={storeLinks}
+            onChangeStoreLinks={setStoreLinks}
+            onUpdateStoreLink={handleUpdateStoreLink}
+            onDeleteStoreLink={handleDeleteStoreLink}
+            newLinkKey={newLinkKey}
+            onChangeNewLinkKey={setNewLinkKey}
+            newLinkLabel={newLinkLabel}
+            onChangeNewLinkLabel={setNewLinkLabel}
+            newLinkUrl={newLinkUrl}
+            onChangeNewLinkUrl={setNewLinkUrl}
+            newLinkCategory={newLinkCategory}
+            onChangeNewLinkCategory={setNewLinkCategory}
+            onAddNewStoreLink={handleAddNewStoreLink}
+          />
+        )}
 
-                  <button
-                    onClick={handlePushToDatabase}
-                    className="inline-flex items-center gap-1.5 border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 px-3.5 py-2 cursor-pointer text-[11px] font-bold uppercase tracking-wider rounded-xl shadow-2xs transition-all"
-                    title="Sync local catalogue to live cloud store"
-                  >
-                    <Database className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>{t.admin.header.syncToDb}</span>
-                  </button>
-                </div>
+        {currentView === 'homepage' && <AdminHomepageTab products={products} onNotify={setSyncMessage} />}
+      </AdminShell>
 
-                {/* Store Sub-Tabs */}
-                <div className="flex flex-wrap border border-slate-200 bg-slate-100 p-1 text-xs font-semibold rounded-xl gap-1">
-                  <button
-                    onClick={() => setActiveTab('products')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] transition-all cursor-pointer rounded-lg ${
-                      activeTab === 'products' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                    }`}
-                  >
-                    <span>{t.admin.subTabs.products}</span>
-                    <span
-                      style={{
-                        backgroundColor: activeTab === 'products' ? ADMIN_COLORS.brand.hover : ADMIN_COLORS.border.default,
-                        color: activeTab === 'products' ? ADMIN_COLORS.text.white : ADMIN_COLORS.text.secondary,
-                      }}
-                      className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
-                    >
-                      {products.length}
-                    </span>
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('types')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] transition-all cursor-pointer rounded-lg ${
-                      activeTab === 'types' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                    }`}
-                  >
-                    <span>{t.admin.subTabs.productTypes}</span>
-                    <span
-                      style={{
-                        backgroundColor: activeTab === 'types' ? ADMIN_COLORS.brand.hover : ADMIN_COLORS.border.default,
-                        color: activeTab === 'types' ? ADMIN_COLORS.text.white : ADMIN_COLORS.text.secondary,
-                      }}
-                      className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
-                    >
-                      {productTypes.length}
-                    </span>
-                  </button>
-                  <button
-                    onClick={() => {
-                      setNowMs(Date.now());
-                      setActiveTab('analytics');
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] transition-all cursor-pointer rounded-lg ${
-                      activeTab === 'analytics' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                    }`}
-                  >
-                    <TrendingUp className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>{t.admin.subTabs.analytics}</span>
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('links')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] transition-all cursor-pointer rounded-lg ${
-                      activeTab === 'links' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                    }`}
-                  >
-                    <span>{t.admin.subTabs.links}</span>
-                    <span
-                      style={{
-                        backgroundColor: activeTab === 'links' ? '#334155' : '#E2E8F0', color: activeTab === 'links' ? '#FFFFFF' : '#1E293B',
-                      }}
-                      className="rounded-full px-2 py-0.5 text-[10px] font-extrabold"
-                    >
-                      {storeLinks.length}
-                    </span>
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('homepage')}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-[11px] uppercase tracking-[0.1em] transition-all cursor-pointer rounded-lg ${
-                      activeTab === 'homepage' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                    }`}
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>{t.admin.subTabs.homepage}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Compact Store Metrics Row */}
-              <AdminMetrics
-                products={products}
-                orders={orders}
-                totalStock={totalStock}
-                soldOutCount={soldOutCount}
-                lowStockCount={lowStockCount}
-                onOpenOrdersPage={() => setAdminSystem('orders')}
-              />
-
-              {/* Tab: Products Catalogue & Live Inventory Editor */}
-              {activeTab === 'products' && (
-                <AdminProductsTab
-                  products={products}
-                  filteredProducts={filteredProducts}
-                  productTypes={productTypes}
-                  selectedCategory={selectedCategory}
-                  onChangeSelectedCategory={setSelectedCategory}
-                  stockFilter={stockFilter}
-                  onChangeStockFilter={setStockFilter}
-                  searchQuery={searchQuery}
-                  onChangeSearchQuery={setSearchQuery}
-                  lowStockCount={lowStockCount}
-                  soldOutCount={soldOutCount}
-                  onTriggerCsvImport={() => csvFileInputRef.current?.click()}
-                  onExportCsv={handleExportCsv}
-                  getUnitLandedCost={getUnitLandedCost}
-                  getUnitMinSellPrice={getUnitMinSellPrice}
-                  getUnitNetProfit={getUnitNetProfit}
-                  onZoomImage={setZoomedImage}
-                  onToggleFeatured={handleToggleFeatured}
-                  onStockDelta={handleStockDelta}
-                  onMarkOneSold={handleMarkOneSold}
-                  onMarkSoldOut={handleMarkSoldOut}
-                  onQuickRestock={handleQuickRestock}
-                  onOpenAddModal={openAddModal}
-                  onOpenEditModal={openEditModal}
-                  onDeleteProduct={handleDeleteProduct}
-                />
-              )}
-
-              {/* Tab: Manage Product Types */}
-              {activeTab === 'types' && (
-                <AdminProductTypesTab
-                  products={products}
-                  productTypes={productTypes}
-                  newTypeName={newTypeName}
-                  onChangeNewTypeName={setNewTypeName}
-                  newTypeDesc={newTypeDesc}
-                  onChangeNewTypeDesc={setNewTypeDesc}
-                  onAddProductType={handleAddProductType}
-                  onDeleteProductType={handleDeleteProductType}
-                />
-              )}
-
-              {/* Tab: Profit, Cost & Revenue Analytics */}
-              {activeTab === 'analytics' && (
-                <AdminAnalyticsTab
-                  products={products}
-                  productTypes={productTypes}
-                  shippingCostPerPiece={shippingCostPerPiece}
-                  onChangeShippingCost={setShippingCostPerPiece}
-                  analyticsTimeframe={analyticsTimeframe}
-                  onChangeTimeframe={handleChangeTimeframe}
-                  analyticsOrderScope={analyticsOrderScope}
-                  onChangeOrderScope={setAnalyticsOrderScope}
-                  totalStock={totalStock}
-                  totalInventoryBaseCost={totalInventoryBaseCost}
-                  totalInventoryLandedCost={totalInventoryLandedCost}
-                  totalExpectedRevenue={totalExpectedRevenue}
-                  totalExpectedNetProfit={totalExpectedNetProfit}
-                  expectedMarginPercent={expectedMarginPercent}
-                  analyticsFilteredOrders={analyticsFilteredOrders}
-                  realizedOrderStats={realizedOrderStats}
-                  getUnitLandedCost={getUnitLandedCost}
-                />
-              )}
-
-              {/* Tab: Storefront Chat & Social Links */}
-              {activeTab === 'links' && (
-                <AdminLinksTab
-                  storeLinks={storeLinks}
-                  onChangeStoreLinks={setStoreLinks}
-                  onUpdateStoreLink={handleUpdateStoreLink}
-                  onDeleteStoreLink={handleDeleteStoreLink}
-                  newLinkKey={newLinkKey}
-                  onChangeNewLinkKey={setNewLinkKey}
-                  newLinkLabel={newLinkLabel}
-                  onChangeNewLinkLabel={setNewLinkLabel}
-                  newLinkUrl={newLinkUrl}
-                  onChangeNewLinkUrl={setNewLinkUrl}
-                  newLinkCategory={newLinkCategory}
-                  onChangeNewLinkCategory={setNewLinkCategory}
-                  onAddNewStoreLink={handleAddNewStoreLink}
-                />
-              )}
-
-              {/* Tab: Homepage & Hero Customizer */}
-              {activeTab === 'homepage' && (
-                <AdminHomepageTab products={products} onNotify={setSyncMessage} />
-              )}
-            </>
-          )}
+      {/* Status toast: fixed so it never pushes the page content down */}
+      {syncMessage && (
+        <div
+          role="status"
+          className="fixed bottom-4 right-4 z-50 flex max-w-sm items-start gap-3 rounded-xl border border-emerald-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-lg"
+        >
+          <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+          <span className="flex-1">{syncMessage}</span>
+          <button
+            type="button"
+            onClick={() => setSyncMessage(null)}
+            className="rounded-md p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
+            aria-label="Dismiss"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
-      </div>
+      )}
 
-      {/* Add / Edit Product Modal */}
-      <AdminProductModal
-        isOpen={isModalOpen}
-        editingId={editingId}
-        form={form}
-        productTypes={productTypes}
-        onClose={() => setIsModalOpen(false)}
-        onChangeForm={setForm}
-        onSaveProduct={handleSaveProduct}
-        onZoomImage={setZoomedImage}
-      />
+      {/* Modals mount only while open, so their code is fetched on first use */}
+      {isModalOpen && (
+        <AdminProductModal
+          isOpen
+          editingId={editingId}
+          form={form}
+          productTypes={productTypes}
+          onClose={() => setIsModalOpen(false)}
+          onChangeForm={setForm}
+          onSaveProduct={handleSaveProduct}
+          onZoomImage={setZoomedImage}
+        />
+      )}
 
-      {/* Create Manual Order Modal (WhatsApp / Facebook Messenger) */}
-      <AdminManualOrderModal
-        isOpen={isManualOrderOpen}
-        onClose={() => setIsManualOrderOpen(false)}
-        products={products}
-        customers={customers}
-        manualSource={manualSource}
-        onChangeManualSource={setManualSource}
-        manualCustName={manualCustName}
-        onChangeManualCustName={setManualCustName}
-        manualCustPhone={manualCustPhone}
-        onChangeManualCustPhone={setManualCustPhone}
-        manualCustAddress={manualCustAddress}
-        onChangeManualCustAddress={setManualCustAddress}
-        manualDeliveryZone={manualDeliveryZone}
-        onChangeManualDeliveryZone={setManualDeliveryZone}
-        manualPaymentMethod={manualPaymentMethod}
-        onChangeManualPaymentMethod={setManualPaymentMethod}
-        manualTrxId={manualTrxId}
-        onChangeManualTrxId={setManualTrxId}
-        manualSenderPhone={manualSenderPhone}
-        onChangeManualSenderPhone={setManualSenderPhone}
-        manualSelectedProductId={manualSelectedProductId}
-        onChangeManualSelectedProductId={setManualSelectedProductId}
-        manualSelectedQty={manualSelectedQty}
-        onChangeManualSelectedQty={setManualSelectedQty}
-        manualItems={manualItems}
-        onUpdateManualItems={setManualItems}
-        onAddManualItem={handleAddManualItem}
-        onRemoveManualItem={handleRemoveManualItem}
-        onSubmitManualOrder={handleSubmitManualOrder}
-      />
+      {isManualOrderOpen && (
+        <AdminManualOrderModal
+          isOpen
+          onClose={() => setIsManualOrderOpen(false)}
+          products={products}
+          customers={customers}
+          manualSource={manualSource}
+          onChangeManualSource={setManualSource}
+          manualCustName={manualCustName}
+          onChangeManualCustName={setManualCustName}
+          manualCustPhone={manualCustPhone}
+          onChangeManualCustPhone={setManualCustPhone}
+          manualCustAddress={manualCustAddress}
+          onChangeManualCustAddress={setManualCustAddress}
+          manualDeliveryZone={manualDeliveryZone}
+          onChangeManualDeliveryZone={setManualDeliveryZone}
+          manualPaymentMethod={manualPaymentMethod}
+          onChangeManualPaymentMethod={setManualPaymentMethod}
+          manualTrxId={manualTrxId}
+          onChangeManualTrxId={setManualTrxId}
+          manualSenderPhone={manualSenderPhone}
+          onChangeManualSenderPhone={setManualSenderPhone}
+          manualSelectedProductId={manualSelectedProductId}
+          onChangeManualSelectedProductId={setManualSelectedProductId}
+          manualSelectedQty={manualSelectedQty}
+          onChangeManualSelectedQty={setManualSelectedQty}
+          manualItems={manualItems}
+          onUpdateManualItems={setManualItems}
+          onAddManualItem={handleAddManualItem}
+          onRemoveManualItem={handleRemoveManualItem}
+          onSubmitManualOrder={handleSubmitManualOrder}
+        />
+      )}
 
-      {/* Full Image Zoom Modal */}
-      <AdminImageZoomModal
-        isOpen={Boolean(zoomedImage)}
-        image={zoomedImage}
-        onClose={() => setZoomedImage(null)}
-      />
+      {zoomedImage && (
+        <AdminImageZoomModal isOpen image={zoomedImage} onClose={() => setZoomedImage(null)} />
+      )}
 
-      {/* Custom Delete Confirmation Modal */}
-      <AdminDeleteProductModal
-        product={productToDelete}
-        onCancel={() => setProductToDelete(null)}
-        onConfirmDelete={handleConfirmDeleteProduct}
-      />
-    </div>
+      {productToDelete && (
+        <AdminDeleteProductModal
+          product={productToDelete}
+          onCancel={() => setProductToDelete(null)}
+          onConfirmDelete={handleConfirmDeleteProduct}
+        />
+      )}
+    </>
   );
 }

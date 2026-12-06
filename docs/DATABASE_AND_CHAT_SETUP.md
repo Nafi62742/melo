@@ -30,7 +30,7 @@ The store runs without a database (it uses the built-in catalogue plus browser `
    SUPABASE_SERVICE_ROLE_KEY=
    ```
    Restart `npm run dev` after changing env vars.
-4. **Seed the products.** Sign in at **`/admin`** and click **Sync to DB** in the Store Management action bar. This pushes all 54 starter products, the product types, and the store links to Supabase.
+4. **Seed the products.** Sign in at **`/admin`** and click **Sync to DB** in the top bar (it is on every admin page). This pushes all 54 starter products, the product types, and the store links to Supabase.
    * Alternatively, import [`supabase/csv/supabase_product_types_import.csv`](../supabase/csv/supabase_product_types_import.csv) and then [`supabase/csv/supabase_products_import.csv`](../supabase/csv/supabase_products_import.csv) through **Supabase → Table Editor → Import data** (product types first, because of the foreign key).
 5. **Manage products live** with **Add New Piece**, the **Edit** button on any product row, or **Import CSV**.
 
@@ -71,7 +71,7 @@ The other payment option at checkout is **Cash on Delivery**, which adds a ৳10
 
 Implemented in [`ChatWidget`](../src/shared/chat-widget/chat-widget.component.tsx) and mounted in [`RootLayout`](../src/app/layout.tsx). Clicking the bottom-right button opens **MELO Concierge** with **WhatsApp** and **Messenger** buttons.
 
-The URLs come from the `store_links` table, editable in **`/admin` → Store Management → Chat & URLs**. Until those are set, the defaults come from `.env.local`:
+The URLs come from the `store_links` table, editable in **`/admin` → Storefront → Chat & URLs** (sidebar). Until those are set, the defaults come from `.env.local`:
 
 ```env
 NEXT_PUBLIC_WHATSAPP_NUMBER=88017XXXXXXXX

@@ -5,7 +5,8 @@ import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Product } from '@/core/models/product.model';
 import { ProductType } from '@/core/models/product-type.model';
 import { AdminZoomImage } from '../modals/image-zoom-modal';
-import { ZoomIn, Star, Minus, Plus, Edit3, Trash2, Search, PackagePlus } from 'lucide-react';
+import { adminTheme } from '../admin.palette';
+import { Star, Minus, Plus, Pencil, Trash2, Search, X, PackageOpen } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
 
 export type StockFilterType = 'all' | 'in_stock' | 'low_stock' | 'sold_out' | 'featured';
@@ -33,10 +34,209 @@ interface AdminProductsTabProps {
   onMarkOneSold: (product: Product) => void;
   onMarkSoldOut: (product: Product) => void;
   onQuickRestock: (product: Product, addQty: number) => void;
+  /** @deprecated "Add product" lives in the admin top bar. */
   onOpenAddModal?: () => void;
   onOpenEditModal: (product: Product) => void;
   onDeleteProduct: (product: Product) => void;
 }
+
+type RowHandlers = Pick<
+  AdminProductsTabProps,
+  | 'onZoomImage'
+  | 'onToggleFeatured'
+  | 'onStockDelta'
+  | 'onMarkOneSold'
+  | 'onMarkSoldOut'
+  | 'onQuickRestock'
+  | 'onOpenEditModal'
+  | 'onDeleteProduct'
+>;
+
+type ProductLabels = {
+  soldOne: string;
+  soldOutBtn: string;
+  restock3: string;
+  edit: string;
+  landed: string;
+};
+
+const formatTaka = (value: number) => `৳${value.toLocaleString('en-US')}`;
+
+/* ---------- Small building blocks shared by the table and the mobile cards ---------- */
+
+function StockBadge({ stock }: { stock: number }) {
+  if (stock <= 0) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-200">
+        <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+        Sold out
+      </span>
+    );
+  }
+  if (stock <= 2) {
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-200">
+        <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+        Low
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
+      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+      In stock
+    </span>
+  );
+}
+
+function StockStepper({ product, onStockDelta }: { product: Product; onStockDelta: (id: string, delta: number) => void }) {
+  return (
+    <div className="inline-flex h-8 items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
+      <button
+        type="button"
+        onClick={() => onStockDelta(product.id, -1)}
+        disabled={product.stock <= 0}
+        className="flex h-full w-8 items-center justify-center text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer"
+        aria-label={`Decrease stock of ${product.name}`}
+      >
+        <Minus className="h-3.5 w-3.5" />
+      </button>
+      <span className="w-9 border-x border-slate-200 text-center text-sm font-semibold tabular-nums text-slate-900">
+        {product.stock}
+      </span>
+      <button
+        type="button"
+        onClick={() => onStockDelta(product.id, 1)}
+        className="flex h-full w-8 items-center justify-center text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 cursor-pointer"
+        aria-label={`Increase stock of ${product.name}`}
+      >
+        <Plus className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
+function QuickStockActions({
+  product,
+  handlers,
+  labels,
+}: {
+  product: Product;
+  handlers: RowHandlers;
+  labels: ProductLabels;
+}) {
+  const base =
+    'inline-flex h-8 items-center whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition cursor-pointer';
+  if (product.stock <= 0) {
+    return (
+      <button
+        type="button"
+        onClick={() => handlers.onQuickRestock(product, 3)}
+        className={`${base} bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-100`}
+        title="Quickly restock +3 units"
+      >
+        {labels.restock3}
+      </button>
+    );
+  }
+  return (
+    <div className="inline-flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick={() => handlers.onMarkOneSold(product)}
+        className={`${base} text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 hover:text-slate-900`}
+        title="Deduct 1 unit sold via WhatsApp / Messenger / offline"
+      >
+        {labels.soldOne}
+      </button>
+      <button
+        type="button"
+        onClick={() => handlers.onMarkSoldOut(product)}
+        className={`${base} text-rose-600 ring-1 ring-inset ring-rose-200 hover:bg-rose-50 hover:text-rose-700`}
+        title="Set stock to 0 (shows as out of stock on the storefront)"
+      >
+        {labels.soldOutBtn}
+      </button>
+    </div>
+  );
+}
+
+function RowActions({ product, handlers, labels }: { product: Product; handlers: RowHandlers; labels: ProductLabels }) {
+  return (
+    <div className="inline-flex items-center gap-1.5">
+      <button
+        type="button"
+        onClick={() => handlers.onOpenEditModal(product)}
+        className={adminTheme.button.icon}
+        aria-label={`${labels.edit} ${product.name}`}
+        title={labels.edit}
+      >
+        <Pencil className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={() => handlers.onDeleteProduct(product)}
+        className={`${adminTheme.button.icon} hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600`}
+        aria-label={`Delete ${product.name}`}
+        title={`Delete ${product.name}`}
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}
+
+function ProductThumb({ product, onZoomImage, size }: { product: Product; onZoomImage: RowHandlers['onZoomImage']; size: 'sm' | 'md' }) {
+  return (
+    <button
+      type="button"
+      onClick={() =>
+        onZoomImage({
+          src: product.imageUrl,
+          title: product.name,
+          subtitle: `${product.categoryName} • ৳${product.priceBDT}`,
+        })
+      }
+      className={`relative shrink-0 overflow-hidden rounded-md bg-slate-100 ring-1 ring-slate-200 transition hover:ring-slate-400 cursor-zoom-in ${
+        size === 'sm' ? 'h-12 w-10' : 'h-16 w-14'
+      }`}
+      title="View larger image"
+      aria-label={`View larger image of ${product.name}`}
+    >
+      <SafeImage src={product.imageUrl} alt="" fill unoptimized sizes="56px" className="object-cover" />
+    </button>
+  );
+}
+
+function FeaturedToggle({ product, onToggleFeatured }: { product: Product; onToggleFeatured: RowHandlers['onToggleFeatured'] }) {
+  return (
+    <button
+      type="button"
+      onClick={() => onToggleFeatured(product)}
+      title={product.isFeatured ? 'Featured on storefront (click to unfeature)' : 'Feature on storefront'}
+      aria-label={product.isFeatured ? `Unfeature ${product.name}` : `Feature ${product.name}`}
+      aria-pressed={Boolean(product.isFeatured)}
+      className="-m-1 shrink-0 rounded-md p-1 transition hover:bg-amber-50 cursor-pointer"
+    >
+      <Star
+        className={`h-3.5 w-3.5 ${
+          product.isFeatured ? 'fill-amber-400 text-amber-500' : 'text-slate-300 hover:text-amber-500'
+        }`}
+      />
+    </button>
+  );
+}
+
+function ProfitLine({ profit }: { profit: number }) {
+  return (
+    <span className={`text-xs font-medium tabular-nums ${profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+      {profit >= 0 ? '+' : '−'}
+      {formatTaka(Math.abs(profit))} / pc
+    </span>
+  );
+}
+
+/* ---------- Main tab ---------- */
 
 export function AdminProductsTab({
   products,
@@ -59,401 +259,279 @@ export function AdminProductsTab({
   onMarkOneSold,
   onMarkSoldOut,
   onQuickRestock,
-  onOpenAddModal,
   onOpenEditModal,
   onDeleteProduct,
 }: AdminProductsTabProps) {
   const { t } = useI18n();
+  const pt = t.admin.productsTab;
+  const labels: ProductLabels = {
+    soldOne: pt.soldOne,
+    soldOutBtn: pt.soldOutBtn,
+    restock3: pt.restock3,
+    edit: pt.edit,
+    landed: pt.landed,
+  };
+  const handlers: RowHandlers = {
+    onZoomImage,
+    onToggleFeatured,
+    onStockDelta,
+    onMarkOneSold,
+    onMarkSoldOut,
+    onQuickRestock,
+    onOpenEditModal,
+    onDeleteProduct,
+  };
+
+  const categoryOptions = [
+    { key: 'all', label: pt.all, count: products.length },
+    ...productTypes.map((type) => ({
+      key: type.slug,
+      label: type.name,
+      count: products.filter((p) => p.category === type.slug).length,
+    })),
+  ];
+
+  const stockOptions: { key: StockFilterType; label: string; count: number; tone?: 'warn' | 'danger' }[] = [
+    { key: 'all', label: pt.allStock, count: products.length },
+    { key: 'featured', label: pt.featured, count: products.filter((p) => p.isFeatured).length },
+    { key: 'in_stock', label: pt.inStock, count: products.filter((p) => p.stock > 0).length },
+    { key: 'low_stock', label: pt.lowStock, count: lowStockCount, tone: 'warn' },
+    { key: 'sold_out', label: pt.soldOut, count: soldOutCount, tone: 'danger' },
+  ];
+
+  const hasActiveFilters = selectedCategory !== 'all' || stockFilter !== 'all' || searchQuery.trim() !== '';
 
   return (
-    <div className="space-y-4">
-      <div className="border border-slate-200 bg-white overflow-hidden rounded-2xl shadow-xs">
-        <div className="px-5 py-4 border-b border-slate-200 flex flex-col gap-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-slate-900">
-                {t.admin.productsTab.title}
-              </h2>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {t.admin.productsTab.subtitle}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {onOpenAddModal && (
-                <button
-                  type="button"
-                  onClick={onOpenAddModal}
-                  className="inline-flex items-center gap-2 bg-slate-900 hover:bg-black text-white px-4 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer rounded-xl shadow-xs"
-                >
-                  <PackagePlus className="w-4 h-4" />
-                  <span>+ Add New Piece</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Category Filters, Stock Filter Pills & Search */}
-          <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3 pt-3 border-t border-slate-100">
-            {/* Category selection */}
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mr-1">
-                Category:
-              </span>
+    <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+      {/* Toolbar */}
+      <div className="space-y-3 border-b border-slate-200 px-4 py-3 sm:px-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-2xs focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-900/10 lg:max-w-xs">
+            <Search className="h-4 w-4 shrink-0 text-slate-400" />
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => onChangeSearchQuery(e.target.value)}
+              placeholder={pt.searchPlaceholder}
+              aria-label={pt.searchPlaceholder}
+              className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
+            {searchQuery && (
               <button
                 type="button"
-                onClick={() => onChangeSelectedCategory('all')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider border transition cursor-pointer rounded-xl ${
-                  selectedCategory === 'all'
-                    ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
-                    : 'border-slate-200 bg-slate-100 text-slate-700 hover:border-slate-300 hover:bg-slate-200'
-                }`}
+                onClick={() => onChangeSearchQuery('')}
+                className="rounded p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                aria-label="Clear search"
               >
-                <span>{t.admin.productsTab.all}</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                    selectedCategory === 'all'
-                      ? 'bg-white text-slate-900'
-                      : 'bg-slate-200 text-slate-800'
-                  }`}
-                >
-                  {products.length}
-                </span>
+                <X className="h-3.5 w-3.5" />
               </button>
-              {productTypes.map((pt) => {
-                const count = products.filter((p) => p.category === pt.slug).length;
-                const isActive = selectedCategory === pt.slug;
+            )}
+          </div>
+
+          {/* Category segmented control */}
+          <div className="-mx-1 flex items-center gap-1 overflow-x-auto px-1">
+            <div className="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 p-1">
+              {categoryOptions.map((opt) => {
+                const isActive = selectedCategory === opt.key;
                 return (
                   <button
-                    key={pt.slug}
+                    key={opt.key}
                     type="button"
-                    onClick={() => onChangeSelectedCategory(pt.slug)}
-                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider border transition cursor-pointer rounded-xl ${
-                      isActive
-                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
-                        : 'border-slate-200 bg-slate-100 text-slate-700 hover:border-slate-300 hover:bg-slate-200'
+                    onClick={() => onChangeSelectedCategory(opt.key)}
+                    aria-pressed={isActive}
+                    className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
+                      isActive ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
                     }`}
                   >
-                    <span>{pt.name}</span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                        isActive
-                          ? 'bg-white text-slate-900'
-                          : 'bg-slate-200 text-slate-800'
-                      }`}
-                    >
-                      {count}
+                    {opt.label}
+                    <span className={`text-xs tabular-nums ${isActive ? 'text-slate-500' : 'text-slate-400'}`}>
+                      {opt.count}
                     </span>
                   </button>
                 );
               })}
             </div>
-
-            {/* Stock status filter + live search */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex flex-wrap items-center gap-1 bg-slate-100 border border-slate-200 p-1 rounded-xl">
-                {(
-                  [
-                    {
-                      key: 'all',
-                      label: t.admin.productsTab.allStock,
-                      count: products.length,
-                    },
-                    {
-                      key: 'featured',
-                      label: t.admin.productsTab.featured,
-                      count: products.filter((p) => p.isFeatured).length,
-                    },
-                    {
-                      key: 'in_stock',
-                      label: t.admin.productsTab.inStock,
-                      count: products.filter((p) => p.stock > 0).length,
-                    },
-                    {
-                      key: 'low_stock',
-                      label: t.admin.productsTab.lowStock,
-                      count: lowStockCount,
-                    },
-                    {
-                      key: 'sold_out',
-                      label: t.admin.productsTab.soldOut,
-                      count: soldOutCount,
-                    },
-                  ] as const
-                ).map((st) => {
-                  const isActive = stockFilter === st.key;
-                  return (
-                    <button
-                      key={st.key}
-                      type="button"
-                      onClick={() => onChangeStockFilter(st.key)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition cursor-pointer rounded-lg whitespace-nowrap ${
-                        isActive
-                          ? 'bg-slate-900 text-white shadow-xs'
-                          : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                      }`}
-                    >
-                      <span>{st.label}</span>
-                      <span
-                        className={`rounded-full px-1.5 py-0.2 text-[10px] font-extrabold ${
-                          isActive
-                            ? 'bg-white text-slate-900'
-                            : st.key === 'sold_out' && st.count > 0
-                            ? 'bg-rose-100 text-rose-800'
-                            : st.key === 'low_stock' && st.count > 0
-                            ? 'bg-amber-100 text-amber-800'
-                            : 'bg-slate-200 text-slate-800'
-                        }`}
-                      >
-                        {st.count}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="flex items-center gap-2 border border-slate-300 bg-white px-3 py-1.5 rounded-xl shadow-2xs w-56 focus-within:border-slate-800">
-                <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => onChangeSearchQuery(e.target.value)}
-                  placeholder="Search pieces..."
-                  className="w-full bg-transparent text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none"
-                />
-              </div>
-            </div>
           </div>
         </div>
 
-        {/* Product Table with High Contrast Light Mode */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs text-slate-800">
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold text-[10px] tracking-[0.16em]">
-              <tr>
-                <th className="py-3.5 px-4">{t.admin.productsTab.colPiece}</th>
-                <th className="py-3.5 px-4">{t.admin.productsTab.colCategory}</th>
-                <th className="py-3.5 px-4">{t.admin.productsTab.colCost}</th>
-                <th className="py-3.5 px-4">{t.admin.productsTab.colPrice}</th>
-                <th className="py-3.5 px-4">{t.admin.productsTab.colControls}</th>
-                <th className="py-3.5 px-4">{t.admin.productsTab.colStatus}</th>
-                <th className="py-3.5 px-4 text-right">{t.admin.productsTab.colActions}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
-              {filteredProducts.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="py-12 text-center text-xs text-slate-500">
-                    {t.admin.productsTab.noMatch}
-                  </td>
-                </tr>
-              ) : (
-                filteredProducts.map((p) => {
-                  const unitLanded = getUnitLandedCost(p);
-                  const unitMinSell = getUnitMinSellPrice(p);
-                  const unitProfit = getUnitNetProfit(p);
+        {/* Stock filter chips */}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1">
+            {stockOptions.map((opt) => {
+              const isActive = stockFilter === opt.key;
+              const countTone =
+                !isActive && opt.count > 0 && opt.tone === 'warn'
+                  ? 'bg-amber-100 text-amber-700'
+                  : !isActive && opt.count > 0 && opt.tone === 'danger'
+                  ? 'bg-rose-100 text-rose-700'
+                  : isActive
+                  ? 'bg-white/15 text-white'
+                  : 'bg-slate-100 text-slate-500';
+              return (
+                <button
+                  key={opt.key}
+                  type="button"
+                  onClick={() => onChangeStockFilter(opt.key)}
+                  aria-pressed={isActive}
+                  className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition cursor-pointer ${
+                    isActive
+                      ? 'bg-slate-900 text-white'
+                      : 'text-slate-600 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                  }`}
+                >
+                  {opt.label}
+                  <span className={`rounded-full px-1.5 text-[11px] font-semibold tabular-nums ${countTone}`}>
+                    {opt.count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="ml-auto flex items-center gap-3 text-xs text-slate-500">
+            <span>
+              Showing <span className="font-medium text-slate-700">{filteredProducts.length}</span> of {products.length}
+            </span>
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={() => {
+                  onChangeSelectedCategory('all');
+                  onChangeStockFilter('all');
+                  onChangeSearchQuery('');
+                }}
+                className="font-medium text-slate-700 underline-offset-2 hover:text-slate-900 hover:underline cursor-pointer"
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
 
+      {filteredProducts.length === 0 ? (
+        <div className="px-6 py-16 text-center">
+          <PackageOpen className="mx-auto mb-3 h-8 w-8 text-slate-300" />
+          <p className="text-sm font-medium text-slate-900">{pt.noMatch}</p>
+        </div>
+      ) : (
+        <>
+          {/* Desktop / tablet table */}
+          <div className="hidden min-[1360px]:block">
+            <table className="w-full text-left text-sm">
+              <thead>
+                <tr className="text-xs font-medium text-slate-500">
+                  <th className="bg-slate-50 py-2.5 pl-5 pr-3 font-medium whitespace-nowrap sticky top-16 z-10">{pt.colPiece}</th>
+                  <th className="bg-slate-50 px-2.5 py-2.5 font-medium whitespace-nowrap sticky top-16 z-10">{pt.colCost}</th>
+                  <th className="bg-slate-50 px-2.5 py-2.5 font-medium whitespace-nowrap sticky top-16 z-10">{pt.colPrice}</th>
+                  <th className="bg-slate-50 px-2.5 py-2.5 font-medium whitespace-nowrap sticky top-16 z-10">{pt.colControls}</th>
+                  <th className="bg-slate-50 px-2.5 py-2.5 font-medium whitespace-nowrap sticky top-16 z-10">
+                    <span className="sr-only">Quick stock updates</span>
+                  </th>
+                  <th className="bg-slate-50 py-2.5 pl-3 pr-5 text-right font-medium whitespace-nowrap sticky top-16 z-10">
+                    <span className="sr-only">{pt.colActions}</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredProducts.map((p) => {
+                  const landed = getUnitLandedCost(p);
+                  const minSell = getUnitMinSellPrice(p);
+                  const profit = getUnitNetProfit(p);
                   return (
-                    <tr key={p.id} className="hover:bg-slate-50/70 transition">
-                      {/* Piece info + image preview */}
-                      <td className="py-3 px-4">
+                    <tr key={p.id} className="transition-colors hover:bg-slate-50/70">
+                      <td className="py-2.5 pl-5 pr-3">
                         <div className="flex items-center gap-3">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onZoomImage({
-                                src: p.imageUrl,
-                                title: p.name,
-                                subtitle: `${p.categoryName} • ৳${p.priceBDT}`,
-                              })
-                            }
-                            className="relative h-12 w-10 flex-shrink-0 overflow-hidden bg-slate-100 border border-slate-200 rounded-lg group cursor-zoom-in hover:border-slate-800 transition shadow-2xs"
-                            title="Click to view full zoomed image"
-                          >
-                            <SafeImage
-                              src={p.imageUrl}
-                              alt={p.name}
-                              fill
-                              unoptimized
-                              className="object-cover group-hover:scale-110 transition duration-300"
-                            />
-                            <div className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
-                              <ZoomIn className="w-3.5 h-3.5 text-white drop-shadow" />
-                            </div>
-                          </button>
-                          <div>
+                          <ProductThumb product={p} onZoomImage={onZoomImage} size="sm" />
+                          <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => onToggleFeatured(p)}
-                                title={
-                                  p.isFeatured
-                                    ? 'Featured on Storefront (Click to unfeature)'
-                                    : 'Click to feature on Storefront'
-                                }
-                                className="p-1 rounded-full hover:scale-125 hover:bg-slate-100 transition cursor-pointer"
-                              >
-                                <Star
-                                  className={`w-3.5 h-3.5 ${
-                                    p.isFeatured
-                                      ? 'fill-amber-400 text-amber-500'
-                                      : 'text-slate-300 hover:text-amber-500'
-                                  }`}
-                                />
-                              </button>
-                              <span className="text-sm font-bold text-slate-900">
+                              <FeaturedToggle product={p} onToggleFeatured={onToggleFeatured} />
+                              <span className="max-w-[200px] truncate font-medium text-slate-900 2xl:max-w-[280px]" title={p.name}>
                                 {p.name}
                               </span>
                             </div>
-                            <div className="text-[10px] text-slate-500 pl-6">{p.slug}</div>
+                            <div className="mt-0.5 text-xs text-slate-500">{p.categoryName}</div>
                           </div>
                         </div>
                       </td>
-
-                      {/* Category */}
-                      <td className="py-3 px-4 capitalize font-semibold text-slate-800">
-                        {p.category}
-                      </td>
-
-                      {/* Landed Cost */}
-                      <td className="py-3 px-4">
-                        <div className="font-mono font-bold text-base text-slate-900">
-                          ¥{p.costPriceCNY ?? 0}
-                        </div>
-                        <div className="text-[11px] text-slate-500 mt-0.5">
-                          {t.admin.productsTab.landed} <strong className="text-slate-900 font-bold font-mono text-xs">৳{unitLanded}</strong> · min ৳{unitMinSell}
+                      <td className="whitespace-nowrap px-2.5 py-2.5">
+                        <div className="font-medium tabular-nums text-slate-900">¥{p.costPriceCNY ?? 0}</div>
+                        <div className="mt-0.5 text-xs tabular-nums text-slate-500" title={`Landed cost ${formatTaka(landed)}, minimum sell price ${formatTaka(minSell)}`}>
+                          {labels.landed} {formatTaka(landed)}
                         </div>
                       </td>
-
-                      {/* Selling Price & Net Margin */}
-                      <td className="py-3 px-4">
+                      <td className="whitespace-nowrap px-2.5 py-2.5">
                         <div className="flex items-baseline gap-1.5">
-                          <span className="font-mono font-extrabold text-base text-slate-900">
-                            ৳{p.priceBDT}
-                          </span>
+                          <span className="font-semibold tabular-nums text-slate-900">{formatTaka(p.priceBDT)}</span>
                           {p.originalPriceBDT && p.originalPriceBDT > p.priceBDT && (
-                            <span className="text-xs text-slate-400 line-through font-mono">
-                              ৳{p.originalPriceBDT}
+                            <span className="text-xs tabular-nums text-slate-400 line-through">
+                              {formatTaka(p.originalPriceBDT)}
                             </span>
                           )}
                         </div>
-                        <div
-                          className={`text-[11px] font-bold font-mono mt-0.5 ${
-                            unitProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'
-                          }`}
-                        >
-                          {unitProfit >= 0 ? `+৳${unitProfit}` : `-৳${Math.abs(unitProfit)}`} / pc
+                        <ProfitLine profit={profit} />
+                      </td>
+                      <td className="whitespace-nowrap px-2.5 py-2.5">
+                        <div className="flex items-center gap-2.5">
+                          <StockStepper product={p} onStockDelta={onStockDelta} />
+                          <StockBadge stock={p.stock} />
                         </div>
                       </td>
-
-                      {/* Quick Stock Controls */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        <div className="inline-flex items-center gap-2">
-                          {/* Segmented Stepper */}
-                          <div className="inline-flex items-center border border-slate-300 bg-white rounded-xl overflow-hidden shadow-2xs">
-                            <button
-                              type="button"
-                              onClick={() => onStockDelta(p.id, -1)}
-                              disabled={p.stock <= 0}
-                              className="px-2.5 py-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 border-r border-slate-200 disabled:opacity-25 cursor-pointer transition"
-                              aria-label="Decrease stock"
-                            >
-                              <Minus className="w-3 h-3" />
-                            </button>
-                            <span className="w-10 text-center font-mono font-bold text-xs text-slate-900 py-1">
-                              {p.stock}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => onStockDelta(p.id, 1)}
-                              className="px-2.5 py-1.5 text-slate-600 hover:text-slate-900 hover:bg-slate-100 border-l border-slate-200 cursor-pointer transition"
-                              aria-label="Increase stock"
-                            >
-                              <Plus className="w-3 h-3" />
-                            </button>
-                          </div>
-
-                          {p.stock > 0 ? (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => onMarkOneSold(p)}
-                                className="rounded-xl border border-amber-300 bg-amber-50 hover:bg-amber-100 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-900 transition cursor-pointer shadow-2xs whitespace-nowrap"
-                                title="Deduct 1 unit sold via WhatsApp/Messenger/Offline"
-                              >
-                                {t.admin.productsTab.soldOne}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => onMarkSoldOut(p)}
-                                className="rounded-xl border border-rose-300 bg-rose-50 hover:bg-rose-100 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-rose-900 transition cursor-pointer shadow-2xs whitespace-nowrap"
-                                title="Set stock to 0 (Out of Stock on storefront)"
-                              >
-                                {t.admin.productsTab.soldOutBtn}
-                              </button>
-                            </>
-                          ) : (
-                            <button
-                              type="button"
-                              onClick={() => onQuickRestock(p, 3)}
-                              className="rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-emerald-900 transition cursor-pointer shadow-2xs whitespace-nowrap"
-                              title="Quickly restock +3 units"
-                            >
-                              {t.admin.productsTab.restock3}
-                            </button>
-                          )}
-                        </div>
+                      <td className="whitespace-nowrap px-2.5 py-2.5">
+                        <QuickStockActions product={p} handlers={handlers} labels={labels} />
                       </td>
-
-                      {/* Stock Status Badge */}
-                      <td className="py-3 px-4 whitespace-nowrap">
-                        {p.stock > 2 ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-900 shadow-2xs">
-                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 shrink-0" />
-                            <span>In Stock · {p.stock}</span>
-                          </span>
-                        ) : p.stock > 0 ? (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-900 shadow-2xs">
-                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500 shrink-0" />
-                            <span>Low Stock · {p.stock}</span>
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-rose-900 shadow-2xs">
-                            <span className="h-1.5 w-1.5 rounded-full bg-rose-600 shrink-0" />
-                            <span>Sold Out</span>
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Actions: Edit & Delete */}
-                      <td className="py-3 px-4 text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => onOpenEditModal(p)}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 hover:border-slate-400 px-3 py-1.5 text-xs font-semibold text-slate-800 transition shadow-2xs cursor-pointer"
-                          >
-                            <Edit3 className="w-3.5 h-3.5 text-slate-600" />
-                            <span>{t.admin.productsTab.edit}</span>
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onDeleteProduct(p)}
-                            className="inline-flex items-center justify-center rounded-xl border border-slate-300 bg-white p-1.5 text-slate-500 hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700 transition shadow-2xs cursor-pointer"
-                            aria-label={`Delete ${p.name}`}
-                            title={`Delete ${p.name}`}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                      <td className="whitespace-nowrap py-2.5 pl-3 pr-5 text-right">
+                        <RowActions product={p} handlers={handlers} labels={labels} />
                       </td>
                     </tr>
                   );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Card list (phones, tablets and laptops where the sidebar leaves too little room for the table) */}
+          <ul className="divide-y divide-slate-100 min-[1360px]:hidden">
+            {filteredProducts.map((p) => {
+              const profit = getUnitNetProfit(p);
+              return (
+                <li key={p.id} className="space-y-3 px-4 py-3.5 sm:px-5 md:flex md:items-center md:gap-6 md:space-y-0">
+                  <div className="flex min-w-0 items-start gap-3 md:flex-1">
+                    <ProductThumb product={p} onZoomImage={onZoomImage} size="md" />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-1.5">
+                          <FeaturedToggle product={p} onToggleFeatured={onToggleFeatured} />
+                          <span className="truncate font-medium text-slate-900">{p.name}</span>
+                        </div>
+                        <StockBadge stock={p.stock} />
+                      </div>
+                      <div className="mt-0.5 text-xs text-slate-500">
+                        {p.categoryName} · cost ¥{p.costPriceCNY ?? 0}
+                      </div>
+                      <div className="mt-1 flex items-baseline gap-2">
+                        <span className="font-semibold tabular-nums text-slate-900">{formatTaka(p.priceBDT)}</span>
+                        {p.originalPriceBDT && p.originalPriceBDT > p.priceBDT && (
+                          <span className="text-xs tabular-nums text-slate-400 line-through">
+                            {formatTaka(p.originalPriceBDT)}
+                          </span>
+                        )}
+                        <ProfitLine profit={profit} />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-between gap-2 md:shrink-0 md:flex-nowrap md:justify-end">
+                    <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+                      <StockStepper product={p} onStockDelta={onStockDelta} />
+                      <QuickStockActions product={p} handlers={handlers} labels={labels} />
+                    </div>
+                    <RowActions product={p} handlers={handlers} labels={labels} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      )}
     </div>
   );
 }

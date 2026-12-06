@@ -6,23 +6,15 @@ import { Order, OrderStatus, PaymentStatus } from '@/core/models/order.model';
 import { CustomerProfile } from '@/core/models/customer.model';
 import { formatBDT } from '@/core/utils/currency.util';
 import { COURIER_OPTIONS, buildCourierTrackingUrl } from '@/core/utils/tracking.util';
-import { useI18n } from '@/core/i18n/i18n.context';
-import { AdminCustomersTab } from './customers-tab';
 import {
-  Plus,
   RefreshCw,
   Truck,
   Search,
   ExternalLink,
   Phone,
-  Users,
   X,
   Smartphone,
   ShoppingBag,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  Package,
 } from 'lucide-react';
 
 interface AdminOrdersTabProps {
@@ -31,7 +23,8 @@ interface AdminOrdersTabProps {
   bkashNumber?: string;
   onChangeBkashNumber?: (value: string) => void;
   onSaveBkashNumber?: (e: React.FormEvent) => void;
-  onOpenManualOrderModal: () => void;
+  /** @deprecated Manual orders are created from the admin top bar. */
+  onOpenManualOrderModal?: () => void;
   onRefreshOrders: () => void;
   onPaymentStatusChange: (orderId: string, paymentStatus: PaymentStatus) => void;
   onOrderStatusChange: (orderId: string, status: OrderStatus) => void;
@@ -59,19 +52,15 @@ type OrderSubTab =
 
 export function AdminOrdersTab({
   orders,
-  customers = [],
   bkashNumber = '',
   onChangeBkashNumber,
   onSaveBkashNumber,
-  onOpenManualOrderModal,
   onRefreshOrders,
   onPaymentStatusChange,
   onOrderStatusChange,
   onUpdateOrderTracking,
   onZoomImage,
 }: AdminOrdersTabProps) {
-  const { t } = useI18n();
-  const [viewMode, setViewMode] = useState<'orders' | 'customers'>('orders');
   const [activeOrderTab, setActiveOrderTab] = useState<OrderSubTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -140,20 +129,6 @@ export function AdminOrdersTab({
       return matchesTab && matchesQuery;
     });
   }, [orders, activeOrderTab, searchQuery]);
-
-  // Derived customer directory for count
-  const customerCount = useMemo(() => {
-    const phones = new Set<string>();
-    for (const c of customers) {
-      const p = c.phone.trim().replace(/\s+/g, '');
-      if (p) phones.add(p);
-    }
-    for (const o of orders) {
-      const p = o.customer.phone.trim().replace(/\s+/g, '');
-      if (p) phones.add(p);
-    }
-    return phones.size;
-  }, [orders, customers]);
 
   const openTrackingModal = (o: Order) => {
     setTrackingModalOrder(o);
@@ -254,118 +229,52 @@ export function AdminOrdersTab({
 
   return (
     <div className="space-y-4">
-      {/* Top Action Bar & Mode Switcher */}
-      <div className="border border-slate-200 bg-white rounded-2xl shadow-xs overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 bg-white flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-4">
-            <h2 className="text-sm font-bold uppercase tracking-[0.14em] text-slate-900">
-              Customer &amp; Orders Hub
-            </h2>
-
-            {/* Separate View Tabs: Orders vs Customer Directory */}
-            <div className="inline-flex bg-slate-100 border border-slate-200 p-1 rounded-xl gap-1">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+        {/* Toolbar: bKash collection number + refresh */}
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          {onSaveBkashNumber && onChangeBkashNumber ? (
+            <form onSubmit={onSaveBkashNumber} className="flex flex-wrap items-center gap-2">
+              <label
+                htmlFor="admin-bkash-number"
+                className="flex items-center gap-2 text-sm font-medium text-slate-700"
+                title="Customers send bKash payments to this number at checkout"
+              >
+                <Smartphone className="h-4 w-4 text-pink-600" />
+                bKash number
+              </label>
+              <input
+                id="admin-bkash-number"
+                type="text"
+                value={bkashNumber}
+                onChange={(e) => onChangeBkashNumber(e.target.value)}
+                placeholder="01700-000000"
+                className="w-36 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-mono text-sm text-slate-900 shadow-2xs focus:border-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+              />
               <button
-                type="button"
-                onClick={() => setViewMode('orders')}
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer rounded-lg transition-all ${
-                  viewMode === 'orders'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                }`}
+                type="submit"
+                className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-slate-800 cursor-pointer"
               >
-                <ShoppingBag className="w-3.5 h-3.5" />
-                <span>Orders</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                    viewMode === 'orders'
-                      ? 'bg-slate-800 text-white'
-                      : orders.length > 0
-                      ? 'bg-rose-500 text-white'
-                      : 'bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {orders.length}
-                </span>
+                Save
               </button>
+            </form>
+          ) : (
+            <div />
+          )}
 
-              <button
-                type="button"
-                onClick={() => setViewMode('customers')}
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider cursor-pointer rounded-lg transition-all ${
-                  viewMode === 'customers'
-                    ? 'bg-slate-900 text-white shadow-xs'
-                    : 'text-slate-700 hover:bg-white hover:text-slate-900'
-                }`}
-              >
-                <Users className="w-3.5 h-3.5" />
-                <span>Customers</span>
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
-                    viewMode === 'customers'
-                      ? 'bg-slate-800 text-white'
-                      : 'bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {customerCount}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Inline bKash Collection Number Editor */}
-            {onSaveBkashNumber && onChangeBkashNumber && (
-              <form
-                onSubmit={onSaveBkashNumber}
-                className="flex items-center gap-2 bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-xl shadow-2xs"
-              >
-                <Smartphone className="w-4 h-4 text-pink-600 shrink-0" />
-                <span className="text-xs font-bold uppercase tracking-wider text-pink-700 hidden sm:inline">
-                  bKash:
-                </span>
-                <input
-                  type="text"
-                  value={bkashNumber}
-                  onChange={(e) => onChangeBkashNumber(e.target.value)}
-                  placeholder="01700-000000"
-                  className="border border-slate-300 bg-white px-2.5 py-1 text-xs font-mono font-bold text-slate-900 focus:outline-none focus:border-pink-500 w-32 rounded-lg"
-                />
-                <button
-                  type="submit"
-                  className="px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider bg-pink-600 hover:bg-pink-700 text-white transition cursor-pointer rounded-lg shadow-xs"
-                >
-                  Save
-                </button>
-              </form>
-            )}
-
-            <button
-              type="button"
-              onClick={onOpenManualOrderModal}
-              className="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer rounded-xl shadow-xs"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>+ Manual Order</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={onRefreshOrders}
-              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700 hover:text-slate-900 hover:bg-slate-100 cursor-pointer rounded-xl px-3 py-2 transition border border-slate-200 bg-white shadow-2xs"
-              title="Refresh live orders"
-            >
-              <RefreshCw className="w-3.5 h-3.5 text-indigo-600" />
-              <span>Refresh</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onRefreshOrders}
+            className="inline-flex items-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 hover:text-slate-900 cursor-pointer sm:self-auto"
+            title="Reload orders and customers from the database"
+          >
+            <RefreshCw className="h-4 w-4 text-slate-500" />
+            Refresh
+          </button>
         </div>
 
-        {/* VIEW MODE 1: ORDERS TABS */}
-        {viewMode === 'orders' && (
-          <>
             {/* Status Filter Tabs Bar & Search */}
-            <div className="px-5 py-3 border-b border-slate-200 bg-slate-50/70 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-3 sm:px-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
+              <div className="-mx-1 flex items-center gap-1 overflow-x-auto px-1 pb-0.5">
                 {orderTabs.map((tab) => {
                   const isActive = activeOrderTab === tab.key;
                   return (
@@ -373,20 +282,20 @@ export function AdminOrdersTab({
                       key={tab.key}
                       type="button"
                       onClick={() => setActiveOrderTab(tab.key)}
-                      className={`relative inline-flex items-center gap-2 px-3 py-1.5 text-xs font-bold uppercase tracking-wider border transition-all cursor-pointer rounded-xl ${
+                      className={`relative inline-flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
                         isActive
-                          ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'text-slate-600 hover:bg-white hover:text-slate-900'
                       }`}
                     >
                       <span>{tab.label}</span>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                        className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
                           isActive
-                            ? 'bg-slate-800 text-white'
+                            ? 'bg-white/15 text-white'
                             : tab.showRedDot
                             ? 'bg-rose-500 text-white'
-                            : 'bg-slate-100 text-slate-700'
+                            : 'bg-slate-200/70 text-slate-600'
                         }`}
                       >
                         {tab.count}
@@ -396,14 +305,14 @@ export function AdminOrdersTab({
                 })}
               </div>
 
-              <div className="flex items-center gap-2 border border-slate-300 bg-white px-3 py-1.5 rounded-xl shadow-2xs w-full xl:w-72 focus-within:border-slate-900">
-                <Search className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+              <div className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 shadow-2xs focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-900/10 sm:max-w-sm 2xl:w-72 2xl:shrink-0">
+                <Search className="h-4 w-4 shrink-0 text-slate-400" />
                 <input
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search order #, phone, name, trx..."
-                  className="w-full bg-transparent text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none"
+                  placeholder="Search order #, phone, name, TrxID…"
+                  className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
                 />
               </div>
             </div>
@@ -717,19 +626,6 @@ export function AdminOrdersTab({
                 </table>
               </div>
             )}
-          </>
-        )}
-
-        {/* VIEW MODE 2: CUSTOMERS DIRECTORY */}
-        {viewMode === 'customers' && (
-          <div className="p-4">
-            <AdminCustomersTab
-              orders={orders}
-              customers={customers}
-              onZoomImage={onZoomImage}
-            />
-          </div>
-        )}
       </div>
 
       {/* Courier Consignment Tracking Modal */}

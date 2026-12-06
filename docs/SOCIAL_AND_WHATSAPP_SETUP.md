@@ -98,7 +98,7 @@ Your storefront's floating bottom-right chat widget (`src/shared/chat-widget/cha
 
 ### 4.2 Updating Links Live from `/admin`
 1. Sign in to **`/admin`** on your website.
-2. In **Store Management**, click the **`Chat & URLs`** sub-tab:
+2. In the sidebar, under **Storefront**, click **`Chat & URLs`**:
    - **`whatsapp` (WhatsApp Concierge):** Enter your number (e.g., `017XXXXXXXX`) → Click **`Save URL`**.
    - **`messenger` (Facebook Messenger):** Enter your Page username (e.g., `melobangladesh` or `https://m.me/melobangladesh`) → Click **`Save URL`**.
    - **`facebook` (Facebook Page):** Enter `https://facebook.com/melobangladesh` → Click **`Save URL`**.
@@ -106,7 +106,7 @@ Your storefront's floating bottom-right chat widget (`src/shared/chat-widget/cha
 3. You can also add any extra link (such as **TikTok**, **YouTube**, or **Telegram**) using the **Add Custom URL** form at the bottom of the **`Chat & URLs`** tab:
    - Choose **`Floating Chat Popup (chat)`** if you want it inside the bottom-right chat button.
    - Choose **`Footer Social Link (social)`** if you want it displayed in the website footer.
-4. Click **`Sync to DB`** in the Store Management action bar to push all links to Supabase.
+4. Click **`Sync to DB`** in the top bar to push all links to Supabase.
 
 ---
 
@@ -114,7 +114,7 @@ Your storefront's floating bottom-right chat widget (`src/shared/chat-widget/cha
 
 Because your database uses the `public.product_types` table, you can add **Gadgets** (or any future category like **Smartwatches**, **Audio**, **Desk Accessories**, **Bags**) anytime without touching code:
 
-1. Go to **`/admin`** → **Store Management** → **`Product Types`** sub-tab (**Manage Product Types**).
+1. Go to **`/admin`** → sidebar **Catalogue** → **`Product Types`**.
 2. Fill in the form:
    - Type **`Gadgets`** (or e.g., `Mini Gadgets`, `Tech Accessories`) in **New Product Type Name**.
    - Add an optional description (e.g., *"Smart everyday gadgets and portable electronics"*).
@@ -129,7 +129,7 @@ Because your database uses the `public.product_types` table, you can add **Gadge
 
 Whenever a customer orders a gadget or jewellery item through **WhatsApp**, **Facebook Messenger**, or **Instagram DM**:
 
-1. Open **`/admin`** → **Store Management** and click **`Manual Order (WA/FB)`**.
+1. Open **`/admin`** → sidebar **Sales** → **Orders & bKash** (or **Customers**) and click **`Manual Order (WA/FB)`** in the top bar.
 2. Select the **Order Channel** (`WhatsApp Order` or `Facebook Messenger`).
 3. Enter the customer's **Full Name**, **Phone Number**, **Full Delivery Address**, **Delivery Zone** (Inside Dhaka ৳60 or Outside Dhaka ৳120), and **Payment Method** (`COD`, `bKash`, or `Card`). COD adds ৳10.
 4. Select the item(s) and quantities they bought, then submit the order.
@@ -140,7 +140,7 @@ Whenever a customer orders a gadget or jewellery item through **WhatsApp**, **Fa
 **What happens automatically:**
 - Stock is deducted from `public.products` so your website inventory stays 100% accurate.
 - The order is saved in `public.orders` with a `WHATSAPP` or `MESSENGER` channel badge.
-- Its revenue, landed cost (`costPriceCNY` + shipping per piece, default ৳20), and net profit are calculated under its category (e.g., `Gadgets`, `Earrings`, `Rings`) in the **`Profit & Analytics`** sub-tab. Despite its name, `costPriceCNY` is added to BDT amounts directly, so enter the per-piece cost **in taka**.
+- Its revenue, landed cost (`costPriceCNY` + shipping per piece, default ৳20), and net profit are calculated under its category (e.g., `Gadgets`, `Earrings`, `Rings`) on the **`Profit & Analytics`** page (sidebar → Insights). Despite its name, `costPriceCNY` is added to BDT amounts directly, so enter the per-piece cost **in taka**.
 - Your customer can visit **`/account`** on your website and enter their phone number or Order ID (`MELO-...`) to track their order status live!
 
 ---

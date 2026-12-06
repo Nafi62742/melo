@@ -3,7 +3,7 @@
 import React from 'react';
 import { Product } from '@/core/models/product.model';
 import { Order } from '@/core/models/order.model';
-import { Package, Layers, ShoppingBag } from 'lucide-react';
+import { ArrowRight, Layers, Package, Wallet } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
 
 interface AdminMetricsProps {
@@ -16,6 +16,28 @@ interface AdminMetricsProps {
   onOpenOrdersPage?: () => void;
 }
 
+function MetricCard({
+  label,
+  icon: Icon,
+  children,
+}: {
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <div className="text-xs font-medium text-slate-500">{label}</div>
+        <div className="mt-1.5">{children}</div>
+      </div>
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
+        <Icon className="h-4 w-4" />
+      </div>
+    </div>
+  );
+}
+
 export function AdminMetrics({
   products,
   orders,
@@ -25,86 +47,61 @@ export function AdminMetrics({
   onOpenOrdersPage,
 }: AdminMetricsProps) {
   const { t } = useI18n();
-  const pendingOrdersCount = orders.filter((o) => o.status === 'pending').length;
+  const categoryCount = new Set(products.map((p) => p.category)).size;
   const pendingBkashCount = orders.filter(
-    (o) => o.paymentMethod === 'bkash' && o.paymentStatus === 'pending'
+    (o) => o.paymentMethod === 'bkash' && o.paymentStatus === 'pending' && o.status !== 'cancelled'
   ).length;
 
+  const card = 'rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-xs';
+
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4">
-      {/* Total Products */}
-      <div className="border border-slate-200 bg-white px-4 py-3 rounded-2xl shadow-xs flex items-center justify-between">
-        <div>
-          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 block">
-            {t.admin.metrics.totalProducts}
-          </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-slate-900 leading-none">
+    <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className={card}>
+        <MetricCard label={t.admin.metrics.totalProducts} icon={Package}>
+          <div className="flex items-baseline gap-2">
+            <span className="text-2xl font-semibold tabular-nums leading-none text-slate-900">
               {products.length}
             </span>
-            <span className="text-xs text-slate-500 truncate">
-              {products.filter((p) => p.category === 'earrings').length}E ·{' '}
-              {products.filter((p) => p.category === 'rings').length}R ·{' '}
-              {products.filter((p) => p.category === 'bracelets').length}B
+            <span className="text-xs text-slate-500">
+              in {categoryCount} {categoryCount === 1 ? 'category' : 'categories'}
             </span>
           </div>
-        </div>
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 text-slate-700">
-          <Package className="w-4 h-4" />
-        </div>
+        </MetricCard>
       </div>
 
-      {/* Total Inventory */}
-      <div className="border border-slate-200 bg-white px-4 py-3 rounded-2xl shadow-xs flex items-center justify-between">
-        <div>
-          <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 block">
-            {t.admin.metrics.totalInventory}
-          </span>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-slate-900 leading-none">
-              {totalStock} <span className="text-xs font-normal text-slate-500">{t.admin.metrics.units}</span>
-            </span>
-            <span className="text-xs text-slate-500 truncate">
-              <span className="text-rose-600 font-semibold">{soldOutCount}</span> sold out ·{' '}
-              <span className="text-amber-600 font-semibold">{lowStockCount}</span> low
+      <div className={card}>
+        <MetricCard label={t.admin.metrics.totalInventory} icon={Layers}>
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+            <span className="text-2xl font-semibold tabular-nums leading-none text-slate-900">{totalStock}</span>
+            <span className="text-xs text-slate-500">{t.admin.metrics.units.toLowerCase()}</span>
+            <span className="text-xs text-slate-500">
+              <span className={soldOutCount > 0 ? 'font-medium text-rose-600' : ''}>{soldOutCount}</span> sold out ·{' '}
+              <span className={lowStockCount > 0 ? 'font-medium text-amber-600' : ''}>{lowStockCount}</span> low
             </span>
           </div>
-        </div>
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 text-slate-700">
-          <Layers className="w-4 h-4" />
-        </div>
+        </MetricCard>
       </div>
 
-      {/* Pending bKash Checks / Orders */}
       <button
         type="button"
         onClick={onOpenOrdersPage}
-        className="border border-slate-200 hover:border-slate-400 bg-white hover:bg-slate-50/80 px-4 py-3 rounded-2xl shadow-xs flex items-center justify-between text-left transition cursor-pointer group"
+        className={`${card} group text-left transition hover:border-slate-300 hover:bg-slate-50/60 cursor-pointer`}
       >
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500 group-hover:text-slate-900 transition">
-              {t.admin.metrics.pendingBkash}
-            </span>
-            {(pendingOrdersCount > 0 || pendingBkashCount > 0) && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-rose-600 text-white px-2 py-0.5 text-[10px] font-extrabold shadow-xs">
-                <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                {pendingOrdersCount || pendingBkashCount}
-              </span>
-            )}
-          </div>
-          <div className="flex items-baseline gap-2 mt-1">
-            <span className="text-2xl font-bold text-slate-900 leading-none">
+        <MetricCard label={t.admin.metrics.pendingBkash} icon={Wallet}>
+          <div className="flex items-baseline gap-2">
+            <span
+              className={`text-2xl font-semibold tabular-nums leading-none ${
+                pendingBkashCount > 0 ? 'text-rose-600' : 'text-slate-900'
+              }`}
+            >
               {pendingBkashCount}
             </span>
-            <span className="text-xs text-slate-500 group-hover:text-slate-800 truncate">
-              {orders.length} {t.admin.metrics.totalCustomerOrders} →
+            <span className="inline-flex items-center gap-1 text-xs text-slate-500 group-hover:text-slate-800">
+              {orders.length} {t.admin.metrics.totalCustomerOrders}
+              <ArrowRight className="h-3 w-3 transition group-hover:translate-x-0.5" />
             </span>
           </div>
-        </div>
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 border border-slate-200 text-slate-700 group-hover:bg-slate-900 group-hover:text-white transition">
-          <ShoppingBag className="w-4 h-4" />
-        </div>
+        </MetricCard>
       </button>
     </div>
   );

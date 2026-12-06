@@ -75,7 +75,7 @@ src/app  ──mounts──▶  src/features  ──uses──▶  src/shared
 | `/product/[slug]` | [`app/product/[slug]/page.tsx`](../src/app/product/[slug]/page.tsx) | `ProductDetailFeature` | Server component: tries Supabase first, then falls back to the local catalogue. `generateStaticParams` pre-renders every slug |
 | `/checkout` | [`app/checkout/page.tsx`](../src/app/checkout/page.tsx) | `CheckoutFeature` | |
 | `/account` | [`app/account/page.tsx`](../src/app/account/page.tsx) | `AccountFeature` | Customer login/register + order tracking |
-| `/admin` | [`app/admin/page.tsx`](../src/app/admin/page.tsx) | `AdminClient` → `AdminFeature` | Opens on **Store Management** |
+| `/admin` | [`app/admin/page.tsx`](../src/app/admin/page.tsx) | `AdminClient` → `AdminFeature` | Opens on **Catalogue → Products** |
 | `/admin/orders` | [`app/admin/orders/page.tsx`](../src/app/admin/orders/page.tsx) | `AdminClient initialSection="orders"` | Opens on **Orders & bKash** |
 | `POST /api/orders` | [`app/api/orders/route.ts`](../src/app/api/orders/route.ts) | — | Server-side order insert into Supabase |
 | `POST /api/send-invoice` | [`app/api/send-invoice/route.ts`](../src/app/api/send-invoice/route.ts) | — | Gmail invoice email (inactive unless enabled) |
@@ -186,16 +186,30 @@ Uses `SUPABASE_SERVICE_ROLE_KEY` if set (falls back to the anon key). Trims ever
 
 Login is checked against the hardcoded default admin first, then against `public.admins` in Supabase. The session is a browser storage flag.
 
-| Top-level section | Contents |
-| :--- | :--- |
-| **Store Management** | Action bar: **Import CSV**, **Add New Piece**, **Manual Order (WA/FB)**, **Sync to DB**. Sub-tabs: **Products**, **Product Types**, **Profit & Analytics**, **Chat & URLs**, **Homepage & Hero** |
-| **Orders & bKash** | Order list, manual bKash verification, status changes, courier + tracking number, bKash collection number setting (`orders-tab.tsx`) |
-| **Customers** | Customer list with order history and totals (`customers-tab.tsx`) |
-| **Business Operations (Non-Store)** | Sourcing, expenses, tasks, and notes — stored in `localStorage` only (`operations-tab.tsx`) |
+The dashboard is client-only (`app/admin/admin-client.tsx` loads it with `ssr: false`) and is wrapped in `AdminShell` (`components/admin-shell.tsx`):
+- A grouped sidebar on the left. Below `lg` it becomes a slide-out drawer that closes on Escape or a backdrop click.
+- A sticky top bar showing the page title and description, the actions for the current page, **Sync to DB** and the notification bell.
 
-A notification bell lists pending orders, unverified bKash payments, overdue shipments, sold-out/low-stock items, and DB connection problems.
+| Sidebar group | Page | Contents |
+| :--- | :--- | :--- |
+| **Sales** | Orders & bKash | Order list with status tabs and search, manual bKash verification, status changes, courier + tracking number, bKash collection number setting (`orders-tab.tsx`). Top bar: **Manual Order (WA/FB)** |
+| | Customers | Customer directory with order history and totals (`customers-tab.tsx`). Top bar: **Manual Order (WA/FB)** |
+| **Catalogue** | Products | Metric cards plus the product list with search, category and stock filters, stock stepper and quick stock actions (`products-tab.tsx`, `admin-metrics.tsx`). The table shows from 1360px wide; narrower screens get a card list. Top bar: **Import CSV**, **Export CSV**, **Add New Piece** |
+| | Product Types | Add or remove categories (`product-types-tab.tsx`) |
+| **Storefront** | Homepage & Hero | Hero showcase pieces, headline copy, trust metrics, announcement ticker (`homepage-tab.tsx`) |
+| | Chat & URLs | WhatsApp/Messenger chat links and custom social or footer URLs (`links-tab.tsx`) |
+| **Insights** | Profit & Analytics | Landed cost, expected and realized profit, breakdown by product type (`analytics-tab.tsx`) |
+| **Business** | Operations | Sourcing, expenses, tasks and notes. Stored in `localStorage` only (`operations-tab.tsx`) |
 
-Modals: `product-modal`, `delete-product-modal`, `manual-order-modal`, `image-zoom-modal`. Admin colours live in `admin.palette.ts`.
+The Orders sidebar item shows a red badge with the number of pending orders.
+
+The notification bell (`components/admin-notices.tsx`) lists pending orders, unverified bKash payments, overdue shipments (2+ days), sold-out or low-stock items, and DB connection problems.
+
+All pages except Products, and all modals, are loaded on demand with `next/dynamic`. Modals mount only while they are open.
+
+Modals: `product-modal`, `delete-product-modal`, `manual-order-modal`, `image-zoom-modal`.
+
+Admin colours and the shared button and input classes live in `admin.palette.ts` (`adminTheme`). The admin uses a neutral slate palette with sentence-case labels. The storefront palette appears only in the Homepage tab previews and the login screen.
 
 ---
 

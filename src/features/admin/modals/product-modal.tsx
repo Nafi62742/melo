@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { ProductType } from '@/core/models/product-type.model';
-import { X, ZoomIn, Plus, Trash2, Image as ImageIcon } from 'lucide-react';
+import { X, ZoomIn, Plus, Trash2 } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
 
 export interface ProductFormState {

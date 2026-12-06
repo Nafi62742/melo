@@ -5,6 +5,7 @@ import { Product } from '@/core/models/product.model';
 import { ProductType } from '@/core/models/product-type.model';
 import { X, Layers, Plus } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { adminTheme } from '../admin.palette';
 
 interface AdminProductTypesTabProps {
   products: Product[];
@@ -29,93 +30,92 @@ export function AdminProductTypesTab({
 }: AdminProductTypesTabProps) {
   const { t } = useI18n();
 
+  const btn = adminTheme.button;
+
   return (
     <div className="space-y-4">
-      <div className="border border-slate-200 bg-white p-6 rounded-2xl shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200">
-          <div>
-            <div className="flex items-center gap-2">
-              <Layers className="w-4 h-4 text-indigo-600" />
-              <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-indigo-700 block">
-                {t.admin.typesTab.badge}
-              </span>
-            </div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900 mt-0.5">
-              {t.admin.typesTab.title}
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {t.admin.typesTab.subtitle}
-            </p>
+      <section className="rounded-xl border border-slate-200 bg-white shadow-xs">
+        <header className="flex flex-col gap-2 border-b border-slate-200 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-slate-900">{t.admin.typesTab.title}</h2>
+            <p className="mt-0.5 text-xs text-slate-500">{t.admin.typesTab.subtitle}</p>
           </div>
-          <span className="text-xs font-bold text-slate-800 bg-slate-100 border border-slate-200 px-3 py-1 rounded-full shadow-2xs">
-            {productTypes.length} {t.admin.typesTab.activeTypes}
+          <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 sm:self-auto">
+            <Layers className="h-3.5 w-3.5 text-slate-500" />
+            {productTypes.length} {t.admin.typesTab.activeTypes.toLowerCase()}
           </span>
-        </div>
+        </header>
 
-        {/* Existing Product Types List */}
-        <div className="flex flex-wrap items-center gap-2.5 my-5">
+        {/* Existing product types */}
+        <ul className="divide-y divide-slate-100">
           {productTypes.map((pt) => {
             const count = products.filter((p) => p.category === pt.slug).length;
             return (
-              <div
-                key={pt.slug}
-                className="inline-flex items-center gap-2.5 border border-slate-200 bg-slate-50 hover:bg-slate-100/80 px-3.5 py-2 text-xs rounded-xl shadow-2xs transition"
-              >
-                <span className="font-bold text-slate-900">{pt.name}</span>
-                <span className="font-mono text-[11px] text-slate-500 font-medium">({pt.slug})</span>
-                <span className="bg-slate-200 text-slate-800 px-2 py-0.5 text-[10px] font-extrabold rounded-md">
-                  {count} pcs
+              <li key={pt.slug} className="flex items-center gap-3 px-5 py-3">
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-sm font-medium text-slate-900">{pt.name}</span>
+                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-500">
+                      {pt.slug}
+                    </code>
+                  </div>
+                  {pt.description && (
+                    <p className="mt-0.5 truncate text-xs text-slate-500">{pt.description}</p>
+                  )}
+                </div>
+                <span
+                  className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-medium tabular-nums ${
+                    count > 0 ? 'bg-slate-100 text-slate-700' : 'bg-amber-50 text-amber-700'
+                  }`}
+                >
+                  {count} {count === 1 ? 'piece' : 'pieces'}
                 </span>
-                {count === 0 && (
+                {count === 0 ? (
                   <button
                     type="button"
                     onClick={() => onDeleteProductType(pt)}
-                    className="text-slate-400 hover:text-rose-600 ml-0.5 p-1 rounded-lg hover:bg-rose-50 cursor-pointer transition"
+                    className={`${btn.icon} hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600`}
                     title={`Remove unused type ${pt.name}`}
+                    aria-label={`Remove unused type ${pt.name}`}
                   >
-                    <X className="w-3.5 h-3.5" />
+                    <X className="h-4 w-4" />
                   </button>
+                ) : (
+                  <span className="h-8 w-8 shrink-0" aria-hidden="true" />
                 )}
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
 
-        {/* Add New Product Type Form */}
+        {/* Add a new product type */}
         <form
           onSubmit={onAddProductType}
-          className="grid grid-cols-1 sm:grid-cols-12 gap-3 pt-4 border-t border-slate-100 text-xs"
+          className="grid grid-cols-1 gap-3 border-t border-slate-200 bg-slate-50/60 px-5 py-4 sm:grid-cols-12 rounded-b-xl"
         >
-          <div className="sm:col-span-4">
-            <input
-              type="text"
-              required
-              value={newTypeName}
-              onChange={(e) => onChangeNewTypeName(e.target.value)}
-              placeholder={t.admin.typesTab.namePlaceholder}
-              className="w-full border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 rounded-xl shadow-2xs"
-            />
-          </div>
-          <div className="sm:col-span-5">
-            <input
-              type="text"
-              value={newTypeDesc}
-              onChange={(e) => onChangeNewTypeDesc(e.target.value)}
-              placeholder={t.admin.typesTab.descPlaceholder}
-              className="w-full border border-slate-300 bg-white px-3.5 py-2.5 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 rounded-xl shadow-2xs"
-            />
-          </div>
-          <div className="sm:col-span-3">
-            <button
-              type="submit"
-              className="w-full inline-flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-black text-white py-2.5 px-4 text-xs font-bold uppercase tracking-wider cursor-pointer rounded-xl shadow-xs transition"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Add Product Type</span>
-            </button>
-          </div>
+          <input
+            type="text"
+            required
+            value={newTypeName}
+            onChange={(e) => onChangeNewTypeName(e.target.value)}
+            placeholder={t.admin.typesTab.namePlaceholder}
+            aria-label={t.admin.typesTab.namePlaceholder}
+            className={`${adminTheme.input.base} sm:col-span-4`}
+          />
+          <input
+            type="text"
+            value={newTypeDesc}
+            onChange={(e) => onChangeNewTypeDesc(e.target.value)}
+            placeholder={t.admin.typesTab.descPlaceholder}
+            aria-label={t.admin.typesTab.descPlaceholder}
+            className={`${adminTheme.input.base} sm:col-span-5`}
+          />
+          <button type="submit" className={`${btn.primary} sm:col-span-3`}>
+            <Plus className="h-4 w-4" />
+            <span>Add product type</span>
+          </button>
         </form>
-      </div>
+      </section>
     </div>
   );
 }
