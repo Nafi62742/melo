@@ -25,10 +25,21 @@ import {
   Heart,
   Globe,
   ChevronDown,
+  ChevronRight,
   Check,
+  Truck,
 } from 'lucide-react';
 
 const emptySubscribe = () => () => {};
+
+const subscribeScroll = (callback: () => void) => {
+  window.addEventListener('scroll', callback, { passive: true });
+  return () => window.removeEventListener('scroll', callback);
+};
+
+/** Round icon button used across the header and drawer. */
+const ICON_BUTTON =
+  'relative flex h-9 w-9 lg:h-10 lg:w-10 items-center justify-center rounded-full text-ink transition hover:bg-muted hover:text-accent-strong active:scale-95 cursor-pointer';
 
 const subscribeTypes = (callback: () => void) => {
   window.addEventListener(PRODUCT_TYPES_UPDATED_EVENT, callback);
@@ -57,6 +68,7 @@ export function Navbar() {
   const langDropdownRef = useRef<HTMLDivElement>(null);
 
   const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const isScrolled = useSyncExternalStore(subscribeScroll, () => window.scrollY > 8, () => false);
   const productTypes = useSyncExternalStore(
     subscribeTypes,
     () => productTypeService.getAllProductTypes(),
@@ -169,39 +181,46 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 w-full glass-nav">
-      {/* Top Boutique Announcement Bar */}
-      <div className="bg-night px-3 sm:px-4 py-1.5 text-center text-[10px] sm:text-[11px] font-medium tracking-[0.16em] uppercase text-canvas flex items-center justify-center gap-2 border-b border-night-line">
-        <Sparkles className="w-3 h-3 text-accent shrink-0" />
-        <span className="truncate">{t.nav.announcement}</span>
-        <Sparkles className="hidden sm:inline w-3 h-3 text-accent shrink-0" />
+    <header
+      className={`sticky top-0 z-40 w-full glass-nav transition-shadow duration-300 ${
+        isScrolled ? 'shadow-[0_10px_30px_-18px_color-mix(in_srgb,var(--store-ink)_35%,transparent)]' : ''
+      }`}
+    >
+      {/* Announcement bar */}
+      <div className="relative bg-night text-canvas">
+        <div className="mx-auto flex max-w-7xl items-center justify-center gap-2.5 px-4 py-2 text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.18em]">
+          <Sparkles className="w-3 h-3 text-accent shrink-0" />
+          <span className="truncate">{t.nav.announcement}</span>
+          <Sparkles className="hidden sm:inline w-3 h-3 text-accent shrink-0" />
+        </div>
+        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent" />
       </div>
 
-      {/* Main Navigation Bar (h-16 on mobile for sleek space, h-20 on desktop) */}
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-3.5 sm:px-6 lg:px-8 h-16 sm:h-20">
-        {/* Left Zone: Mobile Hamburger & Desktop Collection Links */}
-        <div className="flex items-center gap-3 lg:gap-6 flex-1 min-w-0">
+      {/* Main bar: links | logo | actions */}
+      <div className="mx-auto grid max-w-7xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:px-6 lg:px-8 h-16 lg:h-[76px]">
+        {/* Left: hamburger (mobile) and collection links (desktop) */}
+        <div className="flex items-center min-w-0">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="lg:hidden p-2 -ml-2 rounded-lg text-ink hover:text-accent-strong hover:bg-line/50 active:scale-95 transition cursor-pointer"
+            className={`${ICON_BUTTON} lg:hidden -ml-1`}
             aria-label="Open navigation menu"
           >
             <Menu className="w-5 h-5" />
           </button>
 
-          <nav className="hidden lg:flex items-center gap-5 xl:gap-6 overflow-x-auto no-scrollbar">
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-2 overflow-x-auto no-scrollbar">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className={`relative py-1 text-[11px] font-semibold uppercase tracking-[0.15em] whitespace-nowrap transition-colors ${
+                className={`group relative px-2.5 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap transition-colors ${
                   link.match ? 'text-ink' : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 {link.label}
                 <span
-                  className={`absolute bottom-0 left-0 h-[1.5px] bg-accent transition-all duration-300 ${
-                    link.match ? 'w-full' : 'w-0 hover:w-full'
+                  className={`absolute left-1/2 bottom-0.5 h-px -translate-x-1/2 bg-accent transition-all duration-300 ${
+                    link.match ? 'w-[calc(100%-1.25rem)]' : 'w-0 group-hover:w-[calc(100%-1.25rem)]'
                   }`}
                 />
               </Link>
@@ -209,48 +228,44 @@ export function Navbar() {
           </nav>
         </div>
 
-        {/* Center Zone: Editorial Brand Wordmark */}
-        <Link href="/" className="flex flex-col items-center justify-center group px-2 shrink-0">
-          <span className="font-serif-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[0.24em] text-ink group-hover:text-accent-strong transition-colors leading-none">
-            MELO
-          </span>
-          <span className="hidden sm:block mt-1 text-[8.5px] lg:text-[9px] font-medium tracking-[0.3em] text-accent-muted uppercase whitespace-nowrap">
-            Fine &amp; Light Luxury • Dhaka
+        {/* Center: wordmark */}
+        <Link href="/" className="group flex items-center px-1" aria-label="MELO home">
+          <span className="flex flex-col items-center leading-none">
+            <span className="font-serif-display text-[26px] sm:text-[28px] lg:text-[32px] font-semibold tracking-[0.2em] text-ink transition-colors group-hover:text-accent-strong">
+              MELO
+            </span>
+            <span className="hidden sm:block mt-1 text-[8.5px] lg:text-[9px] font-medium tracking-[0.28em] text-accent-muted uppercase whitespace-nowrap">
+              Fine &amp; Light Luxury • Dhaka
+            </span>
           </span>
         </Link>
 
-        {/* Right Zone: Search Icon, Language, Account & Bag */}
-        <div className="flex items-center justify-end gap-1.5 sm:gap-2.5 flex-1">
-          {/* Search Icon Button (Replaces cluttered search bar) */}
+        {/* Right: search, language, account, wishlist, bag */}
+        <div className="flex items-center justify-end gap-0.5 sm:gap-1">
           <button
             type="button"
             onClick={toggleSearch}
-            className={`relative flex items-center justify-center p-2 rounded-lg border transition cursor-pointer active:scale-95 ${
-              searchOpen
-                ? 'border-accent bg-canvas text-accent-strong'
-                : 'border-line bg-white/80 hover:border-accent text-ink hover:text-accent-strong'
-            }`}
+            className={`${ICON_BUTTON} ${searchOpen ? 'bg-muted text-accent-strong' : ''}`}
             aria-label="Search collection"
+            aria-expanded={searchOpen}
             title="Search collection"
           >
-            {searchOpen ? <X className="w-4 h-4" /> : <Search className="w-4 h-4" />}
+            {searchOpen ? <X className="w-[18px] h-[18px]" /> : <Search className="w-[18px] h-[18px]" />}
           </button>
 
-          {/* Desktop Language Selector Dropdown */}
+          {/* Language selector (tablet and desktop) */}
           <div ref={langDropdownRef} className="relative hidden sm:block">
             <button
               type="button"
               onClick={() => setLangDropdownOpen((prev) => !prev)}
-              className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold tracking-wider transition cursor-pointer active:scale-95 ${
-                langDropdownOpen
-                  ? 'border-accent bg-canvas text-accent-strong'
-                  : 'border-line bg-white/80 text-ink hover:border-accent'
+              className={`flex h-9 lg:h-10 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold tracking-wider transition cursor-pointer active:scale-95 ${
+                langDropdownOpen ? 'bg-muted text-accent-strong' : 'text-ink hover:bg-muted'
               }`}
               aria-label="Select language"
               aria-expanded={langDropdownOpen}
               title="Select Language / ভাষা নির্বাচন"
             >
-              <Globe className="w-3.5 h-3.5 text-accent-muted" />
+              <Globe className="w-4 h-4 text-accent-muted" />
               <span>{language === 'en' ? 'EN' : 'বাং'}</span>
               <ChevronDown
                 className={`w-3 h-3 text-ink-muted transition-transform duration-200 ${
@@ -260,67 +275,55 @@ export function Navbar() {
             </button>
 
             {langDropdownOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-40 rounded-xl border border-line bg-white p-1.5 shadow-xl animate-fadeIn z-50">
-                <div className="px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-accent-muted">
+              <div className="absolute right-0 top-full mt-2 w-44 rounded-2xl border border-line bg-white p-1.5 shadow-[0_18px_40px_-16px_color-mix(in_srgb,var(--store-ink)_30%,transparent)] animate-fadeIn z-50">
+                <div className="px-2.5 pt-1.5 pb-1 text-[9px] font-bold uppercase tracking-[0.18em] text-accent-muted">
                   Language / ভাষা
                 </div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLanguage('en');
-                    setLangDropdownOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold transition cursor-pointer ${
-                    language === 'en'
-                      ? 'bg-canvas text-accent-strong'
-                      : 'text-ink hover:bg-canvas'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-[11px] text-accent-muted">EN</span>
-                    <span>English</span>
-                  </div>
-                  {language === 'en' && <Check className="w-3.5 h-3.5 text-accent-strong" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLanguage('bn');
-                    setLangDropdownOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold transition cursor-pointer ${
-                    language === 'bn'
-                      ? 'bg-canvas text-accent-strong'
-                      : 'text-ink hover:bg-canvas'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-[11px] text-accent-muted">বাং</span>
-                    <span>বাংলা</span>
-                  </div>
-                  {language === 'bn' && <Check className="w-3.5 h-3.5 text-accent-strong" />}
-                </button>
+                {(
+                  [
+                    { code: 'en', short: 'EN', name: 'English' },
+                    { code: 'bn', short: 'বাং', name: 'বাংলা' },
+                  ] as const
+                ).map((option) => (
+                  <button
+                    key={option.code}
+                    type="button"
+                    onClick={() => {
+                      setLanguage(option.code);
+                      setLangDropdownOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between rounded-xl px-2.5 py-2 text-xs font-semibold transition cursor-pointer ${
+                      language === option.code ? 'bg-muted text-accent-strong' : 'text-ink hover:bg-canvas'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2.5">
+                      <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-canvas px-1 text-[10px] font-bold text-accent-muted ring-1 ring-line">
+                        {option.short}
+                      </span>
+                      <span>{option.name}</span>
+                    </span>
+                    {language === option.code && <Check className="w-3.5 h-3.5 text-accent-strong" />}
+                  </button>
+                ))}
               </div>
             )}
           </div>
 
-          {/* Role Action: Admin Dashboard when logged in as Admin, otherwise Customer Account */}
+          {/* Admin dashboard when signed in as admin, otherwise the customer account */}
           {isAdminLoggedIn ? (
             <Link
               href="/admin"
-              className="hidden sm:flex items-center gap-1.5 rounded-lg border border-brand bg-brand px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-canvas hover:bg-accent-strong transition"
+              className="hidden sm:flex h-9 lg:h-10 items-center gap-1.5 rounded-full bg-brand px-3 text-[10px] font-semibold uppercase tracking-wider text-canvas hover:bg-accent-strong transition"
               title="Admin Dashboard"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-accent" />
+              <ShieldCheck className="w-4 h-4 text-accent" />
               <span className="hidden xl:inline">{t.nav.admin}</span>
             </Link>
           ) : (
             <Link
               href="/account"
-              className={`hidden sm:flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition ${
-                pathname === '/account'
-                  ? 'border-accent bg-canvas text-ink'
-                  : 'border-line bg-white/80 text-ink hover:border-accent'
+              className={`hidden sm:flex h-9 lg:h-10 items-center gap-2 rounded-full px-2.5 xl:px-3.5 text-[11px] font-semibold uppercase tracking-wider transition ${
+                pathname === '/account' ? 'bg-muted text-accent-strong' : 'text-ink hover:bg-muted'
               }`}
               title={
                 currentCustomer
@@ -328,40 +331,45 @@ export function Navbar() {
                   : 'My Account & Order Tracking'
               }
             >
-              <User className={`w-3.5 h-3.5 ${currentCustomer ? 'text-emerald-600' : 'text-accent-strong'}`} />
+              <span className="relative">
+                <User className="w-[18px] h-[18px]" />
+                {currentCustomer && (
+                  <span className="absolute -right-0.5 -bottom-0.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-canvas" />
+                )}
+              </span>
               <span className="hidden xl:inline">
                 {currentCustomer ? currentCustomer.fullName.split(' ')[0] : t.nav.account}
               </span>
             </Link>
           )}
 
-          {/* Boutique Wishlist Trigger */}
           <button
             type="button"
             onClick={() => setIsWishlistDrawerOpen(true)}
-            className="relative flex items-center justify-center p-2 rounded-lg border border-line bg-white/80 hover:border-accent text-ink hover:text-accent-strong active:scale-95 transition cursor-pointer"
+            className={ICON_BUTTON}
             aria-label="Open Saved Pieces"
             title="Saved pieces"
           >
             <Heart
-              className={`w-4 h-4 ${
-                isMounted && totalWishlist > 0 ? 'fill-accent-strong text-accent-strong' : 'text-ink'
+              className={`w-[18px] h-[18px] ${
+                isMounted && totalWishlist > 0 ? 'fill-accent-strong text-accent-strong' : ''
               }`}
             />
             {isMounted && totalWishlist > 0 && (
               <span
                 suppressHydrationWarning
-                className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-bold text-white shadow-xs"
+                className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-bold text-canvas ring-2 ring-canvas"
               >
                 {totalWishlist}
               </span>
             )}
           </button>
 
-          {/* Boutique Shopping Bag Trigger */}
+          <span className="hidden sm:block mx-1 h-6 w-px bg-line" aria-hidden="true" />
+
           <button
             onClick={() => setIsCartDrawerOpen(true)}
-            className="relative flex items-center gap-1.5 sm:gap-2 rounded-lg bg-brand px-3 sm:px-3.5 py-2 text-canvas hover:bg-accent-strong active:scale-95 transition-all cursor-pointer"
+            className="relative ml-0.5 flex h-9 lg:h-10 items-center gap-2 rounded-full bg-brand pl-2.5 sm:pl-3.5 pr-1.5 text-canvas shadow-[0_8px_20px_-10px_color-mix(in_srgb,var(--store-brand)_70%,transparent)] hover:bg-accent-strong active:scale-95 transition-all cursor-pointer"
             aria-label="Open Shopping Bag"
           >
             <ShoppingBag className="w-4 h-4 stroke-[1.75]" />
@@ -370,7 +378,7 @@ export function Navbar() {
             </span>
             <span
               suppressHydrationWarning
-              className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-night"
+              className="flex h-6 min-w-6 items-center justify-center rounded-full bg-canvas px-1.5 text-[11px] font-bold text-ink"
             >
               {isMounted ? totalQuantity : 0}
             </span>
@@ -378,11 +386,15 @@ export function Navbar() {
         </div>
       </div>
 
-      {/* Revealable Search Bar Dropdown (Desktop & Mobile) */}
+      {/* Search panel (desktop and mobile) */}
       {searchOpen && (
-        <div className="border-t border-line bg-canvas/95 backdrop-blur-md px-4 sm:px-8 py-3.5 shadow-md">
-          <form onSubmit={handleSearchSubmit} className="mx-auto max-w-2xl flex items-center gap-2 sm:gap-3">
+        <div className="border-t border-line bg-canvas/95 backdrop-blur-md animate-fadeIn">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="mx-auto flex max-w-2xl items-center gap-2 sm:gap-3 px-4 sm:px-8 py-4"
+          >
             <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-accent-strong" />
               <input
                 ref={headerSearchInputRef}
                 type="text"
@@ -390,14 +402,13 @@ export function Navbar() {
                 placeholder={t.nav.search}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-full border border-line-strong bg-white pl-9 sm:pl-10 pr-9 sm:pr-10 py-2 text-xs sm:text-sm text-ink placeholder-ink-subtle focus:border-accent focus:outline-none transition-colors"
+                className="h-11 w-full rounded-full border border-line-strong bg-white pl-11 pr-10 text-sm text-ink placeholder-ink-subtle transition focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
               />
-              <Search className="absolute left-3 sm:left-3.5 top-2.5 sm:top-3 w-4 h-4 text-accent-muted" />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 sm:right-3 top-2 sm:top-2.5 p-1 text-ink-subtle hover:text-ink"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-subtle hover:bg-muted hover:text-ink"
                   aria-label="Clear query"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -407,7 +418,7 @@ export function Navbar() {
 
             <button
               type="submit"
-              className="rounded-full bg-brand px-4 sm:px-5 py-2 text-xs font-semibold uppercase tracking-wider text-canvas hover:bg-accent-strong active:scale-95 transition shrink-0 cursor-pointer"
+              className="h-11 shrink-0 rounded-full bg-brand px-5 sm:px-6 text-xs font-semibold uppercase tracking-wider text-canvas hover:bg-accent-strong active:scale-95 transition cursor-pointer"
             >
               Search
             </button>
@@ -415,7 +426,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setSearchOpen(false)}
-              className="p-2 text-ink-muted hover:text-ink transition cursor-pointer"
+              className={`${ICON_BUTTON} hidden sm:flex`}
               aria-label="Close search"
             >
               <X className="w-4 h-4" />
@@ -424,9 +435,9 @@ export function Navbar() {
         </div>
       )}
 
-      {/* Modern Slide-Over Mobile Drawer & Backdrop */}
+      {/* Mobile drawer and backdrop */}
       <div
-        className={`fixed inset-0 z-50 bg-black/45 backdrop-blur-xs transition-opacity duration-300 lg:hidden ${
+        className={`fixed inset-0 z-50 bg-night/50 backdrop-blur-xs transition-opacity duration-300 lg:hidden ${
           mobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         onClick={() => setMobileMenuOpen(false)}
@@ -434,33 +445,30 @@ export function Navbar() {
       />
 
       <aside
-        className={`fixed top-0 left-0 bottom-0 z-50 w-[84%] max-w-sm bg-canvas shadow-2xl flex flex-col transition-transform duration-300 ease-out lg:hidden ${
+        className={`fixed top-0 left-0 bottom-0 z-50 w-[86%] max-w-sm bg-canvas shadow-2xl flex flex-col transition-transform duration-300 ease-out lg:hidden ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Mobile Navigation"
       >
-        {/* Drawer Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-line bg-white/60">
-          <Link
-            href="/"
-            onClick={() => setMobileMenuOpen(false)}
-            className="font-serif-display text-2xl font-semibold tracking-[0.22em] text-ink"
-          >
-            MELO
+        {/* Drawer header */}
+        <div className="relative flex items-center justify-between px-5 py-4 border-b border-line">
+          <Link href="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center">
+            <span className="flex flex-col leading-none">
+              <span className="font-serif-display text-2xl font-semibold tracking-[0.2em] text-ink">MELO</span>
+              <span className="mt-1 text-[8.5px] font-medium tracking-[0.26em] text-accent-muted uppercase">
+                Fine &amp; Light Luxury • Dhaka
+              </span>
+            </span>
           </Link>
-          <button
-            onClick={() => setMobileMenuOpen(false)}
-            className="p-2 -mr-2 text-ink-muted hover:text-ink active:scale-95 transition cursor-pointer"
-            aria-label="Close menu"
-          >
+          <button onClick={() => setMobileMenuOpen(false)} className={`${ICON_BUTTON} -mr-1`} aria-label="Close menu">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Drawer Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-6">
-          {/* Quick Search */}
+        {/* Drawer body */}
+        <div className="flex-1 overflow-y-auto px-5 py-5 space-y-7">
           <form onSubmit={handleSearchSubmit} className="relative">
+            <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-accent-strong" />
             <input
               ref={drawerSearchInputRef}
               type="text"
@@ -468,36 +476,46 @@ export function Navbar() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.nav.search}
-              className="w-full rounded-xl border border-line bg-white pl-9 pr-3 py-2.5 text-xs text-ink placeholder-ink-subtle focus:outline-none focus:border-accent"
+              className="h-11 w-full rounded-full border border-line-strong bg-white pl-11 pr-4 text-sm text-ink placeholder-ink-subtle transition focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
             />
-            <Search className="absolute left-3 top-3 w-4 h-4 text-ink-muted" />
           </form>
 
-          {/* Collection Navigation */}
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent-muted mb-2">
+            <div className="flex items-center gap-2 px-1 mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-accent-muted">
+              <span className="h-px w-4 bg-accent" />
               Collections
             </div>
-            <nav className="divide-y divide-line/60">
+            <nav className="space-y-0.5">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between py-3 text-xs font-semibold uppercase tracking-[0.16em] transition ${
-                    link.match ? 'text-accent-strong' : 'text-ink hover:text-accent-strong'
+                  className={`group flex items-center justify-between rounded-xl px-3 py-3 text-xs font-semibold uppercase tracking-[0.16em] transition ${
+                    link.match ? 'bg-muted text-accent-strong' : 'text-ink hover:bg-muted/70'
                   }`}
                 >
-                  <span>{link.label}</span>
-                  {link.match && <span className="h-1.5 w-1.5 rounded-full bg-accent" />}
+                  <span className="flex items-center gap-3">
+                    <span
+                      className={`h-1.5 w-1.5 rounded-full transition ${
+                        link.match ? 'bg-accent' : 'bg-line-strong group-hover:bg-accent'
+                      }`}
+                    />
+                    {link.label}
+                  </span>
+                  <ChevronRight
+                    className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 ${
+                      link.match ? 'text-accent-strong' : 'text-ink-subtle'
+                    }`}
+                  />
                 </Link>
               ))}
             </nav>
           </div>
 
-          {/* Customer Area & Language Settings */}
-          <div className="space-y-2.5 pt-2 border-t border-line">
-            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent-muted mb-1">
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 px-1 text-[10px] font-bold uppercase tracking-[0.2em] text-accent-muted">
+              <span className="h-px w-4 bg-accent" />
               Account &amp; Language
             </div>
 
@@ -505,73 +523,72 @@ export function Navbar() {
               <Link
                 href="/admin"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between rounded-xl border border-brand bg-brand px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wider text-canvas"
+                className="flex items-center justify-between rounded-2xl bg-brand px-4 py-3 text-xs font-semibold uppercase tracking-wider text-canvas"
               >
-                <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="w-4 h-4 text-accent" />
+                <span className="flex items-center gap-3">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-canvas/10">
+                    <ShieldCheck className="w-4 h-4 text-accent" />
+                  </span>
                   <span>{t.nav.admin} Dashboard</span>
-                </div>
-                <span className="text-[10px] text-accent">→</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-accent" />
               </Link>
             ) : (
               <Link
                 href="/account"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink hover:border-accent transition"
+                className="group flex items-center justify-between rounded-2xl border border-line bg-white px-4 py-3 text-xs font-semibold uppercase tracking-wider text-ink hover:border-accent transition"
               >
-                <div className="flex items-center gap-2.5">
-                  <User className={`w-4 h-4 ${currentCustomer ? 'text-emerald-600' : 'text-accent-strong'}`} />
+                <span className="flex items-center gap-3">
+                  <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-muted text-accent-strong">
+                    <User className="w-4 h-4" />
+                    {currentCustomer && (
+                      <span className="absolute right-0 bottom-0 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-white" />
+                    )}
+                  </span>
                   <span>
                     {currentCustomer
                       ? `Account (${currentCustomer.fullName.split(' ')[0]})`
                       : 'My Orders & Tracking'}
                   </span>
-                </div>
-                <span className="text-[10px] text-accent-muted">→</span>
+                </span>
+                <ChevronRight className="w-4 h-4 text-ink-subtle transition-transform group-hover:translate-x-0.5" />
               </Link>
             )}
 
-            {/* In-drawer Language Selector */}
-            <div className="rounded-xl border border-line bg-white p-2.5 space-y-1.5">
-              <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[0.16em] text-accent-muted">
-                <span className="flex items-center gap-1.5">
-                  <Globe className="w-3 h-3 text-accent-strong" />
-                  <span>Language / ভাষা নির্বাচন</span>
-                </span>
+            <div className="rounded-2xl border border-line bg-white p-3">
+              <div className="flex items-center gap-1.5 px-1 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-accent-muted">
+                <Globe className="w-3.5 h-3.5 text-accent-strong" />
+                <span>Language / ভাষা নির্বাচন</span>
               </div>
-              <div className="grid grid-cols-2 gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => setLanguage('en')}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
-                    language === 'en'
-                      ? 'bg-brand text-canvas shadow-xs'
-                      : 'bg-canvas text-ink hover:bg-line/60'
-                  }`}
-                >
-                  <span>English (EN)</span>
-                  {language === 'en' && <Check className="w-3.5 h-3.5 text-accent" />}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLanguage('bn')}
-                  className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
-                    language === 'bn'
-                      ? 'bg-brand text-canvas shadow-xs'
-                      : 'bg-canvas text-ink hover:bg-line/60'
-                  }`}
-                >
-                  <span>বাংলা (BN)</span>
-                  {language === 'bn' && <Check className="w-3.5 h-3.5 text-accent" />}
-                </button>
+              <div className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
+                {(
+                  [
+                    { code: 'en', label: 'English (EN)' },
+                    { code: 'bn', label: 'বাংলা (BN)' },
+                  ] as const
+                ).map((option) => (
+                  <button
+                    key={option.code}
+                    type="button"
+                    onClick={() => setLanguage(option.code)}
+                    className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold transition cursor-pointer ${
+                      language === option.code ? 'bg-brand text-canvas shadow-xs' : 'text-ink hover:bg-white/70'
+                    }`}
+                  >
+                    <span>{option.label}</span>
+                    {language === option.code && <Check className="w-3.5 h-3.5 text-accent" />}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
         </div>
 
-        {/* Drawer Footer Notice */}
-        <div className="p-4 border-t border-line bg-muted/50 text-center text-[10px] text-ink-muted tracking-wider uppercase">
-          Cash on Delivery Nationwide • Dhaka in 24–48h
+        {/* Drawer footer notice */}
+        <div className="flex items-center justify-center gap-2 px-4 py-3.5 border-t border-line bg-muted/60 text-[10px] font-medium uppercase tracking-wider text-ink-muted">
+          <Truck className="w-3.5 h-3.5 text-accent-strong" />
+          <span>Cash on Delivery Nationwide • Dhaka in 24–48h</span>
         </div>
       </aside>
     </header>

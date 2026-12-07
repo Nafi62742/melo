@@ -12,7 +12,9 @@ import {
   Sparkles,
   CreditCard,
   ExternalLink,
+  ArrowUpRight,
 } from 'lucide-react';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { storeLinkService, STORE_LINKS_UPDATED_EVENT } from '@/core/services/store-link.service';
 import {
   productTypeService,
@@ -51,64 +53,169 @@ export function Footer() {
   }
 
   const activeSocialAndCustomLinks = links.filter((l) => l.isActive && Boolean(l.url));
+  const guarantees = [
+    { icon: Truck, title: t.footer.nationwideTitle, desc: t.footer.nationwideDesc },
+    { icon: CreditCard, title: t.footer.paymentTitle, desc: t.footer.paymentDesc },
+    { icon: HeartHandshake, title: t.footer.clipsTitle, desc: t.footer.clipsDesc },
+    { icon: PhoneCall, title: t.footer.supportTitle, desc: t.footer.supportDesc },
+  ];
+  const columnTitle = 'flex items-center gap-2 mb-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-soft';
+  const footerLink = 'group inline-flex items-center transition hover:text-canvas';
+
   return (
-    <footer className="bg-night text-canvas border-t border-night-line">
-      {/* Top Boutique Service Guarantees Bar */}
-      <div className="border-b border-night-line">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 lg:divide-x lg:divide-night-line">
-            <div className="flex items-start gap-4 lg:pr-6">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-accent">
-                <Truck className="w-4 h-4" />
+    <footer className="relative overflow-hidden bg-night text-canvas">
+      <div className="h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
+
+      {/* Service guarantees */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {guarantees.map(({ icon: Icon, title, desc }) => (
+            <div
+              key={title}
+              className="group flex flex-col sm:flex-row items-start gap-3 sm:gap-4 rounded-2xl border border-night-line bg-night-raised/60 p-4 sm:p-5 transition hover:border-accent/50"
+            >
+              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent ring-1 ring-accent/30 transition group-hover:bg-accent/20">
+                <Icon className="w-4 h-4" />
               </div>
               <div>
-                <div className="font-serif-display text-lg font-medium text-canvas">
-                  {t.footer.nationwideTitle}
+                <div className="font-serif-display text-base sm:text-lg font-medium leading-tight text-canvas">
+                  {title}
                 </div>
-                <div className="mt-0.5 text-xs text-ink-subtle">
-                  {t.footer.nationwideDesc}
-                </div>
+                <div className="mt-1 text-[11px] sm:text-xs leading-relaxed text-ink-subtle">{desc}</div>
               </div>
             </div>
+          ))}
+        </div>
+      </div>
 
-            <div className="flex items-start gap-4 lg:px-6">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-accent">
-                <CreditCard className="w-4 h-4" />
+      {/* Main columns */}
+      <div className="border-t border-night-line">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 pb-10">
+          <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10">
+            {/* Brand */}
+            <div className="col-span-2 md:col-span-5 space-y-5">
+              <Link href="/" className="group inline-flex items-center gap-3.5">
+                <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-lg transition-transform duration-300 group-hover:-rotate-3">
+                  <SafeImage
+                    src="/melo_icon_192x192.png"
+                    alt=""
+                    width={48}
+                    height={48}
+                    className="h-full w-full object-contain p-1.5"
+                  />
+                </span>
+                <span className="flex flex-col leading-none">
+                  <span className="font-serif-display text-3xl font-semibold tracking-[0.26em] text-canvas">MELO</span>
+                  <span className="mt-1.5 text-[9px] uppercase tracking-[0.3em] text-accent">
+                    {t.footer.brandTagline}
+                  </span>
+                </span>
+              </Link>
+              <p className="text-xs text-ink-subtle max-w-sm leading-relaxed">{t.footer.brandAbout}</p>
+              <div className="flex items-start gap-2.5 max-w-sm border-l-2 border-accent/60 pl-3 text-sm italic font-serif-display text-accent-soft">
+                <Sparkles className="mt-0.5 w-3.5 h-3.5 shrink-0 text-accent" />
+                <span>&ldquo;{t.footer.brandMotto}&rdquo;</span>
               </div>
-              <div>
-                <div className="font-serif-display text-lg font-medium text-canvas">
-                  {t.footer.paymentTitle}
+
+              {activeSocialAndCustomLinks.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {activeSocialAndCustomLinks.map((item) => (
+                    <a
+                      key={item.key}
+                      href={item.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group inline-flex items-center gap-1.5 rounded-full border border-night-line bg-night-raised px-3.5 py-1.5 text-[11px] font-medium text-accent-soft transition hover:border-accent hover:bg-night-hover hover:text-canvas"
+                    >
+                      <span>{item.label}</span>
+                      <ExternalLink className="w-3 h-3 text-accent transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                    </a>
+                  ))}
                 </div>
-                <div className="mt-0.5 text-xs text-ink-subtle">
-                  {t.footer.paymentDesc}
-                </div>
-              </div>
+              )}
             </div>
 
-            <div className="flex items-start gap-4 lg:px-6">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-accent">
-                <HeartHandshake className="w-4 h-4" />
+            {/* Collections */}
+            <div className="col-span-1 md:col-span-2">
+              <div className={columnTitle}>
+                <span className="h-px w-4 bg-accent" />
+                {t.footer.collectionsTitle}
               </div>
-              <div>
-                <div className="font-serif-display text-lg font-medium text-canvas">
-                  {t.footer.clipsTitle}
-                </div>
-                <div className="mt-0.5 text-xs text-ink-subtle">
-                  {t.footer.clipsDesc}
-                </div>
-              </div>
+              <ul className="space-y-2.5 text-xs text-ink-subtle">
+                {productTypes.map((pt) => (
+                  <li key={pt.slug}>
+                    <Link href={`/shop?category=${pt.slug}`} className={footerLink}>
+                      <span className="h-px w-0 bg-accent transition-all duration-300 group-hover:mr-1.5 group-hover:w-2.5" />
+                      {pt.name}
+                    </Link>
+                  </li>
+                ))}
+                <li>
+                  <Link href="/shop" className={footerLink}>
+                    <span className="h-px w-0 bg-accent transition-all duration-300 group-hover:mr-1.5 group-hover:w-2.5" />
+                    {t.footer.allPieces}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/account" className={footerLink}>
+                    <span className="h-px w-0 bg-accent transition-all duration-300 group-hover:mr-1.5 group-hover:w-2.5" />
+                    {t.footer.trackAccount}
+                  </Link>
+                </li>
+              </ul>
             </div>
 
-            <div className="flex items-start gap-4 lg:pl-6">
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center border border-accent/40 bg-accent/10 text-accent">
-                <PhoneCall className="w-4 h-4" />
+            {/* Client care (information only) */}
+            <div className="col-span-1 md:col-span-2">
+              <div className={columnTitle}>
+                <span className="h-px w-4 bg-accent" />
+                {t.footer.clientCareTitle}
               </div>
-              <div>
-                <div className="font-serif-display text-lg font-medium text-canvas">
-                  {t.footer.supportTitle}
+              <ul className="space-y-2.5 text-xs text-ink-subtle">
+                {[t.footer.deliveryRates, t.footer.doorstepCheck, t.footer.siliconeComfort, t.footer.careInstructions].map(
+                  (item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-accent/70" />
+                      <span>{item}</span>
+                    </li>
+                  )
+                )}
+              </ul>
+            </div>
+
+            {/* Payment methods */}
+            <div className="col-span-2 md:col-span-3">
+              <div className={columnTitle}>
+                <span className="h-px w-4 bg-accent" />
+                {t.checkout.paymentMethod}
+              </div>
+              <div className="grid gap-2 text-[11px] font-medium">
+                <div className="flex items-center justify-between rounded-xl border border-accent/40 bg-night-raised px-3.5 py-2.5 text-canvas">
+                  <span className="flex items-center gap-2">
+                    <ShieldCheck className="w-4 h-4 text-accent" />
+                    <span>Visa / Mastercard</span>
+                  </span>
+                  <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-accent">
+                    Preferred
+                  </span>
                 </div>
-                <div className="mt-0.5 text-xs text-ink-subtle">
-                  {t.footer.supportDesc}
+                <div className="flex items-center justify-between rounded-xl border border-pink-900/60 bg-pink-950/40 px-3.5 py-2.5 text-pink-200">
+                  <span className="flex items-center gap-2">
+                    <span className="h-2 w-2 rounded-full bg-pink-400" />
+                    <span>bKash Payment</span>
+                  </span>
+                  <span className="rounded-full bg-pink-400/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-pink-300">
+                    Preferred
+                  </span>
+                </div>
+                <div className="flex items-center justify-between rounded-xl border border-night-line-strong bg-night-raised px-3.5 py-2.5 text-ink-subtle">
+                  <span className="flex items-center gap-2">
+                    <Truck className="w-4 h-4 text-ink-subtle" />
+                    <span>Cash on Delivery (COD)</span>
+                  </span>
+                  <span className="rounded-full bg-canvas/5 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-ink-muted">
+                    Available
+                  </span>
                 </div>
               </div>
             </div>
@@ -116,142 +223,25 @@ export function Footer() {
         </div>
       </div>
 
-      {/* Main Editorial Footer Columns */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-14 pb-10">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-10 pb-12 border-b border-night-line">
-          {/* Brand Column */}
-          <div className="md:col-span-5 space-y-4">
-            <Link href="/" className="inline-block">
-              <span className="font-serif-display text-3xl font-semibold tracking-[0.28em] text-canvas">
-                MELO
-              </span>
-              <span className="block text-[9px] uppercase tracking-[0.3em] text-accent mt-1">
-                {t.footer.brandTagline}
-              </span>
-            </Link>
-            <p className="text-xs text-ink-subtle max-w-sm leading-relaxed">
-              {t.footer.brandAbout}
-            </p>
-            <div className="inline-flex items-center gap-2 text-xs italic font-serif-display text-accent-soft">
-              <Sparkles className="w-3.5 h-3.5 text-accent" />
-              <span>&ldquo;{t.footer.brandMotto}&rdquo;</span>
-            </div>
+      {/* Oversized wordmark */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none select-none overflow-hidden text-center font-serif-display font-semibold leading-[0.8] tracking-[0.2em] pl-[0.2em] text-[24vw] lg:text-[220px] text-transparent [-webkit-text-stroke:1px_var(--store-night-line-strong)]"
+      >
+        MELO
+      </div>
 
-            {activeSocialAndCustomLinks.length > 0 && (
-              <div className="pt-2 flex flex-wrap items-center gap-2.5">
-                {activeSocialAndCustomLinks.map((item) => (
-                  <a
-                    key={item.key}
-                    href={item.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 border border-night-line bg-night-raised px-3 py-1.5 text-[11px] text-accent-soft hover:border-accent hover:text-canvas transition"
-                  >
-                    <span>{item.label}</span>
-                    <ExternalLink className="w-3 h-3 text-accent" />
-                  </a>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Curated Collections */}
-          <div className="md:col-span-2">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-soft mb-4">
-              {t.footer.collectionsTitle}
-            </div>
-            <ul className="space-y-2.5 text-xs text-ink-subtle">
-              {productTypes.map((pt) => (
-                <li key={pt.slug}>
-                  <Link
-                    href={`/shop?category=${pt.slug}`}
-                    className="hover:text-accent transition"
-                  >
-                    {pt.name}
-                  </Link>
-                </li>
-              ))}
-              <li>
-                <Link href="/shop" className="hover:text-accent transition">
-                  {t.footer.allPieces}
-                </Link>
-              </li>
-              <li>
-                <Link href="/account" className="hover:text-accent transition">
-                  {t.footer.trackAccount}
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Client Care */}
-          <div className="md:col-span-2">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-soft mb-4">
-              {t.footer.clientCareTitle}
-            </div>
-            <ul className="space-y-2.5 text-xs text-ink-subtle">
-              <li>
-                <span className="hover:text-canvas transition cursor-pointer">
-                  {t.footer.deliveryRates}
-                </span>
-              </li>
-              <li>
-                <span className="hover:text-canvas transition cursor-pointer">
-                  {t.footer.doorstepCheck}
-                </span>
-              </li>
-              <li>
-                <span className="hover:text-canvas transition cursor-pointer">
-                  {t.footer.siliconeComfort}
-                </span>
-              </li>
-              <li>
-                <span className="hover:text-canvas transition cursor-pointer">
-                  {t.footer.careInstructions}
-                </span>
-              </li>
-            </ul>
-          </div>
-
-          {/* Payment Badges: Card & bKash Preferred + COD */}
-          <div className="md:col-span-3">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-soft mb-4">
-              {t.checkout.paymentMethod}
-            </div>
-            <div className="flex flex-col gap-2 text-[11px] font-medium">
-              <div className="flex items-center justify-between border border-accent/50 bg-night-raised px-3 py-1.5 text-canvas">
-                <span className="flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-accent" />
-                  <span>Visa / Mastercard</span>
-                </span>
-                <span className="text-[9px] uppercase tracking-wider text-accent font-semibold">
-                  Preferred
-                </span>
-              </div>
-              <div className="flex items-center justify-between border border-pink-900/60 bg-pink-950/40 px-3 py-1.5 text-pink-200">
-                <span>bKash Payment</span>
-                <span className="text-[9px] uppercase tracking-wider text-pink-300 font-semibold">
-                  Preferred
-                </span>
-              </div>
-              <div className="flex items-center justify-between border border-night-line-strong bg-brand px-3 py-1.5 text-ink-subtle">
-                <span>Cash on Delivery (COD)</span>
-                <span className="text-[9px] uppercase tracking-wider text-ink-muted">
-                  Available
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Copyright */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between text-xs text-ink-muted gap-4">
+      {/* Bottom bar (extra bottom space on mobile so the chat button never covers it) */}
+      <div className="relative border-t border-night-line bg-night">
+        <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 pt-5 pb-24 lg:pb-5 text-[11px] text-ink-subtle">
           <div>{t.footer.copyright}</div>
-          <div className="flex items-center gap-6">
-            <Link href="/shop" className="hover:text-accent transition">
-              {t.catalog.breadcrumb}
-            </Link>
-          </div>
+          <Link
+            href="/shop"
+            className="group inline-flex items-center gap-1.5 uppercase tracking-[0.16em] font-semibold text-accent-soft hover:text-canvas transition"
+          >
+            {t.catalog.breadcrumb}
+            <ArrowUpRight className="w-3.5 h-3.5 text-accent transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+          </Link>
         </div>
       </div>
     </footer>
