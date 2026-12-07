@@ -54,7 +54,7 @@ export function generateInvoiceHtml(order: Order): string {
             MELO
           </h1>
           <p style="margin: 6px 0 0 0; color: #C5A059; font-size: 10px; letter-spacing: 3px; text-transform: uppercase;">
-            Fine &amp; Light Luxury • Dhaka, Bangladesh
+            Jewelry • Gadgets • Curated Finds • Dhaka, Bangladesh
           </p>
         </td>
       </tr>
@@ -124,7 +124,7 @@ export function generateInvoiceHtml(order: Order): string {
 
           <!-- Direct Support Assistance -->
           <div style="margin-top: 28px; text-align: center; border-top: 1px solid #E7E0D6; padding-top: 20px;">
-            <p style="font-size: 12px; color: #78716C; margin: 0 0 12px 0;">Need any assistance with your order or ear clip sizing?</p>
+            <p style="font-size: 12px; color: #78716C; margin: 0 0 12px 0;">Need any help with your order?</p>
             <a href="https://wa.me/8801522111036?text=Hi%20MELO!%20Inquiry%20regarding%20Order%20${order.orderNumber}"
                style="display: inline-block; background-color: #25D366; color: #FFFFFF; text-decoration: none; padding: 8px 18px; border-radius: 9999px; font-size: 11.5px; font-weight: 700; margin-right: 6px;">
               WhatsApp Support

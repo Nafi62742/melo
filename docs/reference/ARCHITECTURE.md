@@ -159,7 +159,7 @@ Key enums:
 | :--- | :--- | :--- |
 | Delivery fee — Inside Dhaka | **৳60** | `cart.context.tsx` |
 | Delivery fee — Outside Dhaka | **৳120** | `cart.context.tsx` |
-| Free delivery threshold | Subtotal **≥ ৳1,500** | `cart.context.tsx`, `admin.feature.tsx` |
+| Free delivery threshold | Subtotal **≥ ৳1,500** (`FREE_DELIVERY_THRESHOLD` in `cart.context.tsx`; checkout and the manual-order modal still have their own copy). On mobile the cart drawer shows how much more is needed | `cart.context.tsx`, `admin.feature.tsx` |
 | COD handling fee | **+৳10** added to the order total | `checkout.feature.tsx`, `admin.feature.tsx` |
 | Estimated delivery | Inside Dhaka 24–48 hours; Outside Dhaka 3–4 business days | checkout + admin |
 | Order number | `MELO-YYMMDD-XXXXX` (5 random characters, no look-alikes); ID is `ord-<timestamp>` | `core/utils/order-number.util.ts`, used by checkout and admin manual orders |

@@ -67,8 +67,13 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
                   {t.common.newBadge}
                 </span>
               )}
+              {/* On mobile a card shows one badge: "New" wins over the ear-clip badge */}
               {product.category === 'earrings' && (
-                <span className="bg-night/85 backdrop-blur-xs px-2.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.16em] text-accent-soft">
+                <span
+                  className={`${
+                    product.isNew ? 'hidden lg:inline-block' : ''
+                  } bg-night/85 backdrop-blur-xs px-2.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.16em] text-accent-soft`}
+                >
                   {t.productDetail.earClipBadge}
                 </span>
               )}

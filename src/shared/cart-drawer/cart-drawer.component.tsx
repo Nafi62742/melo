@@ -3,10 +3,10 @@
 import React from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
-import { useCart } from '@/core/services/cart.context';
+import { useCart, FREE_DELIVERY_THRESHOLD } from '@/core/services/cart.context';
 import { useI18n } from '@/core/i18n/i18n.context';
 import { formatBDT } from '@/core/utils/currency.util';
-import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag } from 'lucide-react';
+import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag, Truck } from 'lucide-react';
 
 export function CartDrawer() {
   const {
@@ -23,6 +23,8 @@ export function CartDrawer() {
     setIsCartDrawerOpen,
   } = useCart();
   const { t } = useI18n();
+  const freeDeliveryRemaining = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
+  const freeDeliveryProgress = Math.min(100, Math.round((subtotal / FREE_DELIVERY_THRESHOLD) * 100));
 
   if (!isCartDrawerOpen) return null;
 
@@ -163,6 +165,30 @@ export function CartDrawer() {
         {/* Footer / Summary */}
         {items.length > 0 && (
           <div className="border-t border-line bg-white p-6">
+            {/* Free-delivery progress (mobile only) */}
+            <div className="lg:hidden mb-4" role="status" aria-live="polite">
+              <div className="flex items-center gap-2 text-xs font-semibold text-ink">
+                <Truck
+                  className={`w-4 h-4 flex-shrink-0 ${
+                    freeDeliveryRemaining > 0 ? 'text-accent-strong' : 'text-emerald-700'
+                  }`}
+                />
+                <span>
+                  {freeDeliveryRemaining > 0
+                    ? t.cart.freeDeliveryRemaining.replace('{amount}', formatBDT(freeDeliveryRemaining))
+                    : t.cart.freeDeliveryUnlocked}
+                </span>
+              </div>
+              <div className="mt-2 h-1.5 w-full overflow-hidden bg-muted">
+                <div
+                  className={`h-full transition-all duration-500 ${
+                    freeDeliveryRemaining > 0 ? 'bg-accent' : 'bg-emerald-600'
+                  }`}
+                  style={{ width: `${freeDeliveryProgress}%` }}
+                />
+              </div>
+            </div>
+
             {/* Delivery zone selector */}
             <div className="mb-4 border border-line bg-canvas p-3.5 text-xs">
               <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted mb-2">
@@ -212,7 +238,7 @@ export function CartDrawer() {
               <div className="flex justify-between items-center">
                 <span>{t.cart.estimatedDelivery}</span>
                 <span className="font-medium text-ink">
-                  {subtotal >= 1500 ? (
+                  {subtotal >= FREE_DELIVERY_THRESHOLD ? (
                     <span className="text-emerald-700 font-semibold uppercase tracking-wider text-[11px]">
                       {t.cart.complimentary}
                     </span>

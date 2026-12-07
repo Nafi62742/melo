@@ -5,6 +5,9 @@ import { CartItem } from '../models/cart.model';
 import { Product } from '../models/product.model';
 import { DeliveryZone } from '../models/order.model';
 
+/** Orders at or above this subtotal (BDT) get free delivery. */
+export const FREE_DELIVERY_THRESHOLD = 1500;
+
 /** What changed when the bag was checked against the current catalogue. */
 export interface CartSyncChange {
   productId: string;
@@ -179,7 +182,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     0
   );
   const deliveryFee =
-    items.length === 0 ? 0 : subtotal >= 1500 ? 0 : deliveryZone === 'inside_dhaka' ? 60 : 120;
+    items.length === 0 ? 0 : subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : deliveryZone === 'inside_dhaka' ? 60 : 120;
   const total = subtotal + deliveryFee;
 
   return (

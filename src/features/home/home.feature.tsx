@@ -153,7 +153,7 @@ export function HomeFeature() {
       {/* 1. Asymmetric Split Editorial Hero (Wix Studio + Blingg 04 + Deweler Fusion) */}
       <section className="relative overflow-hidden bg-gradient-to-b from-muted/80 via-canvas to-canvas pt-8 pb-16 md:pt-14 md:pb-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-8 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             {/* Left Column: Editorial Typography & CTAs */}
             <div className="lg:col-span-7 text-left">
               <div className="inline-flex items-center gap-2 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.2em] aurora-badge mb-6 reveal">
@@ -191,7 +191,7 @@ export function HomeFeature() {
               </div>
 
               {/* Architectural Trust Metrics */}
-              <div className="mt-12 pt-8 border-t border-line grid grid-cols-3 gap-4 max-w-lg reveal delay-4">
+              <div className="mt-8 pt-6 lg:mt-12 lg:pt-8 border-t border-line grid grid-cols-3 gap-4 max-w-lg reveal delay-4">
                 {hero.trustMetrics.map((metric, idx) => (
                   <div key={idx} className={idx > 0 ? 'border-l border-line pl-4' : ''}>
                     <div className="font-serif-display text-2xl sm:text-3xl font-semibold text-ink">
@@ -206,8 +206,9 @@ export function HomeFeature() {
             </div>
 
             {/* Right Column: Arch-Masked Hero Showcase & Overlapping Miniature Card */}
-            <div className="lg:col-span-5 relative flex justify-center lg:justify-end reveal delay-2">
-              <div className="relative w-full max-w-md">
+            {/* On mobile the product comes first, so it is visible without scrolling */}
+            <div className="order-first lg:order-none lg:col-span-5 relative flex justify-center lg:justify-end reveal delay-2">
+              <div className="relative w-full max-w-[19rem] sm:max-w-sm lg:max-w-md">
                 {/* Decorative Offset Gold Hairline Arch */}
                 <div className="absolute -inset-3 arch-frame border border-accent/40 pointer-events-none" />
 

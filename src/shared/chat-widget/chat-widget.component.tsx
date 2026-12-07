@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@/core/i18n/i18n.context';
 import { MessageCircle, Send, X, Sparkles, PhoneCall, ExternalLink } from 'lucide-react';
@@ -11,6 +11,19 @@ export function ChatWidget() {
   const pathname = usePathname();
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
+  const widgetRef = useRef<HTMLDivElement>(null);
+
+  // Mobile: the card opens with a tap, so a tap anywhere else closes it.
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOnOutsideTap = (event: PointerEvent) => {
+      if (widgetRef.current && !widgetRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsideTap);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideTap);
+  }, [isOpen]);
   const [links, setLinks] = useState<StoreLink[]>(DEFAULT_STORE_LINKS);
 
   useEffect(() => {
@@ -56,13 +69,14 @@ export function ChatWidget() {
 
   return (
     <div
-      className="fixed bottom-6 right-6 z-40 flex flex-col items-end"
-      onMouseEnter={() => setIsOpen(true)}
-      onMouseLeave={() => setIsOpen(false)}
+      ref={widgetRef}
+      className="fixed bottom-4 right-4 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end"
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setIsOpen(true)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && setIsOpen(false)}
     >
       {/* Hover / Click Popup Card */}
       <div
-        className={`mb-3 w-72 sm:w-80 border border-accent bg-canvas shadow-2xl transition-all duration-300 origin-bottom-right ${
+        className={`mb-3 w-72 sm:w-80 max-w-[calc(100vw-2rem)] border border-accent bg-canvas shadow-2xl transition-all duration-300 origin-bottom-right ${
           isOpen
             ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 scale-95 translate-y-2 pointer-events-none'
@@ -185,7 +199,7 @@ export function ChatWidget() {
             rel="noopener noreferrer"
             aria-label="Chat on WhatsApp"
             title="Chat on WhatsApp"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg hover:bg-emerald-700 hover:scale-105 transition-all"
+            className="hidden lg:flex h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg hover:bg-emerald-700 hover:scale-105 transition-all"
           >
             <PhoneCall className="w-4 h-4" />
           </a>
@@ -199,20 +213,31 @@ export function ChatWidget() {
             rel="noopener noreferrer"
             aria-label="Chat on Facebook"
             title="Chat on Facebook"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[#0084FF] text-white shadow-lg hover:bg-blue-600 hover:scale-105 transition-all"
+            className="hidden lg:flex h-11 w-11 items-center justify-center rounded-full bg-[#0084FF] text-white shadow-lg hover:bg-blue-600 hover:scale-105 transition-all"
           >
             <MessageCircle className="w-4 h-4" />
           </a>
         )}
 
-        {/* Main Boutique Chat Direct Button */}
+        {/* Mobile: one button that opens the card with every chat option */}
+        <button
+          type="button"
+          onClick={() => setIsOpen((open) => !open)}
+          aria-expanded={isOpen}
+          aria-label={isOpen ? 'Close chat options' : 'Chat with us'}
+          className="lg:hidden flex h-12 w-12 items-center justify-center rounded-full border border-accent bg-night text-canvas shadow-xl active:scale-95 transition cursor-pointer"
+        >
+          {isOpen ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5 text-accent" />}
+        </button>
+
+        {/* Desktop: Main Boutique Chat Direct Button */}
         <a
           href={facebookUrl}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat with Us on Facebook"
           title="Chat with Us on Facebook"
-          className="flex items-center gap-2 rounded-full border border-accent bg-night px-4 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-canvas shadow-xl hover:bg-accent-strong hover:border-accent-strong transition-all cursor-pointer"
+          className="hidden lg:flex items-center gap-2 rounded-full border border-accent bg-night px-4 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-canvas shadow-xl hover:bg-accent-strong hover:border-accent-strong transition-all cursor-pointer"
         >
           <MessageCircle className="w-4 h-4 text-accent" />
           <span className="hidden sm:inline">Chat with Us</span>

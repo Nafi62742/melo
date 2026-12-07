@@ -30,11 +30,11 @@ So a visitor who taps a cobalt-and-emerald Facebook post lands on a gold-and-esp
 | B | ~~**939 hard-coded colour values** in 17 storefront files.~~ **Fixed 2026-12-07** (Phase 1 below): 1,005 class values and the shared CSS classes now use theme tokens, and a lint rule blocks new hex colours | `src/app/globals.css`, `eslint.config.mjs` | Done |
 | C | The footer shows **"Visa / Mastercard — Preferred"**, and the default meta description says "Card, bKash & Cash on Delivery", but **card payment is turned off** at checkout | `footer.component.tsx:216-234`, `layout.tsx:34` | Misleading to customers |
 | D | **"Comfort & Material"** on the product page shows the ear-clip text for earrings, and *"tarnish-resistant finish for everyday stacking"* for **every other category**. A gadget or toy would get jewellery text | `product-detail.feature.tsx:589-594` | Wrong once new categories launch |
-| E | The invoice email still says "Fine & Light Luxury" and asks about "ear clip sizing" | `src/core/emails/invoice-template.ts:57,127` | Brand mismatch |
-| F | **Three floating buttons** (call, Messenger, chat) sit along the bottom-right. On mobile they cover product cards and the bottom of the hero image | `chat-widget.component.tsx` | UX |
-| G | On mobile, the badge, a three-line headline, the subtitle, two stacked buttons and the stats row fill the first screen. **No product is visible until the visitor scrolls** | `home.feature.tsx` hero | Conversion |
-| H | Product cards stack two badges ("NEW ARRIVAL" plus "FRENCH SILICONE EAR CLIP") over the photo, on almost every card | `product-card.component.tsx` | Visual noise |
-| I | The cart shows "Complimentary" once the bag reaches ৳1,500, but gives **no nudge before that** ("Add ৳X more for free delivery"). The social plan's bundle strategy depends on that nudge | `cart-drawer.component.tsx:215` | Missed revenue |
+| E | ~~The invoice email still said "Fine & Light Luxury" and asked about "ear clip sizing".~~ **Fixed 2026-12-07:** the tagline is now "Jewelry • Gadgets • Curated Finds" and the help line is generic | `src/core/emails/invoice-template.ts` | Done |
+| F | ~~Three floating buttons cover content on mobile.~~ **Fixed on mobile 2026-12-07:** below `lg` there is one chat button that opens the contact card (WhatsApp, Messenger, custom links); a tap outside closes it. Desktop keeps all three buttons, and hover opens the card for a mouse only | `chat-widget.component.tsx` | Done (mobile) |
+| G | ~~On mobile, no product was visible until the visitor scrolled.~~ **Fixed 2026-12-07:** below `lg` the hero image comes first (`order-first`, max 19rem wide) with tighter spacing, so the featured product, its name and price are on the first screen. Desktop layout unchanged | `home.feature.tsx` hero | Done (mobile) |
+| H | ~~Product cards stacked two badges.~~ **Fixed on mobile 2026-12-07:** below `lg` a new ear clip shows only "New". Desktop still shows both. The ear-clip badge can still wrap to two lines on narrow cards | `product-card.component.tsx` | Done (mobile) |
+| I | ~~No free-delivery nudge in the cart.~~ **Fixed on mobile 2026-12-07:** below `lg` the cart drawer shows "Add ৳X more for FREE delivery" with a progress bar, then "You have unlocked FREE delivery" (EN and BN). Shares `FREE_DELIVERY_THRESHOLD` from `cart.context.tsx`. Not yet on desktop or at checkout | `cart-drawer.component.tsx` | Done (mobile) |
 | J | LCP warning on `/shop`: the first row of product images loads lazily | `catalog.feature.tsx` / `product-card` | Performance |
 
 **What already works and should stay:**
@@ -74,7 +74,7 @@ Decisions 2–4 affect only Phase 2.
 | :--- | :--- |
 | Payment claims (C) | Footer: show only **bKash** and **Cash on Delivery** while card is off (read the same flag checkout uses). Rewrite the default `metadata.description` in `layout.tsx` to match the Open Graph text |
 | Comfort & Material (D) | Show it only for jewellery types, or better, store the text per product type (`product_types.care_note`, editable in admin). Gadgets might show "Warranty & Battery" and toys "Age & Safety" |
-| Invoice (E) | Tagline becomes "Jewelry • Gadgets • Curated Finds". The help line becomes generic ("Questions about your order?") |
+| ~~Invoice (E)~~ ✅ Done | Tagline becomes "Jewelry • Gadgets • Curated Finds". The help line becomes generic ("Questions about your order?") |
 | LCP (J) | Pass `priority` (eager loading plus `fetchPriority="high"`) to the first 4 product cards on `/shop`, and to the first 4 on the home grid |
 | Dead code | `hero-slideshow` and `floating-chat` are not imported anywhere. Delete them, or keep them on purpose and say so in ARCHITECTURE §8 |
 
