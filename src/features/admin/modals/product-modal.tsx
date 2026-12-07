@@ -3,8 +3,79 @@
 import React, { useState } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { ProductType } from '@/core/models/product-type.model';
-import { X, ZoomIn, Plus, Trash2 } from 'lucide-react';
+import { X, ZoomIn, Plus, Trash2, Star, ImageIcon, Tag, FileText, Eye, Package } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { adminTheme, getAdminStockStatusClasses } from '../admin.palette';
+
+/** Some translated labels already end in "*"; the form adds its own red mark. */
+const withoutRequiredMark = (label: string) => label.replace(/\s*\*\s*$/, '');
+
+/** Section heading with an icon and an optional hint on the right. */
+function SectionTitle({
+  icon: Icon,
+  title,
+  hint,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  hint?: React.ReactNode;
+}) {
+  return (
+    <div className="mb-3 flex items-center justify-between gap-2">
+      <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+        <span className="flex h-6 w-6 items-center justify-center rounded-md bg-slate-100 text-slate-600">
+          <Icon className="h-3.5 w-3.5" />
+        </span>
+        {title}
+      </h4>
+      {hint && <span className="text-xs text-slate-500">{hint}</span>}
+    </div>
+  );
+}
+
+function FieldLabel({ htmlFor, label, required }: { htmlFor: string; label: string; required?: boolean }) {
+  return (
+    <label htmlFor={htmlFor} className="mb-1.5 block text-xs font-medium text-slate-700">
+      {withoutRequiredMark(label)} {required && <span className="text-rose-500">*</span>}
+    </label>
+  );
+}
+
+/** On/off switch backed by a real checkbox. */
+function ToggleCard({
+  checked,
+  onChange,
+  title,
+  hint,
+}: {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  title: string;
+  hint: string;
+}) {
+  return (
+    <label
+      className={`flex cursor-pointer items-start justify-between gap-3 rounded-xl border p-3.5 transition ${
+        checked ? 'border-slate-900 bg-slate-50' : 'border-slate-200 bg-white hover:border-slate-300'
+      }`}
+    >
+      <span>
+        <span className="block text-sm font-medium text-slate-900">{title}</span>
+        <span className="mt-0.5 block text-xs text-slate-500">{hint}</span>
+      </span>
+      <input
+        type="checkbox"
+        className="peer sr-only"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <span
+        aria-hidden="true"
+        className="relative mt-0.5 h-5 w-9 shrink-0 rounded-full bg-slate-200 transition peer-checked:bg-slate-900 peer-focus-visible:ring-2 peer-focus-visible:ring-slate-900/30 after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-white after:shadow-xs after:transition peer-checked:after:translate-x-4"
+      />
+    </label>
+  );
+}
 
 export interface ProductFormState {
   id?: string;
@@ -94,184 +165,293 @@ export function AdminProductModal({
     });
   };
 
+  const price = Number(form.priceBDT) || 0;
+  const originalPrice = Number(form.originalPriceBDT) || 0;
+  const discountPercent =
+    originalPrice > price && price > 0 ? Math.round((1 - price / originalPrice) * 100) : 0;
+  const originalNotHigher = originalPrice > 0 && originalPrice <= price;
+  const stock = Number(form.stock) || 0;
+  const stockLabel = stock <= 0 ? 'Sold out' : stock <= 2 ? 'Low stock' : 'In stock';
+  const galleryImages = allImages.filter((url) => url !== form.imageUrl);
+
   return (
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-xs p-3 sm:p-4 overflow-y-auto"
+      aria-labelledby="product-modal-title"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 backdrop-blur-[2px] sm:items-center sm:p-4"
       onClick={onClose}
     >
-      <div
-        className="w-full max-w-2xl bg-slate-900 border border-slate-800 text-slate-100 shadow-2xl rounded-2xl overflow-hidden my-auto flex flex-col max-h-[92vh]"
+      <form
+        onSubmit={onSaveProduct}
         onClick={(e) => e.stopPropagation()}
+        className="flex max-h-[100dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl bg-white text-slate-900 shadow-2xl sm:max-h-[min(92dvh,860px)] sm:rounded-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between bg-slate-950 px-6 py-4 border-b border-slate-800 flex-shrink-0">
-          <div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
+          <div className="min-w-0">
+            <h3 id="product-modal-title" className="text-base font-semibold text-slate-900">
               {editingId ? t.admin.modals.editProductTitle : t.admin.modals.addProductTitle}
             </h3>
-            <p className="text-xs text-slate-400 mt-0.5">
-              {editingId ? `Editing piece ID: ${editingId}` : 'Add a new piece to your boutique catalog'}
+            <p className="mt-0.5 truncate text-xs text-slate-500">
+              {editingId ? (
+                <>
+                  Product ID <span className="font-mono text-slate-600">{editingId}</span>
+                </>
+              ) : (
+                'Add a new piece to the catalogue'
+              )}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition cursor-pointer"
+            className={adminTheme.button.icon}
             aria-label="Close edit popup"
           >
-            <X className="w-5 h-5" />
+            <X className="h-4 w-4" />
           </button>
-        </div>
+        </header>
 
-        {/* Scrollable Form Body */}
-        <form onSubmit={onSaveProduct} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4 text-xs">
-          {/* Product Name */}
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-              {t.admin.modals.productName} *
-            </label>
-            <input
-              type="text"
-              required
-              value={form.name}
-              onChange={(e) => onChangeForm({ ...form, name: e.target.value })}
-              placeholder="e.g. Pearl Camellia Ear Clip"
-              className="w-full border border-slate-300 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 bg-white"
-            />
-          </div>
+        {/* Body */}
+        <div className="flex-1 overflow-y-auto">
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_340px]">
+            {/* Left: details */}
+            <div className="space-y-7 px-5 py-5 sm:px-6">
+              <section>
+                <SectionTitle icon={Package} title="Details" />
+                <div className="space-y-4">
+                  <div>
+                    <FieldLabel htmlFor="pm-name" label={t.admin.modals.productName} required />
+                    <input
+                      id="pm-name"
+                      type="text"
+                      required
+                      value={form.name}
+                      onChange={(e) => onChangeForm({ ...form, name: e.target.value })}
+                      placeholder="e.g. Pearl Camellia Ear Clip"
+                      className={adminTheme.input.base}
+                    />
+                  </div>
 
-          {/* Product Type & Stock */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                {t.admin.modals.productType} *
-              </label>
-              <select
-                value={form.category}
-                onChange={(e) =>
-                  onChangeForm({
-                    ...form,
-                    category: e.target.value,
-                  })
-                }
-                className="w-full border border-slate-300 rounded-xl bg-white px-3 py-2 text-slate-900 focus:outline-none focus:border-slate-900"
-              >
-                {productTypes.map((pt) => (
-                  <option key={pt.slug} value={pt.slug} className="bg-slate-900 text-white">
-                    {pt.name} ({pt.slug})
-                  </option>
-                ))}
-              </select>
-            </div>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <FieldLabel htmlFor="pm-type" label={t.admin.modals.productType} required />
+                      <select
+                        id="pm-type"
+                        value={form.category}
+                        onChange={(e) => onChangeForm({ ...form, category: e.target.value })}
+                        className={`${adminTheme.input.base} cursor-pointer`}
+                      >
+                        {productTypes.map((pt) => (
+                          <option key={pt.slug} value={pt.slug}>
+                            {pt.name} ({pt.slug})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                {t.admin.modals.stockQty} *
-              </label>
-              <input
-                type="number"
-                min={0}
-                required
-                value={form.stock}
-                onChange={(e) => onChangeForm({ ...form, stock: Number(e.target.value) })}
-                className="w-full border border-slate-700 rounded-xl bg-slate-950 px-3 py-2 text-white font-mono focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-          </div>
-
-          {/* Pricing Row */}
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                {t.admin.modals.costPrice} (¥ CNY)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={form.costPriceCNY}
-                onChange={(e) => onChangeForm({ ...form, costPriceCNY: Number(e.target.value) })}
-                className="w-full border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500 font-mono bg-slate-950"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                {t.admin.modals.sellingPrice} (৳ BDT) *
-              </label>
-              <input
-                type="number"
-                min={0}
-                required
-                value={form.priceBDT}
-                onChange={(e) => onChangeForm({ ...form, priceBDT: Number(e.target.value) })}
-                className="w-full border border-slate-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-indigo-500 font-mono font-bold bg-slate-950"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-                {t.admin.modals.originalPrice} (৳ BDT)
-              </label>
-              <input
-                type="number"
-                min={0}
-                value={form.originalPriceBDT || ''}
-                onChange={(e) =>
-                  onChangeForm({
-                    ...form,
-                    originalPriceBDT: e.target.value ? Number(e.target.value) : 0,
-                  })
-                }
-                placeholder="Optional strike"
-                className="w-full border border-slate-700 rounded-xl px-3 py-2 text-slate-300 focus:outline-none focus:border-indigo-500 font-mono bg-slate-950"
-              />
-            </div>
-          </div>
-
-          {/* Cover & Gallery Images */}
-          <div className="space-y-2 pt-2 border-t border-slate-800">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-              Product Images &amp; Gallery
-            </label>
-
-            {/* Main Cover URL */}
-            <div>
-              <span className="text-[10px] text-slate-400 block mb-1">
-                Primary Cover Image URL *
-              </span>
-              <input
-                type="text"
-                required
-                value={form.imageUrl}
-                onChange={(e) => onChangeForm({ ...form, imageUrl: e.target.value })}
-                placeholder="https://... or /products/..."
-                className="w-full border border-slate-700 rounded-xl px-3 py-2 text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 font-mono text-[11px] bg-slate-950"
-              />
-            </div>
-
-            {/* Visual Image Grid of Cover + Gallery */}
-            {allImages.length > 0 && (
-              <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-2">
-                {allImages.map((url, idx) => {
-                  const isMain = url === form.imageUrl;
-                  return (
-                    <div
-                      key={`${url}-${idx}`}
-                      className={`relative group rounded-xl overflow-hidden border ${
-                        isMain ? 'border-indigo-500 ring-2 ring-indigo-500/50' : 'border-slate-800'
-                      } bg-slate-950 aspect-square flex items-center justify-center`}
-                    >
-                      <SafeImage
-                        src={url}
-                        alt="Preview"
-                        fill
-                        unoptimized
-                        className="object-cover"
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <label htmlFor="pm-stock" className="text-xs font-medium text-slate-700">
+                          {withoutRequiredMark(t.admin.modals.stockQty)} <span className="text-rose-500">*</span>
+                        </label>
+                        <span className={getAdminStockStatusClasses(stock)}>{stockLabel}</span>
+                      </div>
+                      <input
+                        id="pm-stock"
+                        type="number"
+                        min={0}
+                        required
+                        value={form.stock}
+                        onChange={(e) => onChangeForm({ ...form, stock: Number(e.target.value) })}
+                        className={`${adminTheme.input.base} tabular-nums`}
                       />
-                      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-between p-1">
-                        <div className="flex items-center justify-between w-full">
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <section>
+                <SectionTitle
+                  icon={Tag}
+                  title="Pricing"
+                  hint={
+                    discountPercent > 0 ? (
+                      <span className="font-medium text-emerald-600">{discountPercent}% off on the storefront</span>
+                    ) : undefined
+                  }
+                />
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+                  <div>
+                    <FieldLabel htmlFor="pm-price" label={t.admin.modals.sellingPrice} required />
+                    <div className="relative">
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">৳</span>
+                      <input
+                        id="pm-price"
+                        type="number"
+                        min={0}
+                        required
+                        value={form.priceBDT}
+                        onChange={(e) => onChangeForm({ ...form, priceBDT: Number(e.target.value) })}
+                        className={`${adminTheme.input.base} pl-7 font-semibold tabular-nums`}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <FieldLabel htmlFor="pm-original" label={t.admin.modals.originalPrice} />
+                    <div className="relative">
+                      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-400">৳</span>
+                      <input
+                        id="pm-original"
+                        type="number"
+                        min={0}
+                        value={form.originalPriceBDT || ''}
+                        onChange={(e) =>
+                          onChangeForm({
+                            ...form,
+                            originalPriceBDT: e.target.value ? Number(e.target.value) : 0,
+                          })
+                        }
+                        placeholder="Optional"
+                        className={`${adminTheme.input.base} pl-7 tabular-nums ${
+                          originalNotHigher ? 'border-amber-300 focus:border-amber-400' : ''
+                        }`}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="col-span-2 sm:col-span-1">
+                    <FieldLabel htmlFor="pm-cost" label={t.admin.modals.costPrice} />
+                    <input
+                      id="pm-cost"
+                      type="number"
+                      min={0}
+                      value={form.costPriceCNY}
+                      onChange={(e) => onChangeForm({ ...form, costPriceCNY: Number(e.target.value) })}
+                      className={`${adminTheme.input.base} tabular-nums`}
+                    />
+                  </div>
+                </div>
+                <p className={`mt-2 text-[11px] ${originalNotHigher ? 'text-amber-700' : 'text-slate-500'}`}>
+                  {originalNotHigher
+                    ? 'The original price is not higher than the selling price, so no discount will be shown.'
+                    : 'Original price shows as a crossed-out price. Cost is only used for Profit & Analytics.'}
+                </p>
+              </section>
+
+              <section>
+                <SectionTitle
+                  icon={FileText}
+                  title={withoutRequiredMark(t.admin.modals.description)}
+                  hint={<span className="tabular-nums">{form.description.length} characters</span>}
+                />
+                <textarea
+                  id="pm-description"
+                  aria-label={withoutRequiredMark(t.admin.modals.description)}
+                  rows={4}
+                  required
+                  value={form.description}
+                  onChange={(e) => onChangeForm({ ...form, description: e.target.value })}
+                  placeholder="Material, size, how it is worn…"
+                  className={`${adminTheme.input.base} resize-y leading-relaxed`}
+                />
+              </section>
+
+              <section>
+                <SectionTitle icon={Eye} title="Visibility" />
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <ToggleCard
+                    checked={form.isFeatured}
+                    onChange={(checked) => onChangeForm({ ...form, isFeatured: checked })}
+                    title={t.admin.modals.featuredStorefront}
+                    hint="Shown in the home page collection"
+                  />
+                  <ToggleCard
+                    checked={form.isNew}
+                    onChange={(checked) => onChangeForm({ ...form, isNew: checked })}
+                    title={t.admin.modals.markNewArrival}
+                    hint="Adds the “New Arrival” badge"
+                  />
+                </div>
+              </section>
+            </div>
+
+            {/* Right: photos */}
+            <aside className="space-y-4 border-t border-slate-200 bg-slate-50/70 px-5 py-5 sm:px-6 lg:border-l lg:border-t-0">
+              <SectionTitle
+                icon={ImageIcon}
+                title="Photos"
+                hint={`${allImages.length} ${allImages.length === 1 ? 'photo' : 'photos'}`}
+              />
+
+              {/* Cover preview */}
+              <div className="relative mx-auto aspect-[4/5] w-full max-w-[260px] overflow-hidden rounded-xl border border-slate-200 bg-white lg:max-w-none">
+                {form.imageUrl ? (
+                  <>
+                    <SafeImage src={form.imageUrl} alt="Cover preview" fill unoptimized className="object-cover" />
+                    <span className="absolute left-2 top-2 rounded-full bg-slate-900/85 px-2 py-0.5 text-[10px] font-semibold text-white">
+                      Cover
+                    </span>
+                    {onZoomImage && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onZoomImage({
+                            src: form.imageUrl,
+                            title: form.name || 'Image Preview',
+                            subtitle: 'Primary Cover',
+                          })
+                        }
+                        className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white/90 text-slate-700 shadow-xs transition hover:bg-white hover:text-slate-900 cursor-pointer"
+                        aria-label="Zoom cover image"
+                      >
+                        <ZoomIn className="h-4 w-4" />
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-400">
+                    <ImageIcon className="h-8 w-8" />
+                    <span className="text-xs">No cover image yet</span>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <FieldLabel htmlFor="pm-cover" label="Cover image URL" required />
+                <input
+                  id="pm-cover"
+                  type="text"
+                  required
+                  value={form.imageUrl}
+                  onChange={(e) => onChangeForm({ ...form, imageUrl: e.target.value })}
+                  placeholder="/products/... or https://..."
+                  className={`${adminTheme.input.base} font-mono text-xs`}
+                />
+              </div>
+
+              {/* Gallery */}
+              {galleryImages.length > 0 && (
+                <ul className="grid grid-cols-4 gap-2">
+                  {galleryImages.map((url, idx) => (
+                    <li
+                      key={`${url}-${idx}`}
+                      className="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white"
+                    >
+                      <SafeImage src={url} alt={`Gallery photo ${idx + 1}`} fill unoptimized className="object-cover" />
+                      <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-slate-900/70 to-transparent p-1">
+                        <button
+                          type="button"
+                          onClick={() => handleSetMainCover(url)}
+                          className="flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-slate-700 transition hover:bg-white hover:text-amber-600 cursor-pointer"
+                          title="Set as cover"
+                          aria-label="Set as cover"
+                        >
+                          <Star className="h-3 w-3" />
+                        </button>
+                        <span className="flex items-center gap-1">
                           {onZoomImage && (
                             <button
                               type="button"
@@ -279,120 +459,96 @@ export function AdminProductModal({
                                 onZoomImage({
                                   src: url,
                                   title: form.name || 'Image Preview',
-                                  subtitle: isMain ? 'Primary Cover' : 'Gallery Image',
+                                  subtitle: 'Gallery Image',
                                 })
                               }
-                              className="p-1 rounded bg-black/50 text-white hover:bg-black"
+                              className="flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-slate-700 transition hover:bg-white cursor-pointer"
                               title="Zoom in"
+                              aria-label="Zoom in"
                             >
-                              <ZoomIn className="w-3 h-3" />
+                              <ZoomIn className="h-3 w-3" />
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => handleRemoveImage(url)}
-                            className="p-1 rounded bg-rose-900/80 text-rose-200 hover:bg-rose-700"
-                            title="Remove image"
+                            className="flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-rose-600 transition hover:bg-rose-50 cursor-pointer"
+                            title="Remove photo"
+                            aria-label="Remove photo"
                           >
-                            <Trash2 className="w-3 h-3" />
+                            <Trash2 className="h-3 w-3" />
                           </button>
-                        </div>
-                        {!isMain && (
-                          <button
-                            type="button"
-                            onClick={() => handleSetMainCover(url)}
-                            className="w-full py-0.5 text-[9px] font-bold uppercase tracking-wider bg-indigo-600 hover:bg-indigo-500 text-white rounded text-center"
-                          >
-                            Set Cover
-                          </button>
-                        )}
-                        {isMain && (
-                          <span className="text-[9px] font-bold uppercase tracking-wider bg-indigo-600 text-white px-1.5 py-0.5 rounded">
-                            Cover
-                          </span>
-                        )}
+                        </span>
                       </div>
-                    </div>
-                  );
-                })}
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {form.imageUrl && (
+                <button
+                  type="button"
+                  onClick={() => handleRemoveImage(form.imageUrl)}
+                  className="text-xs font-medium text-rose-600 hover:text-rose-700 cursor-pointer"
+                >
+                  {galleryImages.length > 0 ? 'Remove cover (next photo becomes the cover)' : 'Remove cover'}
+                </button>
+              )}
+
+              <div>
+                <label htmlFor="pm-gallery" className="mb-1.5 block text-xs font-medium text-slate-700">
+                  Add another photo
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    id="pm-gallery"
+                    type="text"
+                    value={newGalleryUrl}
+                    onChange={(e) => setNewGalleryUrl(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddGalleryImage();
+                      }
+                    }}
+                    placeholder="Paste a photo URL"
+                    className={`${adminTheme.input.base} min-w-0 font-mono text-xs`}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddGalleryImage}
+                    disabled={!newGalleryUrl.trim()}
+                    className={`${adminTheme.button.secondary} shrink-0`}
+                  >
+                    <Plus className="h-4 w-4" />
+                    <span>Add</span>
+                  </button>
+                </div>
               </div>
+            </aside>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3.5 sm:px-6">
+          <div className="min-w-0 text-xs text-slate-500">
+            <span className="font-medium tabular-nums text-slate-900">৳{price.toLocaleString()}</span>
+            {discountPercent > 0 && (
+              <span className="ml-1.5 tabular-nums text-slate-400 line-through">৳{originalPrice.toLocaleString()}</span>
             )}
-
-            {/* Add more gallery URLs */}
-            <div className="flex items-center gap-2 pt-2">
-              <input
-                type="text"
-                value={newGalleryUrl}
-                onChange={(e) => setNewGalleryUrl(e.target.value)}
-                placeholder="Paste extra photo URL..."
-                className="flex-1 border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 bg-slate-950"
-              />
-              <button
-                type="button"
-                onClick={handleAddGalleryImage}
-                className="inline-flex items-center gap-1 border border-slate-700 bg-slate-800 hover:bg-indigo-600 hover:text-white hover:border-indigo-500 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-700 rounded-xl transition cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                <span>Add Photo</span>
-              </button>
-            </div>
+            <span className="mx-1.5 text-slate-300">·</span>
+            <span className="tabular-nums">{stock} in stock</span>
           </div>
-
-          {/* Description */}
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
-              {t.admin.modals.description} *
-            </label>
-            <textarea
-              rows={3}
-              required
-              value={form.description}
-              onChange={(e) => onChangeForm({ ...form, description: e.target.value })}
-              className="w-full border border-slate-300 rounded-xl px-3 py-2 text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900 bg-white"
-            />
-          </div>
-
-          {/* Badges Toggle */}
-          <div className="flex items-center gap-6 pt-1">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.isFeatured}
-                onChange={(e) => onChangeForm({ ...form, isFeatured: e.target.checked })}
-                className="accent-indigo-600 rounded"
-              />
-              <span className="font-semibold text-slate-200">{t.admin.modals.featuredStorefront}</span>
-            </label>
-
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.isNew}
-                onChange={(e) => onChangeForm({ ...form, isNew: e.target.checked })}
-                className="accent-indigo-600 rounded"
-              />
-              <span className="font-semibold text-slate-200">{t.admin.modals.markNewArrival}</span>
-            </label>
-          </div>
-
-          {/* Footer Actions */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-5 py-2.5 rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-750 text-xs font-bold uppercase tracking-wider text-slate-700 hover:text-white transition cursor-pointer"
-            >
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={onClose} className={`${adminTheme.button.secondary} max-sm:hidden`}>
               {t.admin.modals.cancel}
             </button>
-            <button
-              type="submit"
-              className="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold uppercase tracking-wider shadow-md transition cursor-pointer"
-            >
+            <button type="submit" className={adminTheme.button.primary}>
               {editingId ? t.admin.modals.saveChanges : t.admin.modals.addPiece}
             </button>
           </div>
-        </form>
-      </div>
+        </footer>
+      </form>
     </div>
   );
 }
