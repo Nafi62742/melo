@@ -1,11 +1,11 @@
 {
-  "name": "MELO — Fine & Light Luxury • Dhaka",
+  "name": "MELO — Jewelry, Gadgets & Curated Finds • Dhaka",
   "short_name": "MELO",
-  "description": "MELO is your boutique destination for curated lifestyle finds, French ear clips, rings, bracelets, and charming accessories in Bangladesh.",
+  "description": "MELO is your modern destination for jewelry, aesthetic gadgets, toys, and curated lifestyle finds in Bangladesh.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FAF7F2",
-  "theme_color": "#181512",
+  "background_color": "#FFFFFF",
+  "theme_color": "#1E3A8A",
   "icons": [
     {
       "src": "/melo_icon_192x192.png",

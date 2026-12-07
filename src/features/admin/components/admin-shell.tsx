@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import {
   ChevronDown,
   ExternalLink,
@@ -189,8 +190,14 @@ export function AdminShell<K extends string>({
           className={`flex h-16 shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-5 ${c('lg:justify-center lg:px-0')}`}
         >
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-slate-800 to-slate-950 shadow-xs">
-              <span className="font-serif-display text-sm font-bold text-white">M</span>
+            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xs">
+              <SafeImage
+                src="/melo_icon_192x192.png"
+                alt="MELO"
+                width={32}
+                height={32}
+                className="h-full w-full object-contain p-0.5"
+              />
             </div>
             <div className={`leading-tight ${c('lg:hidden')}`}>
               <div className="text-sm font-semibold tracking-[0.18em] text-slate-900">MELO</div>
