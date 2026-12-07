@@ -3,7 +3,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { adminService } from '@/core/services/admin.service';
-import { productService } from '@/core/services/product.service';
+import {
+  productService,
+  PRODUCT_SYNC_FAILED_EVENT,
+  PRODUCTS_UPDATED_EVENT,
+  type ProductSyncFailedDetail,
+} from '@/core/services/product.service';
 import { productTypeService } from '@/core/services/product-type.service';
 import { orderService } from '@/core/services/order.service';
 import { storeLinkService } from '@/core/services/store-link.service';
@@ -31,13 +36,15 @@ import { AdminLogin } from './components/admin-login';
 import { AdminMetrics } from './components/admin-metrics';
 import { AdminShell, type AdminNavGroup } from './components/admin-shell';
 import { AdminNotices, type AdminNoticeItem } from './components/admin-notices';
-import { AdminProductsTab, type StockFilterType } from './tabs/products-tab';
+import { AdminProductsTab, type StockFilterType, type PriceUpdate } from './tabs/products-tab';
 import type { ProductFormState } from './modals/product-modal';
 import type { AdminZoomImage } from './modals/image-zoom-modal';
 import { adminTheme } from './admin.palette';
 
 import {
   CheckCircle,
+  AlertTriangle,
+  RefreshCw,
   Plus,
   Database,
   X,
@@ -49,6 +56,8 @@ import {
   ShoppingBag,
   Users,
   Package,
+  CircleDollarSign,
+  Boxes,
   Tags,
   Link2,
 } from 'lucide-react';
@@ -77,9 +86,18 @@ const AdminManualOrderModal = dynamic(() => import('./modals/manual-order-modal'
 const AdminImageZoomModal = dynamic(() => import('./modals/image-zoom-modal').then((m) => m.AdminImageZoomModal));
 const AdminDeleteProductModal = dynamic(() => import('./modals/delete-product-modal').then((m) => m.AdminDeleteProductModal));
 
-type AdminView = 'orders' | 'customers' | 'products' | 'types' | 'homepage' | 'links' | 'analytics' | 'operations';
-type StoreTab = 'products' | 'types' | 'analytics' | 'links' | 'homepage';
-const STORE_TABS: readonly StoreTab[] = ['products', 'types', 'analytics', 'links', 'homepage'];
+type AdminView =
+  | 'orders'
+  | 'customers'
+  | 'pricing'
+  | 'stock'
+  | 'types'
+  | 'homepage'
+  | 'links'
+  | 'analytics'
+  | 'operations';
+type StoreTab = 'pricing' | 'stock' | 'types' | 'analytics' | 'links' | 'homepage';
+const STORE_TABS: readonly StoreTab[] = ['pricing', 'stock', 'types', 'analytics', 'links', 'homepage'];
 
 const INITIAL_FORM: ProductFormState = {
   name: '',
@@ -119,9 +137,7 @@ export function AdminFeature({
   const [notifOpen, setNotifOpen] = useState(false);
   const notifDropdownRef = useRef<HTMLDivElement | null>(null);
   const [zoomedImage, setZoomedImage] = useState<AdminZoomImage | null>(null);
-  const [activeTab, setActiveTab] = useState<
-    'products' | 'types' | 'customers' | 'analytics' | 'links' | 'homepage'
-  >('products');
+  const [activeTab, setActiveTab] = useState<StoreTab>('stock');
   const [products, setProducts] = useState<Product[]>(() => [...productService.getAllProducts()]);
   const [productTypes, setProductTypes] = useState<ProductType[]>(() => [
     ...productTypeService.getAllProductTypes(),
@@ -154,6 +170,20 @@ export function AdminFeature({
   const [form, setForm] = useState<ProductFormState>(INITIAL_FORM);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
+  // A product change that did not reach the database (stays until it is retried)
+  const [syncFailure, setSyncFailure] = useState<ProductSyncFailedDetail | null>(null);
+  const [isRetryingSync, setIsRetryingSync] = useState(false);
+  // Stock shown when the edit popup opened: stock is only saved if the admin changed it
+  const editingOpenStockRef = useRef<number | null>(null);
+  // Editing from Pricing locks stock in the popup; editing from Stock locks the prices
+  const editLock: 'stock' | 'pricing' | undefined =
+    editingId && adminSystem === 'store'
+      ? activeTab === 'pricing'
+        ? 'stock'
+        : activeTab === 'stock'
+          ? 'pricing'
+          : undefined
+      : undefined;
   const csvFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Manual Order (WhatsApp / Facebook Messenger) Modal State
@@ -268,6 +298,46 @@ export function AdminFeature({
     void adminService.checkDatabaseConnection().then((ok) => setDbReachable(ok));
   }, []);
 
+  // Show product saves that failed, and retry the ones left over from last time
+  useEffect(() => {
+    const onFailed = (e: Event) => setSyncFailure((e as CustomEvent<ProductSyncFailedDetail>).detail);
+    // Stock saves report the database's stock, which can include other people's orders
+    const onProductsUpdated = () => setProducts([...productService.getAllProducts()]);
+    window.addEventListener(PRODUCT_SYNC_FAILED_EVENT, onFailed);
+    window.addEventListener(PRODUCTS_UPDATED_EVENT, onProductsUpdated);
+    const leftover = productService.getPendingWrites();
+    if (leftover.length > 0) {
+      void productService.retryFailedWrites().then((ok) => {
+        if (ok) return;
+        const pending = productService.getPendingWrites();
+        setSyncFailure({
+          productName: pending[0]?.productName ?? leftover[0].productName,
+          kind: pending[0]?.kind ?? leftover[0].kind,
+          pendingCount: pending.length,
+        });
+      });
+    }
+    return () => {
+      window.removeEventListener(PRODUCT_SYNC_FAILED_EVENT, onFailed);
+      window.removeEventListener(PRODUCTS_UPDATED_EVENT, onProductsUpdated);
+    };
+  }, []);
+
+  const handleRetrySync = async () => {
+    setIsRetryingSync(true);
+    const ok = await productService.retryFailedWrites();
+    setIsRetryingSync(false);
+    refreshProducts();
+    if (ok) {
+      setSyncFailure(null);
+      setSyncMessage('All product changes are saved to the database.');
+      setTimeout(() => setSyncMessage(null), 3000);
+    } else {
+      const pending = productService.getPendingWrites();
+      setSyncFailure((prev) => (prev ? { ...prev, pendingCount: pending.length } : prev));
+    }
+  };
+
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (notifDropdownRef.current && !notifDropdownRef.current.contains(e.target as Node)) {
@@ -342,7 +412,7 @@ export function AdminFeature({
             badge: 'Inventory Alert',
             onClick: () => {
               setAdminSystem('store');
-              setActiveTab('products');
+              setActiveTab('stock');
               setStockFilter('sold_out');
               setNotifOpen(false);
             },
@@ -360,7 +430,7 @@ export function AdminFeature({
             badge: 'Low Stock',
             onClick: () => {
               setAdminSystem('store');
-              setActiveTab('products');
+              setActiveTab('stock');
               setStockFilter('low_stock');
               setNotifOpen(false);
             },
@@ -649,6 +719,7 @@ export function AdminFeature({
 
   const openEditModal = (product: Product) => {
     setEditingId(product.id);
+    editingOpenStockRef.current = product.stock;
     const existingImages =
       Array.isArray(product.images) && product.images.length > 0
         ? product.images
@@ -680,6 +751,26 @@ export function AdminFeature({
     setSyncMessage(`Deleted "${product.name}" from catalogue.`);
     setTimeout(() => setSyncMessage(null), 3000);
     setProductToDelete(null);
+  };
+
+  /** Pricing page: save only the price fields that changed. Stock is never sent. */
+  const handleSavePrices = (updates: PriceUpdate[]) => {
+    let saved = 0;
+    let lastName = '';
+    for (const update of updates) {
+      const existing = productService.getProductById(update.id);
+      if (!existing) continue;
+      const next: Product = { ...existing };
+      if (update.priceBDT !== undefined) next.priceBDT = update.priceBDT;
+      if (update.costPriceCNY !== undefined) next.costPriceCNY = update.costPriceCNY;
+      if (update.originalPriceBDT !== undefined) next.originalPriceBDT = update.originalPriceBDT ?? undefined;
+      productService.updateProduct(next);
+      saved += 1;
+      lastName = existing.name;
+    }
+    refreshProducts();
+    setSyncMessage(saved === 1 ? `Saved new price for "${lastName}".` : `Saved new prices for ${saved} products.`);
+    setTimeout(() => setSyncMessage(null), 3000);
   };
 
   const handleToggleFeatured = (product: Product) => {
@@ -745,15 +836,22 @@ export function AdminFeature({
     if (editingId) {
       const existing = productService.getProductById(editingId);
       if (existing) {
+        // Fields locked in this popup keep their saved values, whatever the form holds
+        const keepPrices = editLock === 'pricing';
         productService.updateProduct({
           ...existing,
           name: form.name,
           category: matchedType.slug,
           categoryName: matchedType.name,
-          priceBDT: Number(form.priceBDT),
-          originalPriceBDT: Number(form.originalPriceBDT),
-          costPriceCNY: Number(form.costPriceCNY),
-          stock: Number(form.stock),
+          priceBDT: keepPrices ? existing.priceBDT : Number(form.priceBDT),
+          originalPriceBDT: keepPrices ? existing.originalPriceBDT : Number(form.originalPriceBDT),
+          costPriceCNY: keepPrices ? existing.costPriceCNY : Number(form.costPriceCNY),
+          // Keep the current stock unless the admin typed a new number (never from
+          // Pricing), so orders placed while the popup was open are not undone
+          stock:
+            editLock !== 'stock' && Number(form.stock) !== editingOpenStockRef.current
+              ? Number(form.stock)
+              : existing.stock,
           imageUrl: form.imageUrl,
           images: finalImages,
           description: form.description,
@@ -866,6 +964,8 @@ export function AdminFeature({
     }
     setSyncMessage('Syncing product types, products, and store URLs to Supabase PostgreSQL...');
     const okProducts = await adminService.pushAllToDatabase();
+    refreshProducts();
+    if (okProducts && productService.getPendingWrites().length === 0) setSyncFailure(null);
     setSyncMessage(
       okProducts
         ? 'All product types, products, and store URLs synced to Supabase database successfully!'
@@ -926,7 +1026,7 @@ export function AdminFeature({
 
   // ---------- Navigation ----------
   const currentView: AdminView = adminSystem === 'store'
-    ? (STORE_TABS as readonly string[]).includes(activeTab) ? (activeTab as StoreTab) : 'products'
+    ? (STORE_TABS as readonly string[]).includes(activeTab) ? activeTab : 'stock'
     : adminSystem;
 
   const navigateTo = (view: AdminView) => {
@@ -952,7 +1052,17 @@ export function AdminFeature({
     {
       label: t.admin.nav.catalogue,
       items: [
-        { key: 'products', label: t.admin.subTabs.products, icon: Package, tone: 'violet', badge: products.length },
+        {
+          id: 'products',
+          label: t.admin.subTabs.products,
+          icon: Package,
+          tone: 'violet',
+          badge: products.length,
+          children: [
+            { key: 'pricing', label: t.admin.subTabs.pricing, icon: CircleDollarSign, tone: 'violet' },
+            { key: 'stock', label: t.admin.subTabs.stock, icon: Boxes, tone: 'violet' },
+          ],
+        },
         { key: 'types', label: t.admin.subTabs.productTypes, icon: Tags, tone: 'fuchsia', badge: productTypes.length },
       ],
     },
@@ -976,7 +1086,8 @@ export function AdminFeature({
   const pageTitles: Record<AdminView, string> = {
     orders: t.admin.subTabs.orders,
     customers: t.admin.nav.customers,
-    products: t.admin.subTabs.products,
+    pricing: `${t.admin.subTabs.products} · ${t.admin.subTabs.pricing}`,
+    stock: `${t.admin.subTabs.products} · ${t.admin.subTabs.stock}`,
     types: t.admin.subTabs.productTypes,
     homepage: t.admin.subTabs.homepage,
     links: t.admin.subTabs.links,
@@ -985,10 +1096,11 @@ export function AdminFeature({
   };
 
   const btn = adminTheme.button;
+  const isProductsView = currentView === 'pricing' || currentView === 'stock';
 
   const topBarActions = (
     <>
-      {currentView === 'products' && (
+      {isProductsView && (
         <>
           <button
             type="button"
@@ -1103,7 +1215,8 @@ export function AdminFeature({
           <AdminCustomersTab orders={orders} customers={customers} onZoomImage={setZoomedImage} />
         )}
 
-        {currentView === 'products' && (
+        {/* Pricing and Stock share one table component (so unsaved prices survive switching) */}
+        {isProductsView && (
           <>
             <AdminMetrics
               products={products}
@@ -1114,6 +1227,8 @@ export function AdminFeature({
               onOpenOrdersPage={() => navigateTo('orders')}
             />
             <AdminProductsTab
+              mode={currentView}
+              onSavePrices={handleSavePrices}
               products={products}
               filteredProducts={filteredProducts}
               productTypes={productTypes}
@@ -1198,7 +1313,34 @@ export function AdminFeature({
         {currentView === 'homepage' && <AdminHomepageTab products={products} onNotify={setSyncMessage} />}
       </AdminShell>
 
-      {/* Status toast: fixed so it never pushes the page content down */}
+      {/* Status toasts: fixed so they never push the page content down */}
+      {syncFailure && (
+        <div
+          role="alert"
+          className={`fixed right-4 z-50 flex max-w-sm items-start gap-3 rounded-xl border border-rose-200 bg-white px-4 py-3 text-sm text-slate-800 shadow-lg ${
+            syncMessage ? 'bottom-24' : 'bottom-4'
+          }`}
+        >
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
+          <div className="flex-1 space-y-2">
+            <p>
+              <span className="font-semibold">Not saved to the database:</span> could not{' '}
+              {syncFailure.kind === 'delete' ? 'delete' : 'save'} &ldquo;{syncFailure.productName}&rdquo;.
+              {syncFailure.pendingCount > 1 && ` ${syncFailure.pendingCount} changes are waiting.`} The change is
+              kept in this browser only. Customers on other devices do not see it yet.
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleRetrySync()}
+              disabled={isRetryingSync}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${isRetryingSync ? 'animate-spin' : ''}`} />
+              {isRetryingSync ? 'Retrying…' : 'Retry now'}
+            </button>
+          </div>
+        </div>
+      )}
       {syncMessage && (
         <div
           role="status"
@@ -1228,6 +1370,7 @@ export function AdminFeature({
           onChangeForm={setForm}
           onSaveProduct={handleSaveProduct}
           onZoomImage={setZoomedImage}
+          lock={editLock}
         />
       )}
 

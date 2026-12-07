@@ -75,7 +75,7 @@ src/app  ──mounts──▶  src/features  ──uses──▶  src/shared
 | `/product/[slug]` | [`app/product/[slug]/page.tsx`](../../src/app/product/[slug]/page.tsx) | `ProductDetailFeature` | Server component: tries Supabase first, then falls back to the local catalogue. `generateStaticParams` pre-renders every slug |
 | `/checkout` | [`app/checkout/page.tsx`](../../src/app/checkout/page.tsx) | `CheckoutFeature` | |
 | `/account` | [`app/account/page.tsx`](../../src/app/account/page.tsx) | `AccountFeature` | Customer login/register + order tracking |
-| `/admin` | [`app/admin/page.tsx`](../../src/app/admin/page.tsx) | `AdminClient` → `AdminFeature` | Opens on **Catalogue → Products** |
+| `/admin` | [`app/admin/page.tsx`](../../src/app/admin/page.tsx) | `AdminClient` → `AdminFeature` | Opens on **Catalogue → Products → Stock** |
 | `/admin/orders` | [`app/admin/orders/page.tsx`](../../src/app/admin/orders/page.tsx) | `AdminClient initialSection="orders"` | Opens on **Orders & bKash** |
 | `POST /api/orders` | [`app/api/orders/route.ts`](../../src/app/api/orders/route.ts) | — | Server-side order insert into Supabase |
 | `POST /api/send-invoice` | [`app/api/send-invoice/route.ts`](../../src/app/api/send-invoice/route.ts) | — | Gmail invoice email (inactive unless enabled) |
@@ -90,14 +90,40 @@ The store works **with or without** a database:
 
 1. **Offline seed data** in `src/core/data/` (54 products, 3 product types, 4 store links, default hero content) is used on first load.
 2. Everything the browser changes is cached in **`localStorage`** so the site keeps working with no Supabase keys.
-3. When `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set, repositories also read from and write to Supabase. Writes are fire-and-forget (`void repo.xxxInDb(...)`) — the UI updates from local state immediately.
+3. When `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set, repositories also read from and write to Supabase. The UI updates from local state immediately and the database write runs in the background. Product types, store links and customers still use fire-and-forget writes (`void repo.xxxInDb(...)`).
 4. In the admin, **Sync to DB** pushes the local product types, products, and store links up to Supabase (`adminService.pushAllToDatabase`). On load the admin pulls everything down (`adminService.syncAllFromDatabase`).
+
+### Reading saved data without hydration errors
+
+The server always renders the built-in data (`src/core/data/`), but the browser may have a different saved copy (for example after an admin edit). A component must not show the saved copy in its first render, or React reports "Hydration failed" and redraws the page. Use the pattern from the navbar, cart, home, shop and product pages:
+
+```tsx
+const emptySubscribe = () => () => {};
+const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+const [storedProducts, setAllProducts] = useState(() => productService.getAllProducts());
+const allProducts = isHydrated ? storedProducts : INITIAL_PRODUCTS; // what the server rendered
+```
+
+### Product writes
+
+`productService` never sends a whole product row to update it, so a save cannot put back stock or prices that changed elsewhere since this browser loaded the catalogue (for example, a customer order placed while the admin edit popup was open). No database change was needed for this.
+
+| Change | What is sent (`productRepository`) |
+| :--- | :--- |
+| Edit in the product popup, price, featured, CSV import of an existing product | `patchInDb`: a `PATCH` with only the fields that changed (`changedProductFields`). The popup sends stock only if the admin typed a new number. |
+| Stock `+`/`−`, checkout, manual orders, cancel/un-cancel | `adjustStockInDb(id, delta)`: reads stock, then `PATCH …?id=eq.X&stock=eq.<read value>`. If no row matched, someone else changed stock in between, so it reads again (up to 5 tries). Never below 0. The browser then uses the stock the database returned. |
+| "Sold out" / exact stock | `patchInDb` with `{ stock }` |
+| New product, or a patch whose row is missing | `upsertInDb` with the whole product |
+| **Sync to DB** | Products already in the database are upserted **without `stock`** (`withoutStock`), so live stock is kept; new ones are inserted with stock. |
+
+If a write fails, it is queued in `localStorage` (`melo_product_sync_queue`, merged per product) and `PRODUCT_SYNC_FAILED_EVENT` fires. The admin shows a red notice naming the product with **Retry now**. Queued writes are retried when the admin page opens and at the start of **Sync to DB**. With no Supabase keys, writes are skipped and nothing is reported.
 
 ### `localStorage` keys
 
 | Key | Owner | Contents |
 | :--- | :--- | :--- |
 | `melo_products_catalogue_v3` | `productRepository` | Product catalogue |
+| `melo_product_sync_queue` | `productService` | Product changes that failed to save to the database, waiting for a retry |
 | `melo_product_types_v1` | `productTypeRepository` | Product types |
 | `melo_orders` | `orderRepository` | Orders |
 | `melo_bkash_number` | `orderRepository` | bKash collection number set in admin |
@@ -173,7 +199,7 @@ Key enums:
 ### Checkout flow
 
 1. Validate the form (BD phone format, email up to 100 characters, bKash TrxID and sender number).
-2. Check the bag against the current catalogue with `syncWithCatalogue()` (`cart.context.tsx`). If a piece is gone or sold out, its quantity exceeds stock, or its price changed, the bag is updated, a notice explains what changed, and the order is **not** placed until the customer submits again.
+2. Load the current price and stock of the products in the bag from the database (`productService.refreshProductsFromDb()`, one uncached request for just those ids; a product the database no longer has is removed). Then check the bag against them with `syncWithCatalogue()` (`cart.context.tsx`). The same check also runs when the checkout page opens, so the totals are right before the form is filled in. If the database cannot be reached, the last loaded copy is used. The submit button is disabled while this runs, so a double tap cannot place two orders. If a piece is gone or sold out, its quantity exceeds stock, or its price changed, the bag is updated, a notice explains what changed, and the order is **not** placed until the customer submits again.
 3. Build the `Order` and call `orderService.saveOrder()`. This saves it locally, inserts it into the DB via `/api/orders`, and links or creates the customer record.
 4. Decrement stock for each item; save the TrxID on the customer profile.
 5. `POST /api/send-invoice` in the background.
@@ -202,7 +228,8 @@ The dashboard is client-only (`app/admin/admin-client.tsx` loads it with `ssr: f
 | :--- | :--- | :--- |
 | **Sales** | Orders & bKash | Order list with status tabs and search, manual bKash verification, status changes, courier + tracking number, bKash collection number setting (`orders-tab.tsx`). Top bar: **Manual Order (WA/FB)** |
 | | Customers | Customer directory with order history and totals (`customers-tab.tsx`). Top bar: **Manual Order (WA/FB)** |
-| **Catalogue** | Products | Metric cards plus the product list with search, category and stock filters, stock stepper and quick stock actions (`products-tab.tsx`, `admin-metrics.tsx`). The table shows from 1360px wide; narrower screens get a card list. Top bar: **Import CSV**, **Export CSV**, **Add New Piece** |
+| **Catalogue** | Products → **Pricing** | Products is a dropdown in the sidebar with two pages that share one list (`products-tab.tsx` with `mode`, `admin-metrics.tsx`), search, category and stock filters. Pricing has inline fields for cost (¥), price and crossed-out price, with live profit. Changed fields turn amber; save a row with its **Save** button or Enter (Escape undoes it), or use **Save all** in the bar at the bottom. Only the changed price fields are saved (`handleSavePrices`). Stock is shown **read-only**. Unsaved prices are kept while switching to Stock. A scroll over a price field does not change it. |
+| | Products → **Stock** | Stock stepper and quick stock actions. Cost and price are shown **read-only**. The table shows from 1360px wide on both pages; narrower screens get a card list. Top bar on both: **Import CSV**, **Export CSV**, **Add New Piece** |
 | | Product Types | Add or remove categories (`product-types-tab.tsx`) |
 | **Storefront** | Homepage & Hero | Hero showcase pieces, headline copy, trust metrics, announcement ticker (`homepage-tab.tsx`) |
 | | Chat & URLs | WhatsApp/Messenger chat links and custom social or footer URLs (`links-tab.tsx`) |
@@ -216,6 +243,10 @@ The notification bell (`components/admin-notices.tsx`) lists pending orders, unv
 All pages except Products, and all modals, are loaded on demand with `next/dynamic`. Modals mount only while they are open.
 
 Modals: `product-modal`, `delete-product-modal`, `manual-order-modal`, `image-zoom-modal`.
+
+The product popup's `lock` prop follows the page it was opened from: from Pricing the stock field is read-only, from Stock the three price fields are. `handleSaveProduct` also keeps the saved values of locked fields, whatever the form holds. **Add New Piece** has no lock.
+
+A sidebar item can be a dropdown (`AdminNavParent` in `admin-shell.tsx`, with `children`). Its open state is saved with the section states. On the collapsed rail, the children show as plain icons.
 
 The manual order modal is a three-step form:
 1. Customer: channel, returning-customer autofill, name, phone, address.
@@ -308,7 +339,7 @@ These are facts about the current code, listed so they are not missed before sca
 1. **Admin auth is client-side only.** The default admin email and password are hardcoded in `admin.repository.ts` and seeded in `schema.sql`, and the session is a `localStorage` flag. Anyone who reads the JS bundle can sign in. Change the credentials and move auth to the server (e.g. Supabase Auth) before relying on it.
 2. **RLS policies are fully open.** Every table uses `USING (true) WITH CHECK (true)`, so anyone with the public anon key can read and write products, orders, customers, store links, and **read `public.admins`**.
 3. **Passwords are stored in plain text** in `admins.password` and `customers.password`.
-4. **Stock is decremented in the browser**, so two customers can buy the last unit at the same time. Checkout now re-checks stock just before ordering, which narrows the window but does not close it; the fix is the `place_order` function in the database plan.
+4. **Stock is checked in the browser**, so two customers can still buy the last unit at the same time. Checkout reloads price and stock from the database just before ordering, and stock is lowered with a compare-and-set (see "Product writes" in §4), so stock changes are no longer lost and stock never goes below 0. The order itself is still saved even if the last unit went to someone else. The full fix is the `place_order` function in the database plan.
 5. `images.unoptimized: true` in `next.config.ts` means the `formats` (AVIF/WebP) setting has no effect; product images are already pre-converted WebP files.
 6. **`costPriceCNY` is used as taka.** Profit & Analytics computes `priceBDT − (costPriceCNY + shipping per piece)` with no currency conversion, so the field effectively holds the per-piece cost in BDT despite its name.
 7. **The invoice email's WhatsApp link is hardcoded** in `invoice-template.ts` and ignores the Chat & URLs setting.

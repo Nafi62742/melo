@@ -1,17 +1,30 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Product } from '@/core/models/product.model';
 import { ProductType } from '@/core/models/product-type.model';
 import { AdminZoomImage } from '../modals/image-zoom-modal';
 import { adminTheme } from '../admin.palette';
-import { Star, Minus, Plus, Pencil, Trash2, Search, X, PackageOpen } from 'lucide-react';
+import { Star, Minus, Plus, Pencil, Trash2, Search, X, PackageOpen, Lock, Check, Undo2 } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
 
 export type StockFilterType = 'all' | 'in_stock' | 'low_stock' | 'sold_out' | 'featured';
 
+/** Pricing edits prices only (stock read-only); Stock edits stock only (prices read-only). */
+export type ProductsTabMode = 'pricing' | 'stock';
+
+/** Price fields changed on one row. `originalPriceBDT: null` removes the crossed-out price. */
+export interface PriceUpdate {
+  id: string;
+  priceBDT?: number;
+  costPriceCNY?: number;
+  originalPriceBDT?: number | null;
+}
+
 interface AdminProductsTabProps {
+  mode: ProductsTabMode;
+  onSavePrices: (updates: PriceUpdate[]) => void;
   products: Product[];
   filteredProducts: Product[];
   productTypes: ProductType[];
@@ -61,6 +74,8 @@ type ProductLabels = {
 };
 
 const formatTaka = (value: number) => `৳${value.toLocaleString('en-US')}`;
+
+const TH = 'sticky top-16 z-10 whitespace-nowrap bg-slate-50 py-2.5 font-medium';
 
 /* ---------- Small building blocks shared by the table and the mobile cards ---------- */
 
@@ -236,9 +251,169 @@ function ProfitLine({ profit }: { profit: number }) {
   );
 }
 
+/* ---------- Pricing mode: draft prices per row ---------- */
+
+type PriceDraft = { cost: string; price: string; original: string };
+type PriceField = keyof PriceDraft;
+
+const toDraft = (p: Product): PriceDraft => ({
+  cost: String(p.costPriceCNY ?? 0),
+  price: String(p.priceBDT),
+  original: p.originalPriceBDT ? String(p.originalPriceBDT) : '',
+});
+
+const sameDraft = (a: PriceDraft, b: PriceDraft) =>
+  a.cost === b.cost && a.price === b.price && a.original === b.original;
+
+/** Which fields of a draft are not valid numbers for that field. */
+function invalidFields(d: PriceDraft): Set<PriceField> {
+  const bad = new Set<PriceField>();
+  const price = Number(d.price);
+  if (d.price.trim() === '' || !Number.isFinite(price) || price <= 0) bad.add('price');
+  const cost = Number(d.cost);
+  if (d.cost.trim() !== '' && (!Number.isFinite(cost) || cost < 0)) bad.add('cost');
+  const original = Number(d.original);
+  if (d.original.trim() !== '' && (!Number.isFinite(original) || original <= 0)) bad.add('original');
+  return bad;
+}
+
+/** Only the fields that changed, or null when the row has an invalid value. */
+function draftToUpdate(p: Product, d: PriceDraft): PriceUpdate | null {
+  if (invalidFields(d).size > 0) return null;
+  const saved = toDraft(p);
+  const update: PriceUpdate = { id: p.id };
+  if (d.price !== saved.price) update.priceBDT = Math.round(Number(d.price));
+  if (d.cost !== saved.cost) update.costPriceCNY = d.cost.trim() === '' ? 0 : Number(d.cost);
+  if (d.original !== saved.original) {
+    update.originalPriceBDT = d.original.trim() === '' ? null : Math.round(Number(d.original));
+  }
+  return update;
+}
+
+/** The product as it would be with the draft prices (for live profit and discount). */
+function withDraft(p: Product, d: PriceDraft): Product {
+  return {
+    ...p,
+    priceBDT: Number(d.price) > 0 ? Number(d.price) : p.priceBDT,
+    costPriceCNY: d.cost.trim() === '' ? 0 : Number(d.cost) >= 0 ? Number(d.cost) : p.costPriceCNY,
+    originalPriceBDT: Number(d.original) > 0 ? Number(d.original) : undefined,
+  };
+}
+
+function PriceInput({
+  label,
+  prefix,
+  value,
+  placeholder,
+  invalid,
+  changed,
+  emphasis,
+  onChange,
+  onEnter,
+  onEscape,
+}: {
+  label: string;
+  prefix: string;
+  value: string;
+  placeholder?: string;
+  invalid: boolean;
+  changed: boolean;
+  emphasis?: boolean;
+  onChange: (value: string) => void;
+  onEnter: () => void;
+  onEscape: () => void;
+}) {
+  const state = invalid
+    ? 'border-rose-300 bg-rose-50/50 focus:border-rose-400 focus:ring-rose-500/15'
+    : changed
+      ? 'border-amber-300 bg-amber-50/50 focus:border-amber-400 focus:ring-amber-500/15'
+      : 'border-slate-200 bg-white focus:border-slate-400 focus:ring-slate-900/10';
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+        {prefix}
+      </span>
+      <input
+        type="number"
+        inputMode="decimal"
+        min={0}
+        value={value}
+        placeholder={placeholder}
+        aria-label={label}
+        aria-invalid={invalid || undefined}
+        onChange={(e) => onChange(e.target.value)}
+        // A scroll over a focused number field would change the price by accident
+        onWheel={(e) => e.currentTarget.blur()}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            onEnter();
+          } else if (e.key === 'Escape') {
+            onEscape();
+          }
+        }}
+        className={`h-8 w-full rounded-lg border pl-6 pr-2 text-sm tabular-nums text-slate-900 shadow-2xs placeholder:text-slate-300 focus:outline-none focus:ring-2 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${
+          emphasis ? 'font-semibold' : ''
+        } ${state}`}
+      />
+    </div>
+  );
+}
+
+function RowSaveButtons({
+  onSave,
+  onUndo,
+  canSave,
+  labels,
+}: {
+  onSave: () => void;
+  onUndo: () => void;
+  canSave: boolean;
+  labels: { save: string; undo: string };
+}) {
+  return (
+    <div className="inline-flex items-center gap-1.5">
+      <button type="button" onClick={onUndo} className={adminTheme.button.icon} title={labels.undo} aria-label={labels.undo}>
+        <Undo2 className="h-3.5 w-3.5" />
+      </button>
+      <button
+        type="button"
+        onClick={onSave}
+        disabled={!canSave}
+        className="inline-flex h-8 items-center gap-1 rounded-lg bg-slate-900 px-2.5 text-xs font-medium text-white shadow-xs transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer"
+      >
+        <Check className="h-3.5 w-3.5" />
+        {labels.save}
+      </button>
+    </div>
+  );
+}
+
+/** Column heading for data shown but not editable in this mode. */
+function ReadOnlyHeading({ label, readOnly, hint }: { label: string; readOnly: string; hint: string }) {
+  return (
+    <span className="inline-flex items-center gap-1" title={hint}>
+      <Lock className="h-3 w-3 text-slate-400" />
+      {label}
+      <span className="font-normal text-slate-400">· {readOnly}</span>
+    </span>
+  );
+}
+
+function ReadOnlyStock({ stock, hint }: { stock: number; hint: string }) {
+  return (
+    <div className="inline-flex items-center gap-2" title={hint}>
+      <span className="min-w-[2.25rem] text-sm font-semibold tabular-nums text-slate-700">{stock} pcs</span>
+      <StockBadge stock={stock} />
+    </div>
+  );
+}
+
 /* ---------- Main tab ---------- */
 
 export function AdminProductsTab({
+  mode,
+  onSavePrices,
   products,
   filteredProducts,
   productTypes,
@@ -301,8 +476,125 @@ export function AdminProductsTab({
 
   const hasActiveFilters = selectedCategory !== 'all' || stockFilter !== 'all' || searchQuery.trim() !== '';
 
+  // Unsaved price edits, kept while switching between Pricing and Stock
+  const [drafts, setDrafts] = useState<Record<string, PriceDraft>>({});
+  const isPricing = mode === 'pricing';
+  const draftOf = (p: Product) => drafts[p.id] ?? toDraft(p);
+  const isDirty = (p: Product) => Boolean(drafts[p.id]) && !sameDraft(drafts[p.id], toDraft(p));
+  const dirtyProducts = products.filter(isDirty);
+  const dirtyInvalid = dirtyProducts.some((p) => invalidFields(draftOf(p)).size > 0);
+
+  const setDraftField = (p: Product, field: PriceField, value: string) =>
+    setDrafts((prev) => ({ ...prev, [p.id]: { ...(prev[p.id] ?? toDraft(p)), [field]: value } }));
+  const dropDrafts = (ids: string[]) =>
+    setDrafts((prev) => {
+      const next = { ...prev };
+      ids.forEach((id) => delete next[id]);
+      return next;
+    });
+  const saveRows = (rows: Product[]) => {
+    const updates = rows.map((p) => draftToUpdate(p, draftOf(p)));
+    if (updates.some((u) => u === null)) return;
+    onSavePrices(updates as PriceUpdate[]);
+    dropDrafts(rows.map((p) => p.id));
+  };
+
+  const stockHint = pt.stockReadOnlyHint;
+  const priceHint = pt.priceReadOnlyHint;
+  const saveLabels = { save: pt.save, undo: pt.undo };
+
+  const renderPriceInputs = (p: Product, layout: 'table' | 'card') => {
+    const d = draftOf(p);
+    const saved = toDraft(p);
+    const bad = invalidFields(d);
+    const field = (key: PriceField, label: string, prefix: string, emphasis = false) => (
+      <PriceInput
+        label={`${label} — ${p.name}`}
+        prefix={prefix}
+        value={d[key]}
+        placeholder={key === 'original' ? '—' : undefined}
+        invalid={bad.has(key)}
+        changed={d[key] !== saved[key]}
+        emphasis={emphasis}
+        onChange={(v) => setDraftField(p, key, v)}
+        onEnter={() => isDirty(p) && saveRows([p])}
+        onEscape={() => dropDrafts([p.id])}
+      />
+    );
+    if (layout === 'table') {
+      return {
+        cost: field('cost', pt.colCostInput, '¥'),
+        price: field('price', pt.colPriceInput, '৳', true),
+        original: field('original', pt.colOriginalInput, '৳'),
+      };
+    }
+    return {
+      cost: (
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-medium text-slate-500">{pt.colCostInput}</span>
+          {field('cost', pt.colCostInput, '¥')}
+        </label>
+      ),
+      price: (
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-medium text-slate-500">{pt.colPriceInput}</span>
+          {field('price', pt.colPriceInput, '৳', true)}
+        </label>
+      ),
+      original: (
+        <label className="block">
+          <span className="mb-1 block text-[11px] font-medium text-slate-500">{pt.colOriginalInput}</span>
+          {field('original', pt.colOriginalInput, '৳')}
+        </label>
+      ),
+    };
+  };
+
+  const discountOf = (p: Product) =>
+    p.originalPriceBDT && p.originalPriceBDT > p.priceBDT
+      ? Math.round((1 - p.priceBDT / p.originalPriceBDT) * 100)
+      : 0;
+
   return (
     <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+      {/* Unsaved price changes (Pricing) */}
+      {isPricing && dirtyProducts.length > 0 && (
+        <div
+          role="status"
+          className="fixed bottom-4 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 items-center gap-3 rounded-xl border border-amber-200 bg-white px-4 py-2.5 text-sm shadow-lg"
+        >
+          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-amber-100 px-1.5 text-xs font-semibold tabular-nums text-amber-800">
+            {dirtyProducts.length}
+          </span>
+          <span className="flex-1 text-slate-700">
+            {pt.unsavedPrices}
+            {dirtyInvalid && <span className="block text-xs text-rose-600">{pt.invalidPrice}</span>}
+          </span>
+          <button
+            type="button"
+            onClick={() => dropDrafts(dirtyProducts.map((p) => p.id))}
+            className={`${adminTheme.button.secondary} px-3 py-1.5`}
+          >
+            {pt.discardAll}
+          </button>
+          <button
+            type="button"
+            onClick={() => saveRows(dirtyProducts)}
+            disabled={dirtyInvalid}
+            className={`${adminTheme.button.primary} px-3 py-1.5`}
+          >
+            <Check className="h-4 w-4" />
+            {pt.saveAll}
+          </button>
+        </div>
+      )}
+      {!isPricing && dirtyProducts.length > 0 && (
+        <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800 sm:px-5">
+          <Lock className="h-3.5 w-3.5 shrink-0" />
+          {dirtyProducts.length} {pt.unsavedPrices} — {priceHint}
+        </div>
+      )}
+
       {/* Toolbar */}
       <div className="space-y-3 border-b border-slate-200 px-4 py-3 sm:px-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -420,25 +712,47 @@ export function AdminProductsTab({
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="text-xs font-medium text-slate-500">
-                  <th className="bg-slate-50 py-2.5 pl-5 pr-3 font-medium whitespace-nowrap sticky top-16 z-10">{pt.colPiece}</th>
-                  <th className="bg-slate-50 px-2.5 py-2.5 font-medium whitespace-nowrap sticky top-16 z-10">{pt.colCost}</th>
-                  <th className="bg-slate-50 px-2.5 py-2.5 font-medium whitespace-nowrap sticky top-16 z-10">{pt.colPrice}</th>
-                  <th className="bg-slate-50 px-2.5 py-2.5 font-medium whitespace-nowrap sticky top-16 z-10">{pt.colControls}</th>
-                  <th className="bg-slate-50 px-2.5 py-2.5 font-medium whitespace-nowrap sticky top-16 z-10">
-                    <span className="sr-only">Quick stock updates</span>
-                  </th>
-                  <th className="bg-slate-50 py-2.5 pl-3 pr-5 text-right font-medium whitespace-nowrap sticky top-16 z-10">
+                  <th className={`${TH} pl-5 pr-3`}>{pt.colPiece}</th>
+                  {isPricing ? (
+                    <>
+                      <th className={`${TH} w-32 px-2`}>{pt.colCostInput}</th>
+                      <th className={`${TH} w-32 px-2`}>{pt.colPriceInput}</th>
+                      <th className={`${TH} w-32 px-2`}>{pt.colOriginalInput}</th>
+                      <th className={`${TH} px-2.5`}>{pt.colProfit}</th>
+                      <th className={`${TH} px-2.5`}>
+                        <ReadOnlyHeading label={pt.colControls} readOnly={pt.readOnly} hint={stockHint} />
+                      </th>
+                    </>
+                  ) : (
+                    <>
+                      <th className={`${TH} px-2.5`}>
+                        <ReadOnlyHeading label={pt.colCost} readOnly={pt.readOnly} hint={priceHint} />
+                      </th>
+                      <th className={`${TH} px-2.5`}>
+                        <ReadOnlyHeading label={pt.colPrice} readOnly={pt.readOnly} hint={priceHint} />
+                      </th>
+                      <th className={`${TH} px-2.5`}>{pt.colControls}</th>
+                      <th className={`${TH} px-2.5`}>
+                        <span className="sr-only">Quick stock updates</span>
+                      </th>
+                    </>
+                  )}
+                  <th className={`${TH} pl-3 pr-5 text-right`}>
                     <span className="sr-only">{pt.colActions}</span>
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredProducts.map((p) => {
-                  const landed = getUnitLandedCost(p);
-                  const minSell = getUnitMinSellPrice(p);
-                  const profit = getUnitNetProfit(p);
+                  const dirty = isPricing && isDirty(p);
+                  const shown = isPricing ? withDraft(p, draftOf(p)) : p;
+                  const landed = getUnitLandedCost(shown);
+                  const minSell = getUnitMinSellPrice(shown);
+                  const profit = getUnitNetProfit(shown);
+                  const discount = discountOf(shown);
+                  const inputs = isPricing ? renderPriceInputs(p, 'table') : null;
                   return (
-                    <tr key={p.id} className="transition-colors hover:bg-slate-50/70">
+                    <tr key={p.id} className={`transition-colors ${dirty ? 'bg-amber-50/40' : 'hover:bg-slate-50/70'}`}>
                       <td className="py-2.5 pl-5 pr-3">
                         <div className="flex items-center gap-3">
                           <ProductThumb product={p} onZoomImage={onZoomImage} size="sm" />
@@ -453,34 +767,71 @@ export function AdminProductsTab({
                           </div>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-2.5 py-2.5">
-                        <div className="font-medium tabular-nums text-slate-900">¥{p.costPriceCNY ?? 0}</div>
-                        <div className="mt-0.5 text-xs tabular-nums text-slate-500" title={`Landed cost ${formatTaka(landed)}, minimum sell price ${formatTaka(minSell)}`}>
-                          {labels.landed} {formatTaka(landed)}
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-2.5">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="font-semibold tabular-nums text-slate-900">{formatTaka(p.priceBDT)}</span>
-                          {p.originalPriceBDT && p.originalPriceBDT > p.priceBDT && (
-                            <span className="text-xs tabular-nums text-slate-400 line-through">
-                              {formatTaka(p.originalPriceBDT)}
-                            </span>
-                          )}
-                        </div>
-                        <ProfitLine profit={profit} />
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-2.5">
-                        <div className="flex items-center gap-2.5">
-                          <StockStepper product={p} onStockDelta={onStockDelta} />
-                          <StockBadge stock={p.stock} />
-                        </div>
-                      </td>
-                      <td className="whitespace-nowrap px-2.5 py-2.5">
-                        <QuickStockActions product={p} handlers={handlers} labels={labels} />
-                      </td>
+                      {inputs ? (
+                        <>
+                          <td className="px-2 py-2.5 align-top">
+                            {inputs.cost}
+                            <div className="mt-1 text-[11px] tabular-nums text-slate-500" title={`Minimum sell price ${formatTaka(minSell)}`}>
+                              {labels.landed} {formatTaka(landed)}
+                            </div>
+                          </td>
+                          <td className="px-2 py-2.5 align-top">{inputs.price}</td>
+                          <td className="px-2 py-2.5 align-top">
+                            {inputs.original}
+                            {discount > 0 && (
+                              <div className="mt-1 text-[11px] font-medium text-emerald-600">{discount}% off</div>
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap px-2.5 py-2.5">
+                            <ProfitLine profit={profit} />
+                            <div className="mt-0.5 text-[11px] tabular-nums text-slate-400">min {formatTaka(minSell)}</div>
+                          </td>
+                          <td className="whitespace-nowrap bg-slate-50/60 px-2.5 py-2.5">
+                            <ReadOnlyStock stock={p.stock} hint={stockHint} />
+                          </td>
+                        </>
+                      ) : (
+                        <>
+                          <td className="whitespace-nowrap bg-slate-50/60 px-2.5 py-2.5" title={priceHint}>
+                            <div className="font-medium tabular-nums text-slate-700">¥{p.costPriceCNY ?? 0}</div>
+                            <div className="mt-0.5 text-xs tabular-nums text-slate-500" title={`Landed cost ${formatTaka(landed)}, minimum sell price ${formatTaka(minSell)}`}>
+                              {labels.landed} {formatTaka(landed)}
+                            </div>
+                          </td>
+                          <td className="whitespace-nowrap bg-slate-50/60 px-2.5 py-2.5" title={priceHint}>
+                            <div className="flex items-baseline gap-1.5">
+                              <span className="font-semibold tabular-nums text-slate-700">{formatTaka(p.priceBDT)}</span>
+                              {discount > 0 && (
+                                <span className="text-xs tabular-nums text-slate-400 line-through">
+                                  {formatTaka(p.originalPriceBDT ?? 0)}
+                                </span>
+                              )}
+                            </div>
+                            <ProfitLine profit={profit} />
+                          </td>
+                          <td className="whitespace-nowrap px-2.5 py-2.5">
+                            <div className="flex items-center gap-2.5">
+                              <StockStepper product={p} onStockDelta={onStockDelta} />
+                              <StockBadge stock={p.stock} />
+                            </div>
+                          </td>
+                          <td className="whitespace-nowrap px-2.5 py-2.5">
+                            <QuickStockActions product={p} handlers={handlers} labels={labels} />
+                          </td>
+                        </>
+                      )}
                       <td className="whitespace-nowrap py-2.5 pl-3 pr-5 text-right">
-                        <RowActions product={p} handlers={handlers} labels={labels} />
+                        <div className="inline-flex items-center gap-1.5">
+                          {dirty && (
+                            <RowSaveButtons
+                              onSave={() => saveRows([p])}
+                              onUndo={() => dropDrafts([p.id])}
+                              canSave={invalidFields(draftOf(p)).size === 0}
+                              labels={saveLabels}
+                            />
+                          )}
+                          <RowActions product={p} handlers={handlers} labels={labels} />
+                        </div>
                       </td>
                     </tr>
                   );
@@ -492,9 +843,18 @@ export function AdminProductsTab({
           {/* Card list (phones, tablets and laptops where the sidebar leaves too little room for the table) */}
           <ul className="divide-y divide-slate-100 min-[1360px]:hidden">
             {filteredProducts.map((p) => {
-              const profit = getUnitNetProfit(p);
+              const dirty = isPricing && isDirty(p);
+              const shown = isPricing ? withDraft(p, draftOf(p)) : p;
+              const profit = getUnitNetProfit(shown);
+              const discount = discountOf(shown);
+              const inputs = isPricing ? renderPriceInputs(p, 'card') : null;
               return (
-                <li key={p.id} className="space-y-3 px-4 py-3.5 sm:px-5 md:flex md:items-center md:gap-6 md:space-y-0">
+                <li
+                  key={p.id}
+                  className={`space-y-3 px-4 py-3.5 sm:px-5 ${dirty ? 'bg-amber-50/40' : ''} ${
+                    inputs ? '' : 'md:flex md:items-center md:gap-6 md:space-y-0'
+                  }`}
+                >
                   <div className="flex min-w-0 items-start gap-3 md:flex-1">
                     <ProductThumb product={p} onZoomImage={onZoomImage} size="md" />
                     <div className="min-w-0 flex-1">
@@ -503,29 +863,69 @@ export function AdminProductsTab({
                           <FeaturedToggle product={p} onToggleFeatured={onToggleFeatured} />
                           <span className="truncate font-medium text-slate-900">{p.name}</span>
                         </div>
-                        <StockBadge stock={p.stock} />
-                      </div>
-                      <div className="mt-0.5 text-xs text-slate-500">
-                        {p.categoryName} · cost ¥{p.costPriceCNY ?? 0}
-                      </div>
-                      <div className="mt-1 flex items-baseline gap-2">
-                        <span className="font-semibold tabular-nums text-slate-900">{formatTaka(p.priceBDT)}</span>
-                        {p.originalPriceBDT && p.originalPriceBDT > p.priceBDT && (
-                          <span className="text-xs tabular-nums text-slate-400 line-through">
-                            {formatTaka(p.originalPriceBDT)}
+                        {inputs ? (
+                          <span className="inline-flex shrink-0 items-center gap-1.5" title={stockHint}>
+                            <Lock className="h-3 w-3 text-slate-400" />
+                            <span className="text-xs font-semibold tabular-nums text-slate-600">{p.stock}</span>
+                            <StockBadge stock={p.stock} />
                           </span>
+                        ) : (
+                          <StockBadge stock={p.stock} />
                         )}
-                        <ProfitLine profit={profit} />
+                      </div>
+                      {inputs ? (
+                        <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
+                          <span>{p.categoryName}</span>
+                          <ProfitLine profit={profit} />
+                          {discount > 0 && <span className="font-medium text-emerald-600">{discount}% off</span>}
+                        </div>
+                      ) : (
+                        <>
+                          <div className="mt-0.5 text-xs text-slate-500">
+                            {p.categoryName} · cost ¥{p.costPriceCNY ?? 0}
+                          </div>
+                          <div className="mt-1 flex items-baseline gap-2" title={priceHint}>
+                            <Lock className="h-3 w-3 shrink-0 self-center text-slate-400" />
+                            <span className="font-semibold tabular-nums text-slate-700">{formatTaka(p.priceBDT)}</span>
+                            {discount > 0 && (
+                              <span className="text-xs tabular-nums text-slate-400 line-through">
+                                {formatTaka(p.originalPriceBDT ?? 0)}
+                              </span>
+                            )}
+                            <ProfitLine profit={profit} />
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {inputs ? (
+                    <div className="flex flex-wrap items-end gap-2 sm:flex-nowrap">
+                      <div className="grid flex-1 grid-cols-3 gap-2 sm:max-w-md">
+                        {inputs.cost}
+                        {inputs.price}
+                        {inputs.original}
+                      </div>
+                      <div className="ml-auto flex items-center gap-1.5">
+                        {dirty && (
+                          <RowSaveButtons
+                            onSave={() => saveRows([p])}
+                            onUndo={() => dropDrafts([p.id])}
+                            canSave={invalidFields(draftOf(p)).size === 0}
+                            labels={saveLabels}
+                          />
+                        )}
+                        <RowActions product={p} handlers={handlers} labels={labels} />
                       </div>
                     </div>
-                  </div>
-                  <div className="flex flex-wrap items-center justify-between gap-2 md:shrink-0 md:flex-nowrap md:justify-end">
-                    <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
-                      <StockStepper product={p} onStockDelta={onStockDelta} />
-                      <QuickStockActions product={p} handlers={handlers} labels={labels} />
+                  ) : (
+                    <div className="flex flex-wrap items-center justify-between gap-2 md:shrink-0 md:flex-nowrap md:justify-end">
+                      <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
+                        <StockStepper product={p} onStockDelta={onStockDelta} />
+                        <QuickStockActions product={p} handlers={handlers} labels={labels} />
+                      </div>
+                      <RowActions product={p} handlers={handlers} labels={labels} />
                     </div>
-                    <RowActions product={p} handlers={handlers} labels={labels} />
-                  </div>
+                  )}
                 </li>
               );
             })}

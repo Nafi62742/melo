@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useState, useEffect, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
-import { useCart } from '@/core/services/cart.context';
+import { useCart, type CartSyncChange } from '@/core/services/cart.context';
 import { orderService } from '@/core/services/order.service';
 import { productService } from '@/core/services/product.service';
 import { customerService, CUSTOMER_AUTH_CHANGED_EVENT } from '@/core/services/customer.service';
@@ -55,11 +55,39 @@ export function CheckoutFeature() {
   return <CheckoutContent />;
 }
 
+/** Customer-facing line for each change made to the bag. */
+function describeCartChanges(changes: CartSyncChange[]): string[] {
+  return changes.map((c) => {
+    switch (c.kind) {
+      case 'removed':
+        return `"${c.name}" is no longer available and was removed from your bag.`;
+      case 'sold_out':
+        return `"${c.name}" just sold out and was removed from your bag.`;
+      case 'quantity_reduced':
+        return `Only ${c.value} of "${c.name}" left, so the quantity was reduced.`;
+      case 'price_changed':
+        return `The price of "${c.name}" is now ${formatBDT(c.value ?? 0)}.`;
+    }
+  });
+}
+
 function CheckoutContent() {
   const { t } = useI18n();
   const { items, subtotal, deliveryZone, setDeliveryZone, deliveryFee, total, clearCart, syncWithCatalogue } =
     useCart();
   const [cartNotice, setCartNotice] = useState<string[] | null>(null);
+  const bagCheckedRef = useRef(false);
+
+  // When the page opens with items in the bag, load their current price and stock from
+  // the database, so the totals shown are right before the customer fills in the form.
+  useEffect(() => {
+    if (bagCheckedRef.current || items.length === 0) return;
+    bagCheckedRef.current = true;
+    void productService.refreshProductsFromDb(items.map((item) => item.product.id)).then(() => {
+      const changes = syncWithCatalogue((id) => productService.getProductById(id));
+      if (changes.length > 0) setCartNotice(describeCartChanges(changes));
+    });
+  }, [items, syncWithCatalogue]);
 
   const [loggedInCustomer, setLoggedInCustomer] = useState<CustomerProfile | null>(() =>
     customerService.getCurrentCustomer()
@@ -310,7 +338,7 @@ function CheckoutContent() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!loggedInCustomer) {
@@ -385,30 +413,22 @@ function CheckoutContent() {
       return;
     }
 
-    // The bag keeps a copy of each product from when it was added. Check it against the
-    // current catalogue so the order never uses an old price or more units than are in stock.
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+
+    // The bag keeps a copy of each product from when it was added. Load the current price
+    // and stock of those products from the database, then check the bag against them, so
+    // the order never uses an old price or more units than are in stock. (If the database
+    // cannot be reached, the last loaded copy is used.)
+    await productService.refreshProductsFromDb(items.map((item) => item.product.id));
     const cartChanges = syncWithCatalogue((id) => productService.getProductById(id));
     if (cartChanges.length > 0) {
-      setCartNotice(
-        cartChanges.map((c) => {
-          switch (c.kind) {
-            case 'removed':
-              return `"${c.name}" is no longer available and was removed from your bag.`;
-            case 'sold_out':
-              return `"${c.name}" just sold out and was removed from your bag.`;
-            case 'quantity_reduced':
-              return `Only ${c.value} of "${c.name}" left, so the quantity was reduced.`;
-            case 'price_changed':
-              return `The price of "${c.name}" is now ${formatBDT(c.value ?? 0)}.`;
-          }
-        })
-      );
+      setCartNotice(describeCartChanges(cartChanges));
+      setIsSubmitting(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
     setCartNotice(null);
-
-    setIsSubmitting(true);
 
     const orderNumber = generateOrderNumber();
     const activeCustomer = customerService.getCurrentCustomer();
@@ -975,7 +995,7 @@ function CheckoutContent() {
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+        <form onSubmit={(e) => void handleSubmit(e)} className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Left Form: Customer & Delivery Details */}
           <div className="lg:col-span-7 space-y-6">
             {/* Customer Info Card */}

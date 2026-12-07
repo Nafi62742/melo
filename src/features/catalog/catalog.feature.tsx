@@ -1,6 +1,8 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
+import { INITIAL_PRODUCTS } from '@/core/data/products.data';
+import { DEFAULT_PRODUCT_TYPES } from '@/core/data/product-types.data';
 import { storeThemeForCategory } from '@/core/utils/store-theme.util';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
@@ -27,6 +29,10 @@ const PAGE_SIZE = 12;
 type SortOption = 'featured' | 'price-asc' | 'price-desc' | 'name';
 type PricePreset = 'all' | 'tier1' | 'tier2' | 'tier3';
 
+// During hydration, render exactly what the server rendered (the built-in catalogue).
+// After that, switch to this browser's saved copy, which can differ after admin edits.
+const emptySubscribe = () => () => {};
+
 export function CatalogFeature() {
   const router = useRouter();
   const { t } = useI18n();
@@ -34,12 +40,15 @@ export function CatalogFeature() {
   const selectedCategory = searchParams.get('category') || 'all';
   const urlSearch = searchParams.get('search') || '';
 
-  const [allProducts, setAllProducts] = useState<Product[]>(() =>
+  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const [storedProducts, setAllProducts] = useState<Product[]>(() =>
     productService.getAllProducts()
   );
-  const [productTypes, setProductTypes] = useState(() =>
+  const [storedProductTypes, setProductTypes] = useState(() =>
     productTypeService.getAllProductTypes()
   );
+  const allProducts = isHydrated ? storedProducts : INITIAL_PRODUCTS;
+  const productTypes = isHydrated ? storedProductTypes : DEFAULT_PRODUCT_TYPES;
   const [customSearchQuery, setCustomSearchQuery] = useState<string | null>(null);
   const searchQuery = customSearchQuery !== null ? customSearchQuery : urlSearch;
 

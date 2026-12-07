@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { useRouter } from 'next/navigation';
@@ -37,14 +37,20 @@ interface ProductDetailFeatureProps {
   product: Product;
 }
 
+// During hydration, render the product the server sent. After that, use this
+// browser's saved copy, which can differ after admin edits.
+const emptySubscribe = () => () => {};
+
 export function ProductDetailFeature({ product: initialProduct }: ProductDetailFeatureProps) {
   const router = useRouter();
   const { t } = useI18n();
   const { addItem, getItemQuantity } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
-  const [product, setProduct] = useState<Product>(
+  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const [storedProduct, setProduct] = useState<Product>(
     () => productService.getProductById(initialProduct.id) || initialProduct
   );
+  const product = isHydrated ? storedProduct : initialProduct;
   const isFavorite = isInWishlist(product.id);
   const [selectedImage, setSelectedImage] = useState<string>(initialProduct.imageUrl);
   const [quantity, setQuantity] = useState<number>(1);
