@@ -36,7 +36,7 @@ import { AdminLogin } from './components/admin-login';
 import { AdminMetrics } from './components/admin-metrics';
 import { AdminShell, type AdminNavGroup } from './components/admin-shell';
 import { AdminNotices, type AdminNoticeItem } from './components/admin-notices';
-import { AdminProductsTab, type StockFilterType } from './tabs/products-tab';
+import { AdminProductsTab, type StockFilterType, type PriceUpdate } from './tabs/products-tab';
 import type { ProductFormState } from './modals/product-modal';
 import type { AdminZoomImage } from './modals/image-zoom-modal';
 import { adminTheme } from './admin.palette';
@@ -56,6 +56,8 @@ import {
   ShoppingBag,
   Users,
   Package,
+  CircleDollarSign,
+  Boxes,
   Tags,
   Link2,
 } from 'lucide-react';
@@ -84,9 +86,18 @@ const AdminManualOrderModal = dynamic(() => import('./modals/manual-order-modal'
 const AdminImageZoomModal = dynamic(() => import('./modals/image-zoom-modal').then((m) => m.AdminImageZoomModal));
 const AdminDeleteProductModal = dynamic(() => import('./modals/delete-product-modal').then((m) => m.AdminDeleteProductModal));
 
-type AdminView = 'orders' | 'customers' | 'products' | 'types' | 'homepage' | 'links' | 'analytics' | 'operations';
-type StoreTab = 'products' | 'types' | 'analytics' | 'links' | 'homepage';
-const STORE_TABS: readonly StoreTab[] = ['products', 'types', 'analytics', 'links', 'homepage'];
+type AdminView =
+  | 'orders'
+  | 'customers'
+  | 'pricing'
+  | 'stock'
+  | 'types'
+  | 'homepage'
+  | 'links'
+  | 'analytics'
+  | 'operations';
+type StoreTab = 'pricing' | 'stock' | 'types' | 'analytics' | 'links' | 'homepage';
+const STORE_TABS: readonly StoreTab[] = ['pricing', 'stock', 'types', 'analytics', 'links', 'homepage'];
 
 const INITIAL_FORM: ProductFormState = {
   name: '',
@@ -126,9 +137,7 @@ export function AdminFeature({
   const [notifOpen, setNotifOpen] = useState(false);
   const notifDropdownRef = useRef<HTMLDivElement | null>(null);
   const [zoomedImage, setZoomedImage] = useState<AdminZoomImage | null>(null);
-  const [activeTab, setActiveTab] = useState<
-    'products' | 'types' | 'customers' | 'analytics' | 'links' | 'homepage'
-  >('products');
+  const [activeTab, setActiveTab] = useState<StoreTab>('stock');
   const [products, setProducts] = useState<Product[]>(() => [...productService.getAllProducts()]);
   const [productTypes, setProductTypes] = useState<ProductType[]>(() => [
     ...productTypeService.getAllProductTypes(),
@@ -166,6 +175,15 @@ export function AdminFeature({
   const [isRetryingSync, setIsRetryingSync] = useState(false);
   // Stock shown when the edit popup opened: stock is only saved if the admin changed it
   const editingOpenStockRef = useRef<number | null>(null);
+  // Editing from Pricing locks stock in the popup; editing from Stock locks the prices
+  const editLock: 'stock' | 'pricing' | undefined =
+    editingId && adminSystem === 'store'
+      ? activeTab === 'pricing'
+        ? 'stock'
+        : activeTab === 'stock'
+          ? 'pricing'
+          : undefined
+      : undefined;
   const csvFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Manual Order (WhatsApp / Facebook Messenger) Modal State
@@ -394,7 +412,7 @@ export function AdminFeature({
             badge: 'Inventory Alert',
             onClick: () => {
               setAdminSystem('store');
-              setActiveTab('products');
+              setActiveTab('stock');
               setStockFilter('sold_out');
               setNotifOpen(false);
             },
@@ -412,7 +430,7 @@ export function AdminFeature({
             badge: 'Low Stock',
             onClick: () => {
               setAdminSystem('store');
-              setActiveTab('products');
+              setActiveTab('stock');
               setStockFilter('low_stock');
               setNotifOpen(false);
             },
@@ -735,6 +753,26 @@ export function AdminFeature({
     setProductToDelete(null);
   };
 
+  /** Pricing page: save only the price fields that changed. Stock is never sent. */
+  const handleSavePrices = (updates: PriceUpdate[]) => {
+    let saved = 0;
+    let lastName = '';
+    for (const update of updates) {
+      const existing = productService.getProductById(update.id);
+      if (!existing) continue;
+      const next: Product = { ...existing };
+      if (update.priceBDT !== undefined) next.priceBDT = update.priceBDT;
+      if (update.costPriceCNY !== undefined) next.costPriceCNY = update.costPriceCNY;
+      if (update.originalPriceBDT !== undefined) next.originalPriceBDT = update.originalPriceBDT ?? undefined;
+      productService.updateProduct(next);
+      saved += 1;
+      lastName = existing.name;
+    }
+    refreshProducts();
+    setSyncMessage(saved === 1 ? `Saved new price for "${lastName}".` : `Saved new prices for ${saved} products.`);
+    setTimeout(() => setSyncMessage(null), 3000);
+  };
+
   const handleToggleFeatured = (product: Product) => {
     productService.toggleProductFeatured(product.id);
     refreshProducts();
@@ -798,18 +836,22 @@ export function AdminFeature({
     if (editingId) {
       const existing = productService.getProductById(editingId);
       if (existing) {
+        // Fields locked in this popup keep their saved values, whatever the form holds
+        const keepPrices = editLock === 'pricing';
         productService.updateProduct({
           ...existing,
           name: form.name,
           category: matchedType.slug,
           categoryName: matchedType.name,
-          priceBDT: Number(form.priceBDT),
-          originalPriceBDT: Number(form.originalPriceBDT),
-          costPriceCNY: Number(form.costPriceCNY),
-          // Keep the current stock unless the admin typed a new number, so orders
-          // placed while the popup was open are not undone
+          priceBDT: keepPrices ? existing.priceBDT : Number(form.priceBDT),
+          originalPriceBDT: keepPrices ? existing.originalPriceBDT : Number(form.originalPriceBDT),
+          costPriceCNY: keepPrices ? existing.costPriceCNY : Number(form.costPriceCNY),
+          // Keep the current stock unless the admin typed a new number (never from
+          // Pricing), so orders placed while the popup was open are not undone
           stock:
-            Number(form.stock) !== editingOpenStockRef.current ? Number(form.stock) : existing.stock,
+            editLock !== 'stock' && Number(form.stock) !== editingOpenStockRef.current
+              ? Number(form.stock)
+              : existing.stock,
           imageUrl: form.imageUrl,
           images: finalImages,
           description: form.description,
@@ -984,7 +1026,7 @@ export function AdminFeature({
 
   // ---------- Navigation ----------
   const currentView: AdminView = adminSystem === 'store'
-    ? (STORE_TABS as readonly string[]).includes(activeTab) ? (activeTab as StoreTab) : 'products'
+    ? (STORE_TABS as readonly string[]).includes(activeTab) ? activeTab : 'stock'
     : adminSystem;
 
   const navigateTo = (view: AdminView) => {
@@ -1010,7 +1052,17 @@ export function AdminFeature({
     {
       label: t.admin.nav.catalogue,
       items: [
-        { key: 'products', label: t.admin.subTabs.products, icon: Package, tone: 'violet', badge: products.length },
+        {
+          id: 'products',
+          label: t.admin.subTabs.products,
+          icon: Package,
+          tone: 'violet',
+          badge: products.length,
+          children: [
+            { key: 'pricing', label: t.admin.subTabs.pricing, icon: CircleDollarSign, tone: 'violet' },
+            { key: 'stock', label: t.admin.subTabs.stock, icon: Boxes, tone: 'violet' },
+          ],
+        },
         { key: 'types', label: t.admin.subTabs.productTypes, icon: Tags, tone: 'fuchsia', badge: productTypes.length },
       ],
     },
@@ -1034,7 +1086,8 @@ export function AdminFeature({
   const pageTitles: Record<AdminView, string> = {
     orders: t.admin.subTabs.orders,
     customers: t.admin.nav.customers,
-    products: t.admin.subTabs.products,
+    pricing: `${t.admin.subTabs.products} · ${t.admin.subTabs.pricing}`,
+    stock: `${t.admin.subTabs.products} · ${t.admin.subTabs.stock}`,
     types: t.admin.subTabs.productTypes,
     homepage: t.admin.subTabs.homepage,
     links: t.admin.subTabs.links,
@@ -1043,10 +1096,11 @@ export function AdminFeature({
   };
 
   const btn = adminTheme.button;
+  const isProductsView = currentView === 'pricing' || currentView === 'stock';
 
   const topBarActions = (
     <>
-      {currentView === 'products' && (
+      {isProductsView && (
         <>
           <button
             type="button"
@@ -1161,7 +1215,8 @@ export function AdminFeature({
           <AdminCustomersTab orders={orders} customers={customers} onZoomImage={setZoomedImage} />
         )}
 
-        {currentView === 'products' && (
+        {/* Pricing and Stock share one table component (so unsaved prices survive switching) */}
+        {isProductsView && (
           <>
             <AdminMetrics
               products={products}
@@ -1172,6 +1227,8 @@ export function AdminFeature({
               onOpenOrdersPage={() => navigateTo('orders')}
             />
             <AdminProductsTab
+              mode={currentView}
+              onSavePrices={handleSavePrices}
               products={products}
               filteredProducts={filteredProducts}
               productTypes={productTypes}
@@ -1313,6 +1370,7 @@ export function AdminFeature({
           onChangeForm={setForm}
           onSaveProduct={handleSaveProduct}
           onZoomImage={setZoomedImage}
+          lock={editLock}
         />
       )}
 

@@ -29,10 +29,28 @@ export interface AdminNavItem<K extends string> {
   badgeTone?: 'alert' | 'neutral';
 }
 
+/** An entry that opens a sub-list of pages (e.g. Products → Pricing, Stock). */
+export interface AdminNavParent<K extends string> {
+  /** Stable id, used to remember whether the sub-list is open. */
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  tone?: AdminNavTone;
+  badge?: number;
+  children: AdminNavItem<K>[];
+}
+
 export interface AdminNavGroup<K extends string> {
   label: string;
-  items: AdminNavItem<K>[];
+  items: Array<AdminNavItem<K> | AdminNavParent<K>>;
 }
+
+const isNavParent = <K extends string>(
+  item: AdminNavItem<K> | AdminNavParent<K>,
+): item is AdminNavParent<K> => 'children' in item;
+
+const flattenNavItems = <K extends string>(items: AdminNavGroup<K>['items']): AdminNavItem<K>[] =>
+  items.flatMap((item) => (isNavParent(item) ? item.children : [item]));
 
 interface AdminShellProps<K extends string> {
   groups: AdminNavGroup<K>[];
@@ -172,6 +190,120 @@ export function AdminShell<K extends string>({
   // `c` = classes applied only when the desktop sidebar is collapsed. The mobile drawer
   // is always full width, so every collapsed style is scoped to `lg:`.
   const c = (collapsed: string, expanded = '') => (isCollapsed ? collapsed : expanded);
+
+  const renderItem = (item: AdminNavItem<K>, groupOpen: boolean, nested = false) => {
+    const isActive = item.key === activeKey;
+    const Icon = item.icon;
+    const tone = item.tone ?? 'slate';
+    const showBadge = item.badge !== undefined && item.badge > 0;
+    return (
+      <button
+        type="button"
+        onClick={() => handleNavigate(item.key)}
+        aria-current={isActive ? 'page' : undefined}
+        title={isCollapsed ? item.label : undefined}
+        tabIndex={groupOpen || isCollapsed ? undefined : -1}
+        className={`relative flex w-full items-center rounded-lg px-2 text-sm transition cursor-pointer ${
+          nested ? 'gap-2.5 py-1' : 'gap-3 py-1.5'
+        } ${c('lg:justify-center lg:px-0 lg:py-1.5')} ${
+          isActive
+            ? 'bg-slate-100 font-semibold text-slate-900'
+            : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+        }`}
+      >
+        <span
+          className={`flex shrink-0 items-center justify-center rounded-md ring-1 transition ${
+            nested ? `h-6 w-6 ${c('lg:h-7 lg:w-7')}` : 'h-7 w-7'
+          } ${isActive ? TONE_TILE_ACTIVE[tone] : TONE_TILE[tone]}`}
+        >
+          <Icon className={nested ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
+        </span>
+        <span className={`truncate ${c('lg:hidden')}`}>{item.label}</span>
+        {showBadge && (
+          <>
+            <span
+              className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${c('lg:hidden')} ${
+                item.badgeTone === 'alert'
+                  ? 'bg-rose-500 text-white'
+                  : isActive
+                    ? 'bg-white text-slate-700'
+                    : 'bg-slate-100 text-slate-600'
+              }`}
+            >
+              {item.badge}
+            </span>
+            {/* Dot on the collapsed rail */}
+            {isCollapsed && item.badgeTone === 'alert' && (
+              <span
+                className="absolute right-1.5 top-0.5 hidden min-w-[16px] rounded-full bg-rose-500 px-1 text-center text-[10px] font-semibold leading-4 text-white ring-2 ring-white lg:block"
+                aria-hidden="true"
+              >
+                {item.badge}
+              </span>
+            )}
+          </>
+        )}
+      </button>
+    );
+  };
+
+  // A parent opens and closes its sub-list. On the collapsed rail the parent is hidden
+  // and its pages show as plain icons.
+  const renderParent = (item: AdminNavParent<K>, groupOpen: boolean) => {
+    const subId = `sub:${item.id}`;
+    const subOpen = !closedGroups.includes(subId);
+    const hasActiveChild = item.children.some((child) => child.key === activeKey);
+    const Icon = item.icon;
+    const tone = item.tone ?? 'slate';
+    const listId = `admin-nav-sub-${item.id}`;
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => toggleGroup(subId)}
+          aria-expanded={subOpen}
+          aria-controls={listId}
+          tabIndex={groupOpen ? undefined : -1}
+          className={`flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition cursor-pointer ${c('lg:hidden')} ${
+            hasActiveChild ? 'font-semibold text-slate-900' : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+          }`}
+        >
+          <span
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ring-1 transition ${
+              hasActiveChild ? TONE_TILE_ACTIVE[tone] : TONE_TILE[tone]
+            }`}
+          >
+            <Icon className="h-4 w-4" />
+          </span>
+          <span className="flex-1 truncate text-left">{item.label}</span>
+          {item.badge !== undefined && item.badge > 0 && (
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-600">
+              {item.badge}
+            </span>
+          )}
+          <ChevronDown
+            className={`h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-200 ${subOpen ? '' : '-rotate-90'}`}
+          />
+        </button>
+        <div
+          id={listId}
+          className={`grid transition-[grid-template-rows] duration-200 ease-out ${
+            subOpen ? 'grid-rows-[1fr]' : `grid-rows-[0fr] ${c('lg:grid-rows-[1fr]')}`
+          }`}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <ul
+              className={`ml-[22px] space-y-0.5 border-l border-slate-200 py-0.5 pl-2 ${c('lg:ml-0 lg:space-y-0.5 lg:border-l-0 lg:py-0 lg:pl-0')}`}
+            >
+              {item.children.map((child) => (
+                <li key={child.key}>{renderItem(child, groupOpen && subOpen, true)}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </>
+    );
+  };
   const initial = adminEmail.trim().charAt(0).toUpperCase() || 'A';
 
   return (
@@ -218,8 +350,9 @@ export function AdminShell<K extends string>({
         <nav className={`flex-1 space-y-1 overflow-y-auto px-3 py-4 ${c('lg:px-2.5')}`}>
           {groups.map((group, groupIndex) => {
             const isOpen = !closedGroups.includes(group.label);
-            const hasActive = group.items.some((item) => item.key === activeKey);
-            const alertTotal = group.items.reduce(
+            const flatItems = flattenNavItems(group.items);
+            const hasActive = flatItems.some((item) => item.key === activeKey);
+            const alertTotal = flatItems.reduce(
               (sum, item) => sum + (item.badgeTone === 'alert' && item.badge ? item.badge : 0),
               0,
             );
@@ -259,61 +392,13 @@ export function AdminShell<K extends string>({
                 >
                   <div className="min-h-0 overflow-hidden">
                     <ul className="space-y-0.5 pb-2 pt-0.5">
-                      {group.items.map((item) => {
-                        const isActive = item.key === activeKey;
-                        const Icon = item.icon;
-                        const tone = item.tone ?? 'slate';
-                        const showBadge = item.badge !== undefined && item.badge > 0;
-                        return (
-                          <li key={item.key}>
-                            <button
-                              type="button"
-                              onClick={() => handleNavigate(item.key)}
-                              aria-current={isActive ? 'page' : undefined}
-                              title={isCollapsed ? item.label : undefined}
-                              tabIndex={isOpen || isCollapsed ? undefined : -1}
-                              className={`relative flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-sm transition cursor-pointer ${c('lg:justify-center lg:px-0')} ${
-                                isActive
-                                  ? 'bg-slate-100 font-semibold text-slate-900'
-                                  : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                              }`}
-                            >
-                              <span
-                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md ring-1 transition ${
-                                  isActive ? TONE_TILE_ACTIVE[tone] : TONE_TILE[tone]
-                                }`}
-                              >
-                                <Icon className="h-4 w-4" />
-                              </span>
-                              <span className={`truncate ${c('lg:hidden')}`}>{item.label}</span>
-                              {showBadge && (
-                                <>
-                                  <span
-                                    className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${c('lg:hidden')} ${
-                                      item.badgeTone === 'alert'
-                                        ? 'bg-rose-500 text-white'
-                                        : isActive
-                                          ? 'bg-white text-slate-700'
-                                          : 'bg-slate-100 text-slate-600'
-                                    }`}
-                                  >
-                                    {item.badge}
-                                  </span>
-                                  {/* Dot on the collapsed rail */}
-                                  {isCollapsed && item.badgeTone === 'alert' && (
-                                    <span
-                                      className="absolute right-1.5 top-0.5 hidden min-w-[16px] rounded-full bg-rose-500 px-1 text-center text-[10px] font-semibold leading-4 text-white ring-2 ring-white lg:block"
-                                      aria-hidden="true"
-                                    >
-                                      {item.badge}
-                                    </span>
-                                  )}
-                                </>
-                              )}
-                            </button>
-                          </li>
-                        );
-                      })}
+                      {group.items.map((item) =>
+                        isNavParent(item) ? (
+                          <li key={item.id}>{renderParent(item, isOpen)}</li>
+                        ) : (
+                          <li key={item.key}>{renderItem(item, isOpen)}</li>
+                        ),
+                      )}
                     </ul>
                   </div>
                 </div>

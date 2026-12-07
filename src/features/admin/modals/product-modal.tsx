@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { ProductType } from '@/core/models/product-type.model';
-import { X, ZoomIn, Plus, Trash2, Star, ImageIcon, Tag, FileText, Eye, Package } from 'lucide-react';
+import { X, ZoomIn, Plus, Trash2, Star, ImageIcon, Tag, FileText, Eye, Package, Lock } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
 import { adminTheme, getAdminStockStatusClasses } from '../admin.palette';
 
@@ -101,7 +101,14 @@ interface AdminProductModalProps {
   onChangeForm: (form: ProductFormState) => void;
   onSaveProduct: (e: React.FormEvent) => void;
   onZoomImage?: (image: { src: string; title: string; subtitle?: string }) => void;
+  /**
+   * Fields shown read-only: `stock` when editing from Products → Pricing,
+   * `pricing` when editing from Products → Stock.
+   */
+  lock?: 'stock' | 'pricing';
 }
+
+const LOCKED_INPUT = 'cursor-not-allowed bg-slate-100! text-slate-500! shadow-none! focus:ring-0! focus:border-slate-200!';
 
 export function AdminProductModal({
   isOpen,
@@ -112,7 +119,10 @@ export function AdminProductModal({
   onChangeForm,
   onSaveProduct,
   onZoomImage,
+  lock,
 }: AdminProductModalProps) {
+  const stockLocked = lock === 'stock';
+  const pricesLocked = lock === 'pricing';
   const { t } = useI18n();
   const [newGalleryUrl, setNewGalleryUrl] = useState('');
 
@@ -265,8 +275,16 @@ export function AdminProductModal({
                         required
                         value={form.stock}
                         onChange={(e) => onChangeForm({ ...form, stock: Number(e.target.value) })}
-                        className={`${adminTheme.input.base} tabular-nums`}
+                        readOnly={stockLocked}
+                        aria-readonly={stockLocked || undefined}
+                        className={`${adminTheme.input.base} tabular-nums ${stockLocked ? LOCKED_INPUT : ''}`}
                       />
+                      {stockLocked && (
+                        <p className="mt-1.5 flex items-center gap-1 text-[11px] text-slate-500">
+                          <Lock className="h-3 w-3" />
+                          {t.admin.productsTab.stockReadOnlyHint}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -294,7 +312,9 @@ export function AdminProductModal({
                         required
                         value={form.priceBDT}
                         onChange={(e) => onChangeForm({ ...form, priceBDT: Number(e.target.value) })}
-                        className={`${adminTheme.input.base} pl-7 font-semibold tabular-nums`}
+                        readOnly={pricesLocked}
+                        aria-readonly={pricesLocked || undefined}
+                        className={`${adminTheme.input.base} pl-7 font-semibold tabular-nums ${pricesLocked ? LOCKED_INPUT : ''}`}
                       />
                     </div>
                   </div>
@@ -315,8 +335,10 @@ export function AdminProductModal({
                           })
                         }
                         placeholder="Optional"
+                        readOnly={pricesLocked}
+                        aria-readonly={pricesLocked || undefined}
                         className={`${adminTheme.input.base} pl-7 tabular-nums ${
-                          originalNotHigher ? 'border-amber-300 focus:border-amber-400' : ''
+                          pricesLocked ? LOCKED_INPUT : originalNotHigher ? 'border-amber-300 focus:border-amber-400' : ''
                         }`}
                       />
                     </div>
@@ -330,12 +352,19 @@ export function AdminProductModal({
                       min={0}
                       value={form.costPriceCNY}
                       onChange={(e) => onChangeForm({ ...form, costPriceCNY: Number(e.target.value) })}
-                      className={`${adminTheme.input.base} tabular-nums`}
+                      readOnly={pricesLocked}
+                      aria-readonly={pricesLocked || undefined}
+                      className={`${adminTheme.input.base} tabular-nums ${pricesLocked ? LOCKED_INPUT : ''}`}
                     />
                   </div>
                 </div>
-                <p className={`mt-2 text-[11px] ${originalNotHigher ? 'text-amber-700' : 'text-slate-500'}`}>
-                  {originalNotHigher
+                <p className={`mt-2 text-[11px] ${originalNotHigher && !pricesLocked ? 'text-amber-700' : 'text-slate-500'}`}>
+                  {pricesLocked ? (
+                    <span className="inline-flex items-center gap-1">
+                      <Lock className="h-3 w-3" />
+                      {t.admin.productsTab.priceReadOnlyHint}
+                    </span>
+                  ) : originalNotHigher
                     ? 'The original price is not higher than the selling price, so no discount will be shown.'
                     : 'Original price shows as a crossed-out price. Cost is only used for Profit & Analytics.'}
                 </p>

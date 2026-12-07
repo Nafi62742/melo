@@ -75,7 +75,7 @@ src/app  ──mounts──▶  src/features  ──uses──▶  src/shared
 | `/product/[slug]` | [`app/product/[slug]/page.tsx`](../../src/app/product/[slug]/page.tsx) | `ProductDetailFeature` | Server component: tries Supabase first, then falls back to the local catalogue. `generateStaticParams` pre-renders every slug |
 | `/checkout` | [`app/checkout/page.tsx`](../../src/app/checkout/page.tsx) | `CheckoutFeature` | |
 | `/account` | [`app/account/page.tsx`](../../src/app/account/page.tsx) | `AccountFeature` | Customer login/register + order tracking |
-| `/admin` | [`app/admin/page.tsx`](../../src/app/admin/page.tsx) | `AdminClient` → `AdminFeature` | Opens on **Catalogue → Products** |
+| `/admin` | [`app/admin/page.tsx`](../../src/app/admin/page.tsx) | `AdminClient` → `AdminFeature` | Opens on **Catalogue → Products → Stock** |
 | `/admin/orders` | [`app/admin/orders/page.tsx`](../../src/app/admin/orders/page.tsx) | `AdminClient initialSection="orders"` | Opens on **Orders & bKash** |
 | `POST /api/orders` | [`app/api/orders/route.ts`](../../src/app/api/orders/route.ts) | — | Server-side order insert into Supabase |
 | `POST /api/send-invoice` | [`app/api/send-invoice/route.ts`](../../src/app/api/send-invoice/route.ts) | — | Gmail invoice email (inactive unless enabled) |
@@ -217,7 +217,8 @@ The dashboard is client-only (`app/admin/admin-client.tsx` loads it with `ssr: f
 | :--- | :--- | :--- |
 | **Sales** | Orders & bKash | Order list with status tabs and search, manual bKash verification, status changes, courier + tracking number, bKash collection number setting (`orders-tab.tsx`). Top bar: **Manual Order (WA/FB)** |
 | | Customers | Customer directory with order history and totals (`customers-tab.tsx`). Top bar: **Manual Order (WA/FB)** |
-| **Catalogue** | Products | Metric cards plus the product list with search, category and stock filters, stock stepper and quick stock actions (`products-tab.tsx`, `admin-metrics.tsx`). The table shows from 1360px wide; narrower screens get a card list. Top bar: **Import CSV**, **Export CSV**, **Add New Piece** |
+| **Catalogue** | Products → **Pricing** | Products is a dropdown in the sidebar with two pages that share one list (`products-tab.tsx` with `mode`, `admin-metrics.tsx`), search, category and stock filters. Pricing has inline fields for cost (¥), price and crossed-out price, with live profit. Changed fields turn amber; save a row with its **Save** button or Enter (Escape undoes it), or use **Save all** in the bar at the bottom. Only the changed price fields are saved (`handleSavePrices`). Stock is shown **read-only**. Unsaved prices are kept while switching to Stock. A scroll over a price field does not change it. |
+| | Products → **Stock** | Stock stepper and quick stock actions. Cost and price are shown **read-only**. The table shows from 1360px wide on both pages; narrower screens get a card list. Top bar on both: **Import CSV**, **Export CSV**, **Add New Piece** |
 | | Product Types | Add or remove categories (`product-types-tab.tsx`) |
 | **Storefront** | Homepage & Hero | Hero showcase pieces, headline copy, trust metrics, announcement ticker (`homepage-tab.tsx`) |
 | | Chat & URLs | WhatsApp/Messenger chat links and custom social or footer URLs (`links-tab.tsx`) |
@@ -231,6 +232,10 @@ The notification bell (`components/admin-notices.tsx`) lists pending orders, unv
 All pages except Products, and all modals, are loaded on demand with `next/dynamic`. Modals mount only while they are open.
 
 Modals: `product-modal`, `delete-product-modal`, `manual-order-modal`, `image-zoom-modal`.
+
+The product popup's `lock` prop follows the page it was opened from: from Pricing the stock field is read-only, from Stock the three price fields are. `handleSaveProduct` also keeps the saved values of locked fields, whatever the form holds. **Add New Piece** has no lock.
+
+A sidebar item can be a dropdown (`AdminNavParent` in `admin-shell.tsx`, with `children`). Its open state is saved with the section states. On the collapsed rail, the children show as plain icons.
 
 The manual order modal is a three-step form:
 1. Customer: channel, returning-customer autofill, name, phone, address.
