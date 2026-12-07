@@ -47,25 +47,25 @@ export const metadata: Metadata = {
     ],
   },
   openGraph: {
-    title: 'MELO | Fine & Light Luxury • Dhaka',
+    title: 'MELO | Curated Lifestyle, Jewelry & Gadgets • Dhaka',
     description:
-      'Discover French-inspired light luxury jewellery, earrings, rings, bracelets, and curated gifts across Bangladesh.',
+      'MELO is your modern destination for jewelry, aesthetic gadgets, toys, and curated lifestyle finds across Bangladesh.',
     images: [
       {
-        url: '/melo_icon_1024x1024.png',
-        width: 1024,
-        height: 1024,
-        alt: 'MELO Fine Luxury',
+        url: '/melo-banner.png',
+        width: 1200,
+        height: 630,
+        alt: 'MELO — Jewelry, Gadgets & Curated Finds',
       },
     ],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'MELO | Fine & Light Luxury • Dhaka',
+    title: 'MELO | Curated Lifestyle, Jewelry & Gadgets • Dhaka',
     description:
-      'Discover French-inspired light luxury jewellery, earrings, rings, bracelets, and curated gifts across Bangladesh.',
-    images: ['/melo_icon_1024x1024.png'],
+      'MELO is your modern destination for jewelry, aesthetic gadgets, toys, and curated lifestyle finds across Bangladesh.',
+    images: ['/melo-banner.png'],
   },
 };
 
