@@ -101,7 +101,7 @@ Both select only the columns the page shows (no cost prices, no other customers)
 
 ### 3.3 Place orders in a single transaction
 
-Today checkout trusts the browser for prices and totals, then lowers stock with a separate request that **overwrites the whole product row** with whatever stock the browser computed. Two problems follow: overselling (two buyers of the last unit both succeed) and lost updates (an admin edit made at the same moment can be overwritten).
+Today checkout trusts the browser for prices and totals, then lowers stock with a separate request. Since 2026-12-07 that request is a compare-and-set on `stock` alone (it used to overwrite the whole product row), so lost updates are fixed in code. Overselling remains: two buyers of the last unit can both place an order, because the stock check and the order insert are not one transaction.
 
 Move it into one Postgres function, called only by `POST /api/orders` with the service role key:
 
@@ -478,3 +478,5 @@ Step-by-step version: [API_LAYER_PLAN.md](./API_LAYER_PLAN.md).
 | Emails over 30 characters were rejected at checkout and on the account page, and truncated by `/api/orders` | Limit raised to 100 |
 | Admin manual-order preview ignored free delivery from ৳1,500 | Preview now matches what is saved |
 | Admin Chat & URLs offered a `footer` category the database rejects | Option removed |
+| Saving a product (admin popup, price, featured, checkout stock, **Sync to DB**) sent the whole row, which put back stock and prices that had changed since the page loaded | Only changed fields are sent; stock changes use compare-and-set; Sync to DB keeps live stock (2026-12-07, no database change) |
+| Failed product saves were silent while the admin showed "updated successfully" | Failed writes are queued and the admin shows a notice with **Retry now** (2026-12-07) |

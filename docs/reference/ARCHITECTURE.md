@@ -90,14 +90,29 @@ The store works **with or without** a database:
 
 1. **Offline seed data** in `src/core/data/` (54 products, 3 product types, 4 store links, default hero content) is used on first load.
 2. Everything the browser changes is cached in **`localStorage`** so the site keeps working with no Supabase keys.
-3. When `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set, repositories also read from and write to Supabase. Writes are fire-and-forget (`void repo.xxxInDb(...)`) — the UI updates from local state immediately.
+3. When `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set, repositories also read from and write to Supabase. The UI updates from local state immediately and the database write runs in the background. Product types, store links and customers still use fire-and-forget writes (`void repo.xxxInDb(...)`).
 4. In the admin, **Sync to DB** pushes the local product types, products, and store links up to Supabase (`adminService.pushAllToDatabase`). On load the admin pulls everything down (`adminService.syncAllFromDatabase`).
+
+### Product writes
+
+`productService` never sends a whole product row to update it, so a save cannot put back stock or prices that changed elsewhere since this browser loaded the catalogue (for example, a customer order placed while the admin edit popup was open). No database change was needed for this.
+
+| Change | What is sent (`productRepository`) |
+| :--- | :--- |
+| Edit in the product popup, price, featured, CSV import of an existing product | `patchInDb`: a `PATCH` with only the fields that changed (`changedProductFields`). The popup sends stock only if the admin typed a new number. |
+| Stock `+`/`−`, checkout, manual orders, cancel/un-cancel | `adjustStockInDb(id, delta)`: reads stock, then `PATCH …?id=eq.X&stock=eq.<read value>`. If no row matched, someone else changed stock in between, so it reads again (up to 5 tries). Never below 0. The browser then uses the stock the database returned. |
+| "Sold out" / exact stock | `patchInDb` with `{ stock }` |
+| New product, or a patch whose row is missing | `upsertInDb` with the whole product |
+| **Sync to DB** | Products already in the database are upserted **without `stock`** (`withoutStock`), so live stock is kept; new ones are inserted with stock. |
+
+If a write fails, it is queued in `localStorage` (`melo_product_sync_queue`, merged per product) and `PRODUCT_SYNC_FAILED_EVENT` fires. The admin shows a red notice naming the product with **Retry now**. Queued writes are retried when the admin page opens and at the start of **Sync to DB**. With no Supabase keys, writes are skipped and nothing is reported.
 
 ### `localStorage` keys
 
 | Key | Owner | Contents |
 | :--- | :--- | :--- |
 | `melo_products_catalogue_v3` | `productRepository` | Product catalogue |
+| `melo_product_sync_queue` | `productService` | Product changes that failed to save to the database, waiting for a retry |
 | `melo_product_types_v1` | `productTypeRepository` | Product types |
 | `melo_orders` | `orderRepository` | Orders |
 | `melo_bkash_number` | `orderRepository` | bKash collection number set in admin |
@@ -308,7 +323,7 @@ These are facts about the current code, listed so they are not missed before sca
 1. **Admin auth is client-side only.** The default admin email and password are hardcoded in `admin.repository.ts` and seeded in `schema.sql`, and the session is a `localStorage` flag. Anyone who reads the JS bundle can sign in. Change the credentials and move auth to the server (e.g. Supabase Auth) before relying on it.
 2. **RLS policies are fully open.** Every table uses `USING (true) WITH CHECK (true)`, so anyone with the public anon key can read and write products, orders, customers, store links, and **read `public.admins`**.
 3. **Passwords are stored in plain text** in `admins.password` and `customers.password`.
-4. **Stock is decremented in the browser**, so two customers can buy the last unit at the same time. Checkout now re-checks stock just before ordering, which narrows the window but does not close it; the fix is the `place_order` function in the database plan.
+4. **Stock is checked in the browser**, so two customers can still buy the last unit at the same time. Checkout re-checks stock just before ordering, and stock is lowered with a compare-and-set (see "Product writes" in §4), so stock changes are no longer lost and stock never goes below 0. The order itself is still saved even if the last unit went to someone else. The full fix is the `place_order` function in the database plan.
 5. `images.unoptimized: true` in `next.config.ts` means the `formats` (AVIF/WebP) setting has no effect; product images are already pre-converted WebP files.
 6. **`costPriceCNY` is used as taka.** Profit & Analytics computes `priceBDT − (costPriceCNY + shipping per piece)` with no currency conversion, so the field effectively holds the per-piece cost in BDT despite its name.
 7. **The invoice email's WhatsApp link is hardcoded** in `invoice-template.ts` and ignores the Chat & URLs setting.
