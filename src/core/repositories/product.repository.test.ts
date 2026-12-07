@@ -80,6 +80,21 @@ describe('ProductRepository database writes', () => {
     expect(fetchMock).toHaveBeenCalledTimes(10);
   });
 
+  it('fetchByIdsFromDb reads only the given products, uncached', async () => {
+    fetchMock.mockReturnValueOnce(json([{ id: 'p1' }]));
+
+    await expect(repo.fetchByIdsFromDb(['p1', 'p2'])).resolves.toEqual([{ id: 'p1' }]);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(decodeURIComponent(url)).toBe('https://example.supabase.co/rest/v1/products?select=*&id=in.("p1","p2")');
+    expect(init?.cache).toBe('no-store');
+  });
+
+  it('fetchByIdsFromDb returns null when the database cannot be read', async () => {
+    fetchMock.mockReturnValueOnce(json({ message: 'down' }, 500));
+    await expect(repo.fetchByIdsFromDb(['p1'])).resolves.toBeNull();
+  });
+
   it('withoutStock drops only the stock field', () => {
     let withoutStock: typeof import('./product.repository').withoutStock | undefined;
     jest.isolateModules(() => {

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Product } from '@/core/models/product.model';
@@ -16,6 +16,9 @@ import {
   STORE_CONTENT_UPDATED_EVENT,
 } from '@/core/services/store-content.service';
 import { INITIAL_CATEGORIES } from '@/core/data/categories.data';
+import { INITIAL_PRODUCTS } from '@/core/data/products.data';
+import { DEFAULT_PRODUCT_TYPES } from '@/core/data/product-types.data';
+import { DEFAULT_STORE_CONTENT } from '@/core/data/store-content.data';
 import { ProductCard } from '@/shared/product-card/product-card.component';
 import { QuickViewModal } from '@/shared/quick-view-modal/quick-view-modal.component';
 import { useI18n } from '@/core/i18n/i18n.context';
@@ -31,16 +34,24 @@ interface DisplayCategory {
   imageUrl?: string;
 }
 
+// During hydration, render exactly what the server rendered (the built-in catalogue).
+// After that, switch to this browser's saved copy, which can differ after admin edits.
+const emptySubscribe = () => () => {};
+
 export function HomeFeature() {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<string>('all');
-  const [allProducts, setAllProducts] = useState<Product[]>(() => productService.getAllProducts());
-  const [productTypes, setProductTypes] = useState<ProductType[]>(() =>
+  const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+  const [storedProducts, setAllProducts] = useState<Product[]>(() => productService.getAllProducts());
+  const [storedProductTypes, setProductTypes] = useState<ProductType[]>(() =>
     productTypeService.getAllProductTypes()
   );
-  const [storeContent, setStoreContent] = useState<StoreContent>(() =>
+  const [storedContent, setStoreContent] = useState<StoreContent>(() =>
     storeContentService.getStoreContent()
   );
+  const allProducts = isHydrated ? storedProducts : INITIAL_PRODUCTS;
+  const productTypes = isHydrated ? storedProductTypes : DEFAULT_PRODUCT_TYPES;
+  const storeContent = isHydrated ? storedContent : DEFAULT_STORE_CONTENT;
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
   useEffect(() => {

@@ -186,6 +186,26 @@ describe('ProductService database writes', () => {
     expect(adjust).toHaveBeenLastCalledWith('p3', -3);
   });
 
+  it('refreshes bag products with the price and stock in the database', async () => {
+    jest.spyOn(productRepository, 'fetchByIdsFromDb').mockResolvedValue([
+      { ...FIXTURES[0], priceBDT: 420, stock: 1 },
+    ]);
+
+    // p1 changed in the database; p2 was deleted there; p3 was not asked for
+    await expect(productService.refreshProductsFromDb(['p1', 'p2'])).resolves.toBe(true);
+
+    expect(productService.getProductById('p1')).toEqual(expect.objectContaining({ priceBDT: 420, stock: 1 }));
+    expect(productService.getProductById('p2')).toBeUndefined();
+    expect(productService.getProductById('p3')).toBeDefined();
+  });
+
+  it('keeps the local copy when the database cannot be reached', async () => {
+    jest.spyOn(productRepository, 'fetchByIdsFromDb').mockResolvedValue(null);
+
+    await expect(productService.refreshProductsFromDb(['p1'])).resolves.toBe(false);
+    expect(productService.getProductById('p1')).toEqual(expect.objectContaining({ priceBDT: 350, stock: 5 }));
+  });
+
   it('Sync to DB keeps live stock for products that already exist', async () => {
     jest.spyOn(productRepository, 'fetchAllIdsFromDb').mockResolvedValue(new Set(['p1', 'p2']));
     const batch = jest.spyOn(productRepository, 'upsertBatchInDb').mockResolvedValue(true);

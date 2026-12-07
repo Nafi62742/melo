@@ -354,6 +354,46 @@ class ProductService {
     return true;
   }
 
+  /**
+   * Reload a few products (e.g. the ones in the bag) from the database, so prices and
+   * stock are current. A product the database no longer has is removed locally.
+   * Returns false when the database was not reached; the local copy is then unchanged.
+   */
+  async refreshProductsFromDb(ids: string[]): Promise<boolean> {
+    this.ensureLoaded();
+    const unique = [...new Set(ids)];
+    if (unique.length === 0) return true;
+    const rows = await productRepository.fetchByIdsFromDb(unique);
+    if (!rows) return false;
+    const fresh = new Map(rows.map((row) => [row.id, row]));
+    let changed = false;
+    const next: Product[] = [];
+    for (const product of this.products) {
+      if (!unique.includes(product.id)) {
+        next.push(product);
+        continue;
+      }
+      const row = fresh.get(product.id);
+      if (!row) {
+        changed = true; // deleted in the database
+        continue;
+      }
+      if (JSON.stringify(row) !== JSON.stringify(product)) changed = true;
+      next.push(row);
+      fresh.delete(product.id);
+    }
+    // In the database but not in this browser's copy yet
+    if (fresh.size > 0) {
+      next.push(...fresh.values());
+      changed = true;
+    }
+    if (changed) {
+      this.products = next;
+      this.persist();
+    }
+    return true;
+  }
+
   async syncFromDatabase(): Promise<Product[]> {
     this.ensureLoaded();
     const remote = await productRepository.fetchAllFromDb();

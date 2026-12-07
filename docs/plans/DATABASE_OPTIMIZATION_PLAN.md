@@ -474,7 +474,7 @@ Step-by-step version: [API_LAYER_PLAN.md](./API_LAYER_PLAN.md).
 | :--- | :--- |
 | Order numbers (`MELO-` + 6 digits) could repeat, and the second order then failed the `UNIQUE` check and never reached the database | New `MELO-YYMMDD-XXXXX` generator shared by checkout and admin (`order-number.util.ts`) |
 | Checkout posted every order to `/api/orders` twice | Duplicate request removed; `orderService.saveOrder()` does the insert |
-| Checkout used the price and stock saved in the bag, which could be out of date | The bag is checked against the current catalogue before the order is created (`syncWithCatalogue`) |
+| Checkout used the price and stock saved in the bag, which could be out of date | The bag is checked against the current catalogue before the order is created (`syncWithCatalogue`). Since 2026-12-07 the bag's products are reloaded from the database first (`refreshProductsFromDb`), on page open and on submit |
 | Emails over 30 characters were rejected at checkout and on the account page, and truncated by `/api/orders` | Limit raised to 100 |
 | Admin manual-order preview ignored free delivery from ৳1,500 | Preview now matches what is saved |
 | Admin Chat & URLs offered a `footer` category the database rejects | Option removed |

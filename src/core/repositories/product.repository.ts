@@ -83,6 +83,26 @@ export class ProductRepository {
     }
   }
 
+  /**
+   * Current rows for the given product ids, read fresh (no cache). Ids with no row are
+   * simply missing from the result. Null when the database could not be read.
+   */
+  async fetchByIdsFromDb(ids: string[]): Promise<Product[] | null> {
+    if (!supabaseClient.isConfigured()) return null;
+    if (ids.length === 0) return [];
+    const list = ids.map((id) => `"${id.replace(/["\\]/g, '')}"`).join(',');
+    try {
+      const res = await fetch(
+        `${supabaseClient.baseUrl}/rest/v1/products?select=*&id=in.${encodeURIComponent(`(${list})`)}`,
+        { headers: supabaseClient.getHeaders(), cache: 'no-store' }
+      );
+      if (!res.ok) return null;
+      return (await res.json()) as Product[];
+    } catch {
+      return null;
+    }
+  }
+
   async fetchBySlugFromDb(slug: string): Promise<Product | null> {
     if (!supabaseClient.isConfigured()) return null;
     try {

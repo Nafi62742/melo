@@ -93,6 +93,17 @@ The store works **with or without** a database:
 3. When `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_ANON_KEY` are set, repositories also read from and write to Supabase. The UI updates from local state immediately and the database write runs in the background. Product types, store links and customers still use fire-and-forget writes (`void repo.xxxInDb(...)`).
 4. In the admin, **Sync to DB** pushes the local product types, products, and store links up to Supabase (`adminService.pushAllToDatabase`). On load the admin pulls everything down (`adminService.syncAllFromDatabase`).
 
+### Reading saved data without hydration errors
+
+The server always renders the built-in data (`src/core/data/`), but the browser may have a different saved copy (for example after an admin edit). A component must not show the saved copy in its first render, or React reports "Hydration failed" and redraws the page. Use the pattern from the navbar, cart, home, shop and product pages:
+
+```tsx
+const emptySubscribe = () => () => {};
+const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
+const [storedProducts, setAllProducts] = useState(() => productService.getAllProducts());
+const allProducts = isHydrated ? storedProducts : INITIAL_PRODUCTS; // what the server rendered
+```
+
 ### Product writes
 
 `productService` never sends a whole product row to update it, so a save cannot put back stock or prices that changed elsewhere since this browser loaded the catalogue (for example, a customer order placed while the admin edit popup was open). No database change was needed for this.
@@ -188,7 +199,7 @@ Key enums:
 ### Checkout flow
 
 1. Validate the form (BD phone format, email up to 100 characters, bKash TrxID and sender number).
-2. Check the bag against the current catalogue with `syncWithCatalogue()` (`cart.context.tsx`). If a piece is gone or sold out, its quantity exceeds stock, or its price changed, the bag is updated, a notice explains what changed, and the order is **not** placed until the customer submits again.
+2. Load the current price and stock of the products in the bag from the database (`productService.refreshProductsFromDb()`, one uncached request for just those ids; a product the database no longer has is removed). Then check the bag against them with `syncWithCatalogue()` (`cart.context.tsx`). The same check also runs when the checkout page opens, so the totals are right before the form is filled in. If the database cannot be reached, the last loaded copy is used. The submit button is disabled while this runs, so a double tap cannot place two orders. If a piece is gone or sold out, its quantity exceeds stock, or its price changed, the bag is updated, a notice explains what changed, and the order is **not** placed until the customer submits again.
 3. Build the `Order` and call `orderService.saveOrder()`. This saves it locally, inserts it into the DB via `/api/orders`, and links or creates the customer record.
 4. Decrement stock for each item; save the TrxID on the customer profile.
 5. `POST /api/send-invoice` in the background.
@@ -328,7 +339,7 @@ These are facts about the current code, listed so they are not missed before sca
 1. **Admin auth is client-side only.** The default admin email and password are hardcoded in `admin.repository.ts` and seeded in `schema.sql`, and the session is a `localStorage` flag. Anyone who reads the JS bundle can sign in. Change the credentials and move auth to the server (e.g. Supabase Auth) before relying on it.
 2. **RLS policies are fully open.** Every table uses `USING (true) WITH CHECK (true)`, so anyone with the public anon key can read and write products, orders, customers, store links, and **read `public.admins`**.
 3. **Passwords are stored in plain text** in `admins.password` and `customers.password`.
-4. **Stock is checked in the browser**, so two customers can still buy the last unit at the same time. Checkout re-checks stock just before ordering, and stock is lowered with a compare-and-set (see "Product writes" in §4), so stock changes are no longer lost and stock never goes below 0. The order itself is still saved even if the last unit went to someone else. The full fix is the `place_order` function in the database plan.
+4. **Stock is checked in the browser**, so two customers can still buy the last unit at the same time. Checkout reloads price and stock from the database just before ordering, and stock is lowered with a compare-and-set (see "Product writes" in §4), so stock changes are no longer lost and stock never goes below 0. The order itself is still saved even if the last unit went to someone else. The full fix is the `place_order` function in the database plan.
 5. `images.unoptimized: true` in `next.config.ts` means the `formats` (AVIF/WebP) setting has no effect; product images are already pre-converted WebP files.
 6. **`costPriceCNY` is used as taka.** Profit & Analytics computes `priceBDT − (costPriceCNY + shipping per piece)` with no currency conversion, so the field effectively holds the per-piece cost in BDT despite its name.
 7. **The invoice email's WhatsApp link is hardcoded** in `invoice-template.ts` and ignores the Chat & URLs setting.
