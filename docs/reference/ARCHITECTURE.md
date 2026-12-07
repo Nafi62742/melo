@@ -307,5 +307,6 @@ These are facts about the current code, listed so they are not missed before sca
 10. **Order prices and totals come from the browser.** `/api/orders` stores whatever subtotal, fees and total it is sent.
 11. **Admin lists are capped at 1,000 rows.** Orders and customers are fetched with `select=*` and no pagination, and Supabase returns at most 1,000 rows by default.
 12. **The quick demo customer** (`01700000000` / `melo1234`) is seeded into the database by `customers_and_tracking.sql`.
+13. **The footer advertises Visa / Mastercard** and the default meta description says "Card, bKash & Cash on Delivery", but card payment is hidden at checkout.
 
-Fixes for 1–3 and 9–12 are planned in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/DATABASE_OPTIMIZATION_PLAN.md).
+Fixes for 1–3 and 9–12 are planned in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/DATABASE_OPTIMIZATION_PLAN.md). The fix for 13 is in Phase 0 of [`plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md`](../plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md).
