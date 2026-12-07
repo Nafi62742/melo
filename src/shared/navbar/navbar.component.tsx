@@ -171,10 +171,10 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-40 w-full glass-nav">
       {/* Top Boutique Announcement Bar */}
-      <div className="bg-[#181512] px-3 sm:px-4 py-1.5 text-center text-[10px] sm:text-[11px] font-medium tracking-[0.16em] uppercase text-[#FAF7F2] flex items-center justify-center gap-2 border-b border-[#2E2925]">
-        <Sparkles className="w-3 h-3 text-[#C5A059] shrink-0" />
+      <div className="bg-night px-3 sm:px-4 py-1.5 text-center text-[10px] sm:text-[11px] font-medium tracking-[0.16em] uppercase text-canvas flex items-center justify-center gap-2 border-b border-night-line">
+        <Sparkles className="w-3 h-3 text-accent shrink-0" />
         <span className="truncate">{t.nav.announcement}</span>
-        <Sparkles className="hidden sm:inline w-3 h-3 text-[#C5A059] shrink-0" />
+        <Sparkles className="hidden sm:inline w-3 h-3 text-accent shrink-0" />
       </div>
 
       {/* Main Navigation Bar (h-16 on mobile for sleek space, h-20 on desktop) */}
@@ -183,7 +183,7 @@ export function Navbar() {
         <div className="flex items-center gap-3 lg:gap-6 flex-1 min-w-0">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            className="lg:hidden p-2 -ml-2 rounded-lg text-[#1C1917] hover:text-[#9A7B3E] hover:bg-stone-200/50 active:scale-95 transition cursor-pointer"
+            className="lg:hidden p-2 -ml-2 rounded-lg text-ink hover:text-accent-strong hover:bg-line/50 active:scale-95 transition cursor-pointer"
             aria-label="Open navigation menu"
           >
             <Menu className="w-5 h-5" />
@@ -195,12 +195,12 @@ export function Navbar() {
                 key={link.href}
                 href={link.href}
                 className={`relative py-1 text-[11px] font-semibold uppercase tracking-[0.15em] whitespace-nowrap transition-colors ${
-                  link.match ? 'text-[#1C1917]' : 'text-[#78716C] hover:text-[#1C1917]'
+                  link.match ? 'text-ink' : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 {link.label}
                 <span
-                  className={`absolute bottom-0 left-0 h-[1.5px] bg-[#C5A059] transition-all duration-300 ${
+                  className={`absolute bottom-0 left-0 h-[1.5px] bg-accent transition-all duration-300 ${
                     link.match ? 'w-full' : 'w-0 hover:w-full'
                   }`}
                 />
@@ -211,10 +211,10 @@ export function Navbar() {
 
         {/* Center Zone: Editorial Brand Wordmark */}
         <Link href="/" className="flex flex-col items-center justify-center group px-2 shrink-0">
-          <span className="font-serif-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[0.24em] text-[#1C1917] group-hover:text-[#9A7B3E] transition-colors leading-none">
+          <span className="font-serif-display text-2xl sm:text-3xl lg:text-4xl font-semibold tracking-[0.24em] text-ink group-hover:text-accent-strong transition-colors leading-none">
             MELO
           </span>
-          <span className="hidden sm:block mt-1 text-[8.5px] lg:text-[9px] font-medium tracking-[0.3em] text-[#8C7A5B] uppercase whitespace-nowrap">
+          <span className="hidden sm:block mt-1 text-[8.5px] lg:text-[9px] font-medium tracking-[0.3em] text-accent-muted uppercase whitespace-nowrap">
             Fine &amp; Light Luxury • Dhaka
           </span>
         </Link>
@@ -227,8 +227,8 @@ export function Navbar() {
             onClick={toggleSearch}
             className={`relative flex items-center justify-center p-2 rounded-lg border transition cursor-pointer active:scale-95 ${
               searchOpen
-                ? 'border-[#C5A059] bg-[#FAF7F2] text-[#9A7B3E]'
-                : 'border-[#E7E0D6] bg-white/80 hover:border-[#C5A059] text-[#1C1917] hover:text-[#9A7B3E]'
+                ? 'border-accent bg-canvas text-accent-strong'
+                : 'border-line bg-white/80 hover:border-accent text-ink hover:text-accent-strong'
             }`}
             aria-label="Search collection"
             title="Search collection"
@@ -243,25 +243,25 @@ export function Navbar() {
               onClick={() => setLangDropdownOpen((prev) => !prev)}
               className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold tracking-wider transition cursor-pointer active:scale-95 ${
                 langDropdownOpen
-                  ? 'border-[#C5A059] bg-[#FAF7F2] text-[#9A7B3E]'
-                  : 'border-[#E7E0D6] bg-white/80 text-[#1C1917] hover:border-[#C5A059]'
+                  ? 'border-accent bg-canvas text-accent-strong'
+                  : 'border-line bg-white/80 text-ink hover:border-accent'
               }`}
               aria-label="Select language"
               aria-expanded={langDropdownOpen}
               title="Select Language / ভাষা নির্বাচন"
             >
-              <Globe className="w-3.5 h-3.5 text-[#8C7A5B]" />
+              <Globe className="w-3.5 h-3.5 text-accent-muted" />
               <span>{language === 'en' ? 'EN' : 'বাং'}</span>
               <ChevronDown
-                className={`w-3 h-3 text-[#78716C] transition-transform duration-200 ${
+                className={`w-3 h-3 text-ink-muted transition-transform duration-200 ${
                   langDropdownOpen ? 'rotate-180' : ''
                 }`}
               />
             </button>
 
             {langDropdownOpen && (
-              <div className="absolute right-0 top-full mt-1.5 w-40 rounded-xl border border-[#E7E0D6] bg-white p-1.5 shadow-xl animate-fadeIn z-50">
-                <div className="px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-[#8C7A5B]">
+              <div className="absolute right-0 top-full mt-1.5 w-40 rounded-xl border border-line bg-white p-1.5 shadow-xl animate-fadeIn z-50">
+                <div className="px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.16em] text-accent-muted">
                   Language / ভাষা
                 </div>
                 <button
@@ -272,15 +272,15 @@ export function Navbar() {
                   }}
                   className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold transition cursor-pointer ${
                     language === 'en'
-                      ? 'bg-[#FAF7F2] text-[#9A7B3E]'
-                      : 'text-[#1C1917] hover:bg-[#FAF7F2]'
+                      ? 'bg-canvas text-accent-strong'
+                      : 'text-ink hover:bg-canvas'
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[11px] text-[#8C7A5B]">EN</span>
+                    <span className="font-bold text-[11px] text-accent-muted">EN</span>
                     <span>English</span>
                   </div>
-                  {language === 'en' && <Check className="w-3.5 h-3.5 text-[#9A7B3E]" />}
+                  {language === 'en' && <Check className="w-3.5 h-3.5 text-accent-strong" />}
                 </button>
                 <button
                   type="button"
@@ -290,15 +290,15 @@ export function Navbar() {
                   }}
                   className={`w-full flex items-center justify-between rounded-lg px-2.5 py-2 text-xs font-semibold transition cursor-pointer ${
                     language === 'bn'
-                      ? 'bg-[#FAF7F2] text-[#9A7B3E]'
-                      : 'text-[#1C1917] hover:bg-[#FAF7F2]'
+                      ? 'bg-canvas text-accent-strong'
+                      : 'text-ink hover:bg-canvas'
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <span className="font-bold text-[11px] text-[#8C7A5B]">বাং</span>
+                    <span className="font-bold text-[11px] text-accent-muted">বাং</span>
                     <span>বাংলা</span>
                   </div>
-                  {language === 'bn' && <Check className="w-3.5 h-3.5 text-[#9A7B3E]" />}
+                  {language === 'bn' && <Check className="w-3.5 h-3.5 text-accent-strong" />}
                 </button>
               </div>
             )}
@@ -308,10 +308,10 @@ export function Navbar() {
           {isAdminLoggedIn ? (
             <Link
               href="/admin"
-              className="hidden sm:flex items-center gap-1.5 rounded-lg border border-[#1C1917] bg-[#1C1917] px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-[#FAF7F2] hover:bg-[#9A7B3E] transition"
+              className="hidden sm:flex items-center gap-1.5 rounded-lg border border-brand bg-brand px-2.5 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-canvas hover:bg-accent-strong transition"
               title="Admin Dashboard"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-[#C5A059]" />
+              <ShieldCheck className="w-3.5 h-3.5 text-accent" />
               <span className="hidden xl:inline">{t.nav.admin}</span>
             </Link>
           ) : (
@@ -319,8 +319,8 @@ export function Navbar() {
               href="/account"
               className={`hidden sm:flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-wider transition ${
                 pathname === '/account'
-                  ? 'border-[#C5A059] bg-[#FAF7F2] text-[#1C1917]'
-                  : 'border-[#E7E0D6] bg-white/80 text-[#1C1917] hover:border-[#C5A059]'
+                  ? 'border-accent bg-canvas text-ink'
+                  : 'border-line bg-white/80 text-ink hover:border-accent'
               }`}
               title={
                 currentCustomer
@@ -328,7 +328,7 @@ export function Navbar() {
                   : 'My Account & Order Tracking'
               }
             >
-              <User className={`w-3.5 h-3.5 ${currentCustomer ? 'text-emerald-600' : 'text-[#9A7B3E]'}`} />
+              <User className={`w-3.5 h-3.5 ${currentCustomer ? 'text-emerald-600' : 'text-accent-strong'}`} />
               <span className="hidden xl:inline">
                 {currentCustomer ? currentCustomer.fullName.split(' ')[0] : t.nav.account}
               </span>
@@ -339,19 +339,19 @@ export function Navbar() {
           <button
             type="button"
             onClick={() => setIsWishlistDrawerOpen(true)}
-            className="relative flex items-center justify-center p-2 rounded-lg border border-[#E7E0D6] bg-white/80 hover:border-[#C5A059] text-[#1C1917] hover:text-[#9A7B3E] active:scale-95 transition cursor-pointer"
+            className="relative flex items-center justify-center p-2 rounded-lg border border-line bg-white/80 hover:border-accent text-ink hover:text-accent-strong active:scale-95 transition cursor-pointer"
             aria-label="Open Saved Pieces"
             title="Saved pieces"
           >
             <Heart
               className={`w-4 h-4 ${
-                isMounted && totalWishlist > 0 ? 'fill-[#9A7B3E] text-[#9A7B3E]' : 'text-[#1C1917]'
+                isMounted && totalWishlist > 0 ? 'fill-accent-strong text-accent-strong' : 'text-ink'
               }`}
             />
             {isMounted && totalWishlist > 0 && (
               <span
                 suppressHydrationWarning
-                className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#1C1917] px-1 text-[9px] font-bold text-white shadow-xs"
+                className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand px-1 text-[9px] font-bold text-white shadow-xs"
               >
                 {totalWishlist}
               </span>
@@ -361,7 +361,7 @@ export function Navbar() {
           {/* Boutique Shopping Bag Trigger */}
           <button
             onClick={() => setIsCartDrawerOpen(true)}
-            className="relative flex items-center gap-1.5 sm:gap-2 rounded-lg bg-[#1C1917] px-3 sm:px-3.5 py-2 text-[#FAF7F2] hover:bg-[#9A7B3E] active:scale-95 transition-all cursor-pointer"
+            className="relative flex items-center gap-1.5 sm:gap-2 rounded-lg bg-brand px-3 sm:px-3.5 py-2 text-canvas hover:bg-accent-strong active:scale-95 transition-all cursor-pointer"
             aria-label="Open Shopping Bag"
           >
             <ShoppingBag className="w-4 h-4 stroke-[1.75]" />
@@ -370,7 +370,7 @@ export function Navbar() {
             </span>
             <span
               suppressHydrationWarning
-              className="flex h-4 min-w-4 items-center justify-center rounded-full bg-[#C5A059] px-1 text-[10px] font-bold text-[#181512]"
+              className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold text-night"
             >
               {isMounted ? totalQuantity : 0}
             </span>
@@ -380,7 +380,7 @@ export function Navbar() {
 
       {/* Revealable Search Bar Dropdown (Desktop & Mobile) */}
       {searchOpen && (
-        <div className="border-t border-[#E7E0D6] bg-[#FAF7F2]/95 backdrop-blur-md px-4 sm:px-8 py-3.5 shadow-md">
+        <div className="border-t border-line bg-canvas/95 backdrop-blur-md px-4 sm:px-8 py-3.5 shadow-md">
           <form onSubmit={handleSearchSubmit} className="mx-auto max-w-2xl flex items-center gap-2 sm:gap-3">
             <div className="relative flex-1">
               <input
@@ -390,14 +390,14 @@ export function Navbar() {
                 placeholder={t.nav.search}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded-full border border-[#D6CFC5] bg-white pl-9 sm:pl-10 pr-9 sm:pr-10 py-2 text-xs sm:text-sm text-[#1C1917] placeholder-[#A8A29E] focus:border-[#C5A059] focus:outline-none transition-colors"
+                className="w-full rounded-full border border-line-strong bg-white pl-9 sm:pl-10 pr-9 sm:pr-10 py-2 text-xs sm:text-sm text-ink placeholder-ink-subtle focus:border-accent focus:outline-none transition-colors"
               />
-              <Search className="absolute left-3 sm:left-3.5 top-2.5 sm:top-3 w-4 h-4 text-[#8C7A5B]" />
+              <Search className="absolute left-3 sm:left-3.5 top-2.5 sm:top-3 w-4 h-4 text-accent-muted" />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 sm:right-3 top-2 sm:top-2.5 p-1 text-[#A8A29E] hover:text-[#1C1917]"
+                  className="absolute right-2.5 sm:right-3 top-2 sm:top-2.5 p-1 text-ink-subtle hover:text-ink"
                   aria-label="Clear query"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -407,7 +407,7 @@ export function Navbar() {
 
             <button
               type="submit"
-              className="rounded-full bg-[#1C1917] px-4 sm:px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#FAF7F2] hover:bg-[#9A7B3E] active:scale-95 transition shrink-0 cursor-pointer"
+              className="rounded-full bg-brand px-4 sm:px-5 py-2 text-xs font-semibold uppercase tracking-wider text-canvas hover:bg-accent-strong active:scale-95 transition shrink-0 cursor-pointer"
             >
               Search
             </button>
@@ -415,7 +415,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setSearchOpen(false)}
-              className="p-2 text-[#78716C] hover:text-[#1C1917] transition cursor-pointer"
+              className="p-2 text-ink-muted hover:text-ink transition cursor-pointer"
               aria-label="Close search"
             >
               <X className="w-4 h-4" />
@@ -434,23 +434,23 @@ export function Navbar() {
       />
 
       <aside
-        className={`fixed top-0 left-0 bottom-0 z-50 w-[84%] max-w-sm bg-[#FAF7F2] shadow-2xl flex flex-col transition-transform duration-300 ease-out lg:hidden ${
+        className={`fixed top-0 left-0 bottom-0 z-50 w-[84%] max-w-sm bg-canvas shadow-2xl flex flex-col transition-transform duration-300 ease-out lg:hidden ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Mobile Navigation"
       >
         {/* Drawer Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#E7E0D6] bg-white/60">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-line bg-white/60">
           <Link
             href="/"
             onClick={() => setMobileMenuOpen(false)}
-            className="font-serif-display text-2xl font-semibold tracking-[0.22em] text-[#1C1917]"
+            className="font-serif-display text-2xl font-semibold tracking-[0.22em] text-ink"
           >
             MELO
           </Link>
           <button
             onClick={() => setMobileMenuOpen(false)}
-            className="p-2 -mr-2 text-[#78716C] hover:text-[#1C1917] active:scale-95 transition cursor-pointer"
+            className="p-2 -mr-2 text-ink-muted hover:text-ink active:scale-95 transition cursor-pointer"
             aria-label="Close menu"
           >
             <X className="w-5 h-5" />
@@ -468,36 +468,36 @@ export function Navbar() {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t.nav.search}
-              className="w-full rounded-xl border border-[#E7E0D6] bg-white pl-9 pr-3 py-2.5 text-xs text-[#1C1917] placeholder-[#A8A29E] focus:outline-none focus:border-[#C5A059]"
+              className="w-full rounded-xl border border-line bg-white pl-9 pr-3 py-2.5 text-xs text-ink placeholder-ink-subtle focus:outline-none focus:border-accent"
             />
-            <Search className="absolute left-3 top-3 w-4 h-4 text-[#78716C]" />
+            <Search className="absolute left-3 top-3 w-4 h-4 text-ink-muted" />
           </form>
 
           {/* Collection Navigation */}
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C7A5B] mb-2">
+            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent-muted mb-2">
               Collections
             </div>
-            <nav className="divide-y divide-[#E7E0D6]/60">
+            <nav className="divide-y divide-line/60">
               {navLinks.map((link) => (
                 <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center justify-between py-3 text-xs font-semibold uppercase tracking-[0.16em] transition ${
-                    link.match ? 'text-[#9A7B3E]' : 'text-[#1C1917] hover:text-[#9A7B3E]'
+                    link.match ? 'text-accent-strong' : 'text-ink hover:text-accent-strong'
                   }`}
                 >
                   <span>{link.label}</span>
-                  {link.match && <span className="h-1.5 w-1.5 rounded-full bg-[#C5A059]" />}
+                  {link.match && <span className="h-1.5 w-1.5 rounded-full bg-accent" />}
                 </Link>
               ))}
             </nav>
           </div>
 
           {/* Customer Area & Language Settings */}
-          <div className="space-y-2.5 pt-2 border-t border-[#E7E0D6]">
-            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8C7A5B] mb-1">
+          <div className="space-y-2.5 pt-2 border-t border-line">
+            <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-accent-muted mb-1">
               Account &amp; Language
             </div>
 
@@ -505,37 +505,37 @@ export function Navbar() {
               <Link
                 href="/admin"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between rounded-xl border border-[#1C1917] bg-[#1C1917] px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#FAF7F2]"
+                className="flex items-center justify-between rounded-xl border border-brand bg-brand px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wider text-canvas"
               >
                 <div className="flex items-center gap-2.5">
-                  <ShieldCheck className="w-4 h-4 text-[#C5A059]" />
+                  <ShieldCheck className="w-4 h-4 text-accent" />
                   <span>{t.nav.admin} Dashboard</span>
                 </div>
-                <span className="text-[10px] text-[#C5A059]">→</span>
+                <span className="text-[10px] text-accent">→</span>
               </Link>
             ) : (
               <Link
                 href="/account"
                 onClick={() => setMobileMenuOpen(false)}
-                className="flex items-center justify-between rounded-xl border border-[#E7E0D6] bg-white px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#1C1917] hover:border-[#C5A059] transition"
+                className="flex items-center justify-between rounded-xl border border-line bg-white px-3.5 py-2.5 text-xs font-semibold uppercase tracking-wider text-ink hover:border-accent transition"
               >
                 <div className="flex items-center gap-2.5">
-                  <User className={`w-4 h-4 ${currentCustomer ? 'text-emerald-600' : 'text-[#9A7B3E]'}`} />
+                  <User className={`w-4 h-4 ${currentCustomer ? 'text-emerald-600' : 'text-accent-strong'}`} />
                   <span>
                     {currentCustomer
                       ? `Account (${currentCustomer.fullName.split(' ')[0]})`
                       : 'My Orders & Tracking'}
                   </span>
                 </div>
-                <span className="text-[10px] text-[#8C7A5B]">→</span>
+                <span className="text-[10px] text-accent-muted">→</span>
               </Link>
             )}
 
             {/* In-drawer Language Selector */}
-            <div className="rounded-xl border border-[#E7E0D6] bg-white p-2.5 space-y-1.5">
-              <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[#8C7A5B]">
+            <div className="rounded-xl border border-line bg-white p-2.5 space-y-1.5">
+              <div className="flex items-center justify-between px-1 text-[10px] font-bold uppercase tracking-[0.16em] text-accent-muted">
                 <span className="flex items-center gap-1.5">
-                  <Globe className="w-3 h-3 text-[#9A7B3E]" />
+                  <Globe className="w-3 h-3 text-accent-strong" />
                   <span>Language / ভাষা নির্বাচন</span>
                 </span>
               </div>
@@ -545,24 +545,24 @@ export function Navbar() {
                   onClick={() => setLanguage('en')}
                   className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
                     language === 'en'
-                      ? 'bg-[#1C1917] text-[#FAF7F2] shadow-xs'
-                      : 'bg-[#FAF7F2] text-[#1C1917] hover:bg-stone-200/60'
+                      ? 'bg-brand text-canvas shadow-xs'
+                      : 'bg-canvas text-ink hover:bg-line/60'
                   }`}
                 >
                   <span>English (EN)</span>
-                  {language === 'en' && <Check className="w-3.5 h-3.5 text-[#C5A059]" />}
+                  {language === 'en' && <Check className="w-3.5 h-3.5 text-accent" />}
                 </button>
                 <button
                   type="button"
                   onClick={() => setLanguage('bn')}
                   className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition cursor-pointer ${
                     language === 'bn'
-                      ? 'bg-[#1C1917] text-[#FAF7F2] shadow-xs'
-                      : 'bg-[#FAF7F2] text-[#1C1917] hover:bg-stone-200/60'
+                      ? 'bg-brand text-canvas shadow-xs'
+                      : 'bg-canvas text-ink hover:bg-line/60'
                   }`}
                 >
                   <span>বাংলা (BN)</span>
-                  {language === 'bn' && <Check className="w-3.5 h-3.5 text-[#C5A059]" />}
+                  {language === 'bn' && <Check className="w-3.5 h-3.5 text-accent" />}
                 </button>
               </div>
             </div>
@@ -570,7 +570,7 @@ export function Navbar() {
         </div>
 
         {/* Drawer Footer Notice */}
-        <div className="p-4 border-t border-[#E7E0D6] bg-[#F5EFE6]/50 text-center text-[10px] text-[#78716C] tracking-wider uppercase">
+        <div className="p-4 border-t border-line bg-muted/50 text-center text-[10px] text-ink-muted tracking-wider uppercase">
           Cash on Delivery Nationwide • Dhaka in 24–48h
         </div>
       </aside>

@@ -139,8 +139,8 @@ function ProductLightboxContent({
       role="dialog"
       aria-modal="true"
       aria-label={`${productName} image viewer`}
-      className="fixed inset-0 flex flex-col text-[#FAF7F2] select-none animate-in fade-in duration-200"
-      style={{ zIndex: 99999, backgroundColor: '#090807' }}
+      className="fixed inset-0 flex flex-col text-canvas select-none animate-in fade-in duration-200"
+      style={{ zIndex: 99999, backgroundColor: 'var(--store-night-deep)' }}
       onClick={onClose}
     >
       {/* Centered Floating Header Pill - Name, Zoom & Close grouped together */}
@@ -149,7 +149,7 @@ function ProductLightboxContent({
         style={{ zIndex: 100000 }}
       >
         <div
-          className="pointer-events-auto flex items-center justify-between gap-3 sm:gap-5 px-4 py-2 sm:px-5 sm:py-2.5 bg-[#181512] border border-[#3E3832] rounded-full shadow-2xl max-w-xl w-full"
+          className="pointer-events-auto flex items-center justify-between gap-3 sm:gap-5 px-4 py-2 sm:px-5 sm:py-2.5 bg-night border border-night-line-strong rounded-full shadow-2xl max-w-xl w-full"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Product Name & Index */}
@@ -157,7 +157,7 @@ function ProductLightboxContent({
             <span className="font-serif-display text-sm sm:text-base font-semibold tracking-wide text-white truncate">
               {productName}
             </span>
-            <span className="text-[11px] font-mono text-[#D4C3A3] bg-[#2E2822] border border-[#443C35] px-2 py-0.5 rounded-full flex-shrink-0">
+            <span className="text-[11px] font-mono text-accent-soft bg-night-raised border border-night-line-strong px-2 py-0.5 rounded-full flex-shrink-0">
               {currentIndex + 1} / {images.length}
             </span>
           </div>
@@ -169,17 +169,17 @@ function ProductLightboxContent({
               <button
                 type="button"
                 onClick={toggleZoom}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#25201A] hover:bg-[#322B23] border border-[#4E4338] text-xs font-medium text-white transition rounded-full cursor-pointer shadow-sm"
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-night-raised hover:bg-night-hover border border-night-line-strong text-xs font-medium text-white transition rounded-full cursor-pointer shadow-sm"
                 title={isZoomed ? 'Zoom out (1x)' : 'Zoom in (2.5x)'}
               >
                 {isZoomed ? (
                   <>
-                    <ZoomOut className="w-3.5 h-3.5 text-[#C5A059]" />
+                    <ZoomOut className="w-3.5 h-3.5 text-accent" />
                     <span className="hidden sm:inline">1x Normal</span>
                   </>
                 ) : (
                   <>
-                    <ZoomIn className="w-3.5 h-3.5 text-[#C5A059]" />
+                    <ZoomIn className="w-3.5 h-3.5 text-accent" />
                     <span className="hidden sm:inline">2.5x Zoom</span>
                   </>
                 )}
@@ -190,7 +190,7 @@ function ProductLightboxContent({
               <button
                 type="button"
                 onClick={() => setIsZoomed(false)}
-                className="p-1.5 bg-[#25201A] hover:bg-[#322B23] border border-[#4E4338] text-xs text-[#FAF7F2] transition rounded-full cursor-pointer"
+                className="p-1.5 bg-night-raised hover:bg-night-hover border border-night-line-strong text-xs text-canvas transition rounded-full cursor-pointer"
                 title="Reset Zoom"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -225,9 +225,9 @@ function ProductLightboxContent({
               e.stopPropagation();
               setIsZoomed(false);
             }}
-            className="absolute top-20 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-1.5 px-4 py-2 bg-[#1C1917] hover:bg-[#2A241E] border border-[#C5A059] text-xs font-medium text-[#FAF7F2] rounded-full shadow-2xl transition cursor-pointer"
+            className="absolute top-20 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-night-raised border border-accent text-xs font-medium text-canvas rounded-full shadow-2xl transition cursor-pointer"
           >
-            <RotateCcw className="w-3.5 h-3.5 text-[#C5A059]" />
+            <RotateCcw className="w-3.5 h-3.5 text-accent" />
             <span>Click to Exit Zoom (1x Normal)</span>
           </button>
         )}
@@ -240,7 +240,7 @@ function ProductLightboxContent({
               e.stopPropagation();
               handlePrev();
             }}
-            className="absolute left-3 sm:left-6 z-30 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-[#181512] hover:bg-[#25201A] text-white transition border border-[#443C35] shadow-xl cursor-pointer"
+            className="absolute left-3 sm:left-6 z-30 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-night hover:bg-night-raised text-white transition border border-night-line-strong shadow-xl cursor-pointer"
             aria-label="Previous image"
           >
             <ChevronLeft className="w-6 h-6" />
@@ -249,8 +249,8 @@ function ProductLightboxContent({
 
         {/* Loading Spinner */}
         {isLoading && !hasError && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-stone-400 z-10 pointer-events-none">
-            <Loader2 className="w-8 h-8 animate-spin text-[#C5A059]" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-ink-subtle z-10 pointer-events-none">
+            <Loader2 className="w-8 h-8 animate-spin text-accent" />
             <span className="text-xs tracking-wider">Loading image...</span>
           </div>
         )}
@@ -314,7 +314,7 @@ function ProductLightboxContent({
               e.stopPropagation();
               handleNext();
             }}
-            className="absolute right-3 sm:right-6 z-30 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-[#181512] hover:bg-[#25201A] text-white transition border border-[#443C35] shadow-xl cursor-pointer"
+            className="absolute right-3 sm:right-6 z-30 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-night hover:bg-night-raised text-white transition border border-night-line-strong shadow-xl cursor-pointer"
             aria-label="Next image"
           >
             <ChevronRight className="w-6 h-6" />
@@ -325,7 +325,7 @@ function ProductLightboxContent({
       {/* Bottom Thumbnail Strip */}
       {images.length > 1 && (
         <div
-          className="border-t border-[#2E2822] bg-[#141210] p-3 sm:p-4 z-20 flex items-center justify-center gap-2 overflow-x-auto flex-shrink-0"
+          className="border-t border-night-line bg-night-deep p-3 sm:p-4 z-20 flex items-center justify-center gap-2 overflow-x-auto flex-shrink-0"
           onClick={(e) => e.stopPropagation()}
         >
           {images.map((img, idx) => (
@@ -335,8 +335,8 @@ function ProductLightboxContent({
               onClick={() => handleSelectThumbnail(idx)}
               className={`relative h-14 w-14 sm:h-16 sm:w-16 flex-shrink-0 overflow-hidden border-2 transition rounded-xs cursor-pointer ${
                 currentIndex === idx
-                  ? 'border-[#C5A059] ring-2 ring-[#C5A059]/40 opacity-100 scale-105'
-                  : 'border-[#3E3832] opacity-60 hover:opacity-100'
+                  ? 'border-accent ring-2 ring-accent/40 opacity-100 scale-105'
+                  : 'border-night-line-strong opacity-60 hover:opacity-100'
               }`}
             >
               <SafeImage

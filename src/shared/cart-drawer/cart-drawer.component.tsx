@@ -30,23 +30,23 @@ export function CartDrawer() {
     <div className="fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#181512]/50 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-night/50 backdrop-blur-xs transition-opacity"
         onClick={() => setIsCartDrawerOpen(false)}
       />
 
       {/* Drawer */}
-      <div className="relative z-50 flex h-full w-full max-w-md flex-col bg-[#FAF7F2] shadow-2xl transition-transform border-l border-[#E7E0D6]">
+      <div className="relative z-50 flex h-full w-full max-w-md flex-col bg-canvas shadow-2xl transition-transform border-l border-line">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E7E0D6] bg-white px-6 py-5">
+        <div className="flex items-center justify-between border-b border-line bg-white px-6 py-5">
           <div className="flex items-center gap-2.5">
-            <ShoppingBag className="w-4 h-4 text-[#9A7B3E]" />
-            <h2 className="font-serif-display text-xl font-semibold tracking-wide text-[#1C1917]">
-              {t.cart.title} <span className="text-sm font-sans text-[#78716C]">({totalQuantity})</span>
+            <ShoppingBag className="w-4 h-4 text-accent-strong" />
+            <h2 className="font-serif-display text-xl font-semibold tracking-wide text-ink">
+              {t.cart.title} <span className="text-sm font-sans text-ink-muted">({totalQuantity})</span>
             </h2>
           </div>
           <button
             onClick={() => setIsCartDrawerOpen(false)}
-            className="p-1.5 text-[#78716C] hover:bg-[#F3EDE4] hover:text-[#1C1917] transition"
+            className="p-1.5 text-ink-muted hover:bg-muted hover:text-ink transition"
             aria-label="Close shopping bag"
           >
             <X className="w-5 h-5" />
@@ -57,13 +57,13 @@ export function CartDrawer() {
         <div className="flex-1 overflow-y-auto p-6">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center py-12">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#E6D5B8] bg-white text-[#9A7B3E] mb-4">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-accent-soft bg-white text-accent-strong mb-4">
                 <ShoppingBag className="w-7 h-7 stroke-[1.25]" />
               </div>
-              <h3 className="font-serif-display text-2xl font-medium text-[#1C1917]">
+              <h3 className="font-serif-display text-2xl font-medium text-ink">
                 {t.cart.empty}
               </h3>
-              <p className="mt-1.5 text-xs text-[#78716C] max-w-xs leading-relaxed">
+              <p className="mt-1.5 text-xs text-ink-muted max-w-xs leading-relaxed">
                 {t.cart.emptyDesc}
               </p>
               <button
@@ -74,10 +74,10 @@ export function CartDrawer() {
               </button>
             </div>
           ) : (
-            <div className="divide-y divide-[#E7E0D6]">
+            <div className="divide-y divide-line">
               {items.map(({ product, quantity }) => (
                 <div key={product.id} className="flex gap-4 py-4 first:pt-0">
-                  <div className="relative h-24 w-20 flex-shrink-0 overflow-hidden bg-white border border-[#E7E0D6]">
+                  <div className="relative h-24 w-20 flex-shrink-0 overflow-hidden bg-white border border-line">
                     <SafeImage
                       src={product.imageUrl}
                       alt={product.name}
@@ -92,35 +92,35 @@ export function CartDrawer() {
                         <Link
                           href={`/product/${product.slug}`}
                           onClick={() => setIsCartDrawerOpen(false)}
-                          className="line-clamp-1 font-serif-display text-base font-medium text-[#1C1917] hover:text-[#9A7B3E]"
+                          className="line-clamp-1 font-serif-display text-base font-medium text-ink hover:text-accent-strong"
                         >
                           {product.name}
                         </Link>
                         <button
                           onClick={() => removeItem(product.id)}
-                          className="text-[#A8A29E] hover:text-red-600 transition"
+                          className="text-ink-subtle hover:text-red-600 transition"
                           aria-label={`Remove ${product.name}`}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
                       </div>
-                      <div className="text-[10px] uppercase tracking-[0.16em] text-[#9A7B3E] mt-0.5">
+                      <div className="text-[10px] uppercase tracking-[0.16em] text-accent-strong mt-0.5">
                         {product.category}
                       </div>
                     </div>
 
                     <div className="mt-2 flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <div className="flex items-center border border-[#E7E0D6] bg-white">
+                        <div className="flex items-center border border-line bg-white">
                           <button
                             type="button"
                             onClick={() => updateQuantity(product.id, quantity - 1)}
-                            className="p-1.5 text-[#78716C] hover:text-[#1C1917] cursor-pointer"
+                            className="p-1.5 text-ink-muted hover:text-ink cursor-pointer"
                             aria-label="Decrease quantity"
                           >
                             <Minus className="w-3 h-3" />
                           </button>
-                          <span className="w-7 text-center text-xs font-semibold text-[#1C1917]">
+                          <span className="w-7 text-center text-xs font-semibold text-ink">
                             {quantity}
                           </span>
                           <button
@@ -134,8 +134,8 @@ export function CartDrawer() {
                             }
                             className={`p-1.5 transition ${
                               quantity >= Math.max(1, Number(product.stock ?? 1))
-                                ? 'text-[#A8A29E] bg-[#F3EDE4] cursor-not-allowed opacity-50'
-                                : 'text-[#78716C] hover:text-[#1C1917] cursor-pointer'
+                                ? 'text-ink-subtle bg-muted cursor-not-allowed opacity-50'
+                                : 'text-ink-muted hover:text-ink cursor-pointer'
                             }`}
                             aria-label="Increase quantity"
                           >
@@ -149,7 +149,7 @@ export function CartDrawer() {
                         )}
                       </div>
 
-                      <span className="text-sm font-semibold text-[#1C1917]">
+                      <span className="text-sm font-semibold text-ink">
                         {formatBDT(product.priceBDT * quantity)}
                       </span>
                     </div>
@@ -162,18 +162,18 @@ export function CartDrawer() {
 
         {/* Footer / Summary */}
         {items.length > 0 && (
-          <div className="border-t border-[#E7E0D6] bg-white p-6">
+          <div className="border-t border-line bg-white p-6">
             {/* Delivery zone selector */}
-            <div className="mb-4 border border-[#E7E0D6] bg-[#FAF7F2] p-3.5 text-xs">
-              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-[#78716C] mb-2">
+            <div className="mb-4 border border-line bg-canvas p-3.5 text-xs">
+              <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted mb-2">
                 Delivery Region (Bangladesh)
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <label
                   className={`flex items-center gap-2 border px-2.5 py-2 cursor-pointer transition ${
                     deliveryZone === 'inside_dhaka'
-                      ? 'border-[#C5A059] bg-white text-[#1C1917] font-semibold'
-                      : 'border-[#E7E0D6] text-[#78716C]'
+                      ? 'border-accent bg-white text-ink font-semibold'
+                      : 'border-line text-ink-muted'
                   }`}
                 >
                   <input
@@ -181,15 +181,15 @@ export function CartDrawer() {
                     name="zone"
                     checked={deliveryZone === 'inside_dhaka'}
                     onChange={() => setDeliveryZone('inside_dhaka')}
-                    className="accent-[#1C1917]"
+                    className="accent-brand"
                   />
                   <span>{t.checkout.insideDhaka}</span>
                 </label>
                 <label
                   className={`flex items-center gap-2 border px-2.5 py-2 cursor-pointer transition ${
                     deliveryZone === 'outside_dhaka'
-                      ? 'border-[#C5A059] bg-white text-[#1C1917] font-semibold'
-                      : 'border-[#E7E0D6] text-[#78716C]'
+                      ? 'border-accent bg-white text-ink font-semibold'
+                      : 'border-line text-ink-muted'
                   }`}
                 >
                   <input
@@ -197,21 +197,21 @@ export function CartDrawer() {
                     name="zone"
                     checked={deliveryZone === 'outside_dhaka'}
                     onChange={() => setDeliveryZone('outside_dhaka')}
-                    className="accent-[#1C1917]"
+                    className="accent-brand"
                   />
                   <span>{t.checkout.outsideDhaka}</span>
                 </label>
               </div>
             </div>
 
-            <div className="space-y-2 text-xs text-[#78716C]">
+            <div className="space-y-2 text-xs text-ink-muted">
               <div className="flex justify-between">
                 <span>{t.cart.subtotal}</span>
-                <span className="font-medium text-[#1C1917]">{formatBDT(subtotal)}</span>
+                <span className="font-medium text-ink">{formatBDT(subtotal)}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span>{t.cart.estimatedDelivery}</span>
-                <span className="font-medium text-[#1C1917]">
+                <span className="font-medium text-ink">
                   {subtotal >= 1500 ? (
                     <span className="text-emerald-700 font-semibold uppercase tracking-wider text-[11px]">
                       {t.cart.complimentary}
@@ -221,9 +221,9 @@ export function CartDrawer() {
                   )}
                 </span>
               </div>
-              <div className="flex justify-between pt-2.5 border-t border-[#E7E0D6] text-sm font-semibold text-[#1C1917]">
+              <div className="flex justify-between pt-2.5 border-t border-line text-sm font-semibold text-ink">
                 <span className="uppercase tracking-wider text-xs">{t.common.total}</span>
-                <span className="font-serif-display text-xl font-bold text-[#1C1917]">
+                <span className="font-serif-display text-xl font-bold text-ink">
                   {formatBDT(total)}
                 </span>
               </div>

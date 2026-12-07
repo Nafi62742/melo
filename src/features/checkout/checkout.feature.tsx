@@ -44,8 +44,8 @@ export function CheckoutFeature() {
   if (!isMounted) {
     return (
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-20 flex flex-col items-center justify-center min-h-[40vh]">
-        <div className="w-8 h-8 border-2 border-[#C5A059] border-t-transparent rounded-full animate-spin mb-3" />
-        <span className="text-xs uppercase tracking-widest text-[#78716C] font-mono">
+        <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mb-3" />
+        <span className="text-xs uppercase tracking-widest text-ink-muted font-mono">
           Loading Secure Checkout...
         </span>
       </div>
@@ -478,32 +478,32 @@ function CheckoutContent() {
         <div className="flex h-16 w-16 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 mx-auto mb-5 shadow-xs">
           <CheckCircle2 className="w-8 h-8" />
         </div>
-        <span className="border border-[#E6D5B8] bg-[#F3EDE4] text-[#9A7B3E] px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em]">
+        <span className="border border-accent-soft bg-muted text-accent-strong px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.2em]">
           {t.checkout.orderNumber}: {completedOrder.orderNumber}
         </span>
-        <h1 className="mt-4 font-serif-display text-3xl sm:text-4xl font-medium text-[#1C1917]">
+        <h1 className="mt-4 font-serif-display text-3xl sm:text-4xl font-medium text-ink">
           {t.checkout.orderConfirmed}
         </h1>
-        <p className="mt-2.5 text-xs sm:text-sm text-[#78716C] leading-relaxed">
+        <p className="mt-2.5 text-xs sm:text-sm text-ink-muted leading-relaxed">
           {t.checkout.confirmationNotice}
         </p>
 
-        <div className="mt-8 border border-[#E7E0D6] bg-white p-6 text-left text-xs space-y-3">
+        <div className="mt-8 border border-line bg-white p-6 text-left text-xs space-y-3">
           <div className="flex justify-between">
-            <span className="text-[#78716C]">{t.checkout.deliveryAddress}</span>
-            <span className="font-medium text-[#1C1917] text-right max-w-xs">
+            <span className="text-ink-muted">{t.checkout.deliveryAddress}</span>
+            <span className="font-medium text-ink text-right max-w-xs">
               {completedOrder.customer.address}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[#78716C]">{t.checkout.estimatedDelivery}</span>
-            <span className="font-semibold text-[#1C1917]">
+            <span className="text-ink-muted">{t.checkout.estimatedDelivery}</span>
+            <span className="font-semibold text-ink">
               {completedOrder.estimatedDelivery || (completedOrder.customer.deliveryZone === 'inside_dhaka' ? '24–48 hours' : '3–4 days')}
             </span>
           </div>
           <div className="flex justify-between">
-            <span className="text-[#78716C]">{t.checkout.paymentMethod}</span>
-            <span className="font-semibold text-[#1C1917]">
+            <span className="text-ink-muted">{t.checkout.paymentMethod}</span>
+            <span className="font-semibold text-ink">
               {paymentMethodLabel(completedOrder.paymentMethod)}
             </span>
           </div>
@@ -515,13 +515,13 @@ function CheckoutContent() {
           )}
           {completedOrder.trxId && (
             <div className="flex justify-between">
-              <span className="text-[#78716C]">bKash TrxID</span>
+              <span className="text-ink-muted">bKash TrxID</span>
               <span className="font-mono font-bold text-pink-700">{completedOrder.trxId}</span>
             </div>
           )}
-          <div className="flex justify-between font-semibold text-[#1C1917] pt-3 border-t border-[#E7E0D6]">
+          <div className="flex justify-between font-semibold text-ink pt-3 border-t border-line">
             <span className="uppercase tracking-wider">{t.checkout.totalAmount}</span>
-            <span className="font-serif-display text-xl font-bold text-[#1C1917]">
+            <span className="font-serif-display text-xl font-bold text-ink">
               {formatBDT(completedOrder.total)}
             </span>
           </div>
@@ -546,11 +546,11 @@ function CheckoutContent() {
   if (items.length === 0) {
     return (
       <div className="mx-auto max-w-md px-4 py-20 text-center">
-        <ShoppingBag className="w-10 h-10 text-[#C5A059] mx-auto mb-3 stroke-[1.25]" />
-        <h2 className="font-serif-display text-3xl font-medium text-[#1C1917]">
+        <ShoppingBag className="w-10 h-10 text-accent mx-auto mb-3 stroke-[1.25]" />
+        <h2 className="font-serif-display text-3xl font-medium text-ink">
           {t.checkout.emptyBagTitle}
         </h2>
-        <p className="mt-1.5 text-xs text-[#78716C]">
+        <p className="mt-1.5 text-xs text-ink-muted">
           {t.checkout.emptyBagDesc}
         </p>
         <Link href="/shop" className="mt-6 inline-flex boutique-btn-primary px-7 py-3.5">
@@ -561,27 +561,27 @@ function CheckoutContent() {
   }
 
   const renderOrderSummary = (isAuthGate: boolean) => (
-    <div className="border border-[#E7E0D6] bg-white p-6 sm:p-8">
-      <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9A7B3E] mb-5">
+    <div className="border border-line bg-white p-6 sm:p-8">
+      <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-strong mb-5">
         {t.checkout.orderSummary} ({items.length})
       </h2>
 
       {/* Items scroll */}
-      <div className="max-h-64 overflow-y-auto divide-y divide-[#F3EDE4] pr-1">
+      <div className="max-h-64 overflow-y-auto divide-y divide-muted pr-1">
         {items.map(({ product, quantity }) => (
           <div key={product.id} className="flex items-center gap-3.5 py-3.5 first:pt-0">
-            <div className="relative h-14 w-12 flex-shrink-0 overflow-hidden bg-[#F3EDE4] border border-[#E7E0D6]">
+            <div className="relative h-14 w-12 flex-shrink-0 overflow-hidden bg-muted border border-line">
               <SafeImage src={product.imageUrl} alt={product.name} fill className="object-cover" />
             </div>
             <div className="flex-1 min-w-0">
-              <div className="truncate font-serif-display text-base font-medium text-[#1C1917]">
+              <div className="truncate font-serif-display text-base font-medium text-ink">
                 {product.name}
               </div>
-              <div className="text-[11px] text-[#78716C]">
+              <div className="text-[11px] text-ink-muted">
                 {t.productDetail.qty}: {quantity}
               </div>
             </div>
-            <div className="text-xs font-semibold text-[#1C1917]">
+            <div className="text-xs font-semibold text-ink">
               {formatBDT(product.priceBDT * quantity)}
             </div>
           </div>
@@ -589,16 +589,16 @@ function CheckoutContent() {
       </div>
 
       {/* Calculations */}
-      <div className="mt-5 pt-5 border-t border-[#E7E0D6] space-y-2.5 text-xs text-[#78716C]">
+      <div className="mt-5 pt-5 border-t border-line space-y-2.5 text-xs text-ink-muted">
         <div className="flex justify-between">
           <span>{t.checkout.subtotal}</span>
-          <span className="font-semibold text-[#1C1917]">{formatBDT(subtotal)}</span>
+          <span className="font-semibold text-ink">{formatBDT(subtotal)}</span>
         </div>
         <div className="flex justify-between items-center">
           <span>
             {t.checkout.delivery} ({deliveryZone === 'inside_dhaka' ? t.account.insideDhaka : t.account.outsideDhaka})
           </span>
-          <span className="font-semibold text-[#1C1917]">
+          <span className="font-semibold text-ink">
             {subtotal >= FREE_DELIVERY_THRESHOLD ? (
               <span className="text-emerald-700 font-bold uppercase tracking-wider text-[11px]">
                 {t.checkout.freeShippingBadge}
@@ -616,13 +616,13 @@ function CheckoutContent() {
         )}
         <div className="flex justify-between">
           <span>{t.checkout.selectedPayment}</span>
-          <span className="font-semibold text-[#9A7B3E]">
+          <span className="font-semibold text-accent-strong">
             {paymentMethodLabel(paymentMethod)}
           </span>
         </div>
-        <div className="flex justify-between pt-3 border-t border-[#E7E0D6] text-sm font-semibold text-[#1C1917]">
+        <div className="flex justify-between pt-3 border-t border-line text-sm font-semibold text-ink">
           <span className="uppercase tracking-wider text-xs">{t.checkout.total}</span>
-          <span className="font-serif-display text-2xl font-bold text-[#1C1917]">
+          <span className="font-serif-display text-2xl font-bold text-ink">
             {formatBDT(finalTotal)}
           </span>
         </div>
@@ -638,10 +638,10 @@ function CheckoutContent() {
             }}
             className="w-full boutique-btn-primary py-4 text-center cursor-pointer flex items-center justify-center gap-2"
           >
-            <Lock className="w-4 h-4 text-[#C5A059]" />
+            <Lock className="w-4 h-4 text-accent" />
             <span>Sign In to Place Order</span>
           </button>
-          <p className="text-[10px] text-center text-[#78716C]">
+          <p className="text-[10px] text-center text-ink-muted">
             Please sign in or create an account on the left to complete your order.
           </p>
         </div>
@@ -659,15 +659,15 @@ function CheckoutContent() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 md:py-14">
-      <div className="mb-8 border-b border-[#E7E0D6] pb-5">
+      <div className="mb-8 border-b border-line pb-5">
         <Link
           href="/shop"
-          className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#78716C] hover:text-[#1C1917]"
+          className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted hover:text-ink"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>{t.checkout.continueShopping}</span>
         </Link>
-        <h1 className="mt-3 font-serif-display text-3xl sm:text-5xl font-medium text-[#1C1917]">
+        <h1 className="mt-3 font-serif-display text-3xl sm:text-5xl font-medium text-ink">
           {t.checkout.title}
         </h1>
       </div>
@@ -693,19 +693,19 @@ function CheckoutContent() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Auth Gate Card on Left */}
           <div className="lg:col-span-7 space-y-6">
-            <div id="checkout-auth-card" className="border border-[#E7E0D6] bg-white p-6 sm:p-8 shadow-sm">
+            <div id="checkout-auth-card" className="border border-line bg-white p-6 sm:p-8 shadow-sm">
               <div className="flex items-center gap-2 mb-2">
-                <Lock className="w-5 h-5 text-[#9A7B3E]" />
-                <h2 className="font-serif-display text-xl sm:text-2xl font-medium text-[#1C1917]">
+                <Lock className="w-5 h-5 text-accent-strong" />
+                <h2 className="font-serif-display text-xl sm:text-2xl font-medium text-ink">
                   Sign In to Place Your Order
                 </h2>
               </div>
-              <p className="text-xs text-[#78716C] mb-6">
+              <p className="text-xs text-ink-muted mb-6">
                 An account is required to place your order. Sign in or register below to auto-fill your delivery info and enable live courier tracking.
               </p>
 
               {/* Auth Mode Toggle Tabs */}
-              <div className="flex border-b border-[#E7E0D6] mb-6">
+              <div className="flex border-b border-line mb-6">
                 <button
                   type="button"
                   onClick={() => {
@@ -714,8 +714,8 @@ function CheckoutContent() {
                   }}
                   className={`flex-1 pb-3 text-xs font-semibold uppercase tracking-wider transition border-b-2 -mb-px cursor-pointer ${
                     authMode === 'login'
-                      ? 'border-[#9A7B3E] text-[#9A7B3E]'
-                      : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
+                      ? 'border-accent-strong text-accent-strong'
+                      : 'border-transparent text-ink-muted hover:text-ink'
                   }`}
                 >
                   Sign In
@@ -728,8 +728,8 @@ function CheckoutContent() {
                   }}
                   className={`flex-1 pb-3 text-xs font-semibold uppercase tracking-wider transition border-b-2 -mb-px cursor-pointer ${
                     authMode === 'register'
-                      ? 'border-[#9A7B3E] text-[#9A7B3E]'
-                      : 'border-transparent text-[#78716C] hover:text-[#1C1917]'
+                      ? 'border-accent-strong text-accent-strong'
+                      : 'border-transparent text-ink-muted hover:text-ink'
                   }`}
                 >
                   Create Account
@@ -748,10 +748,10 @@ function CheckoutContent() {
                 <form onSubmit={handleCheckoutAuth} className="space-y-4 text-xs">
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                         Mobile Phone Number or Email <span className="text-rose-600">*</span>
                       </label>
-                      <span className="text-[10px] text-[#78716C] font-mono">{authPhone.length}/{EMAIL_MAX_LENGTH}</span>
+                      <span className="text-[10px] text-ink-muted font-mono">{authPhone.length}/{EMAIL_MAX_LENGTH}</span>
                     </div>
                     <input
                       type="text"
@@ -760,14 +760,14 @@ function CheckoutContent() {
                       placeholder="017XXXXXXXX or user@example.com"
                       value={authPhone}
                       onChange={(e) => setAuthPhone(e.target.value.trim())}
-                      className={`w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 px-3.5 py-2.5 text-xs text-[#1C1917] ${
+                      className={`w-full border border-line-strong bg-canvas/50 px-3.5 py-2.5 text-xs text-ink ${
                         !authPhone.includes('@') ? 'font-mono' : ''
-                      } focus:bg-white focus:outline-none focus:border-[#C5A059]`}
+                      } focus:bg-white focus:outline-none focus:border-accent`}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917] mb-1.5">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink mb-1.5">
                       Password <span className="text-rose-600">*</span>
                     </label>
                     <input
@@ -776,7 +776,7 @@ function CheckoutContent() {
                       placeholder="Enter your account password"
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
-                      className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 px-3.5 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059]"
+                      className="w-full border border-line-strong bg-canvas/50 px-3.5 py-2.5 text-xs text-ink focus:bg-white focus:outline-none focus:border-accent"
                     />
                   </div>
 
@@ -789,7 +789,7 @@ function CheckoutContent() {
                     <span>{isAuthSubmitting ? 'Signing In...' : 'Sign In & Unlock Checkout'}</span>
                   </button>
 
-                  <div className="pt-3 border-t border-[#E7E0D6] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#78716C]">
+                  <div className="pt-3 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ink-muted">
                     <span>New to MELO?</span>
                     <button
                       type="button"
@@ -797,7 +797,7 @@ function CheckoutContent() {
                         setAuthMode('register');
                         setAuthError(null);
                       }}
-                      className="font-semibold text-[#9A7B3E] hover:underline cursor-pointer"
+                      className="font-semibold text-accent-strong hover:underline cursor-pointer"
                     >
                       Create an account →
                     </button>
@@ -809,7 +809,7 @@ function CheckoutContent() {
                       type="button"
                       onClick={handleQuickDemoLogin}
                       disabled={isAuthSubmitting}
-                      className="w-full border border-[#E7E0D6] bg-[#FAF7F2] hover:border-[#9A7B3E] py-2 text-[11px] font-semibold text-[#78716C] hover:text-[#1C1917] transition cursor-pointer"
+                      className="w-full border border-line bg-canvas hover:border-accent-strong py-2 text-[11px] font-semibold text-ink-muted hover:text-ink transition cursor-pointer"
                     >
                       ⚡ Fast Demo Sign In (Nusrat Jahan)
                     </button>
@@ -821,10 +821,10 @@ function CheckoutContent() {
                 <form onSubmit={handleCheckoutAuth} className="space-y-4 text-xs">
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                         Full Name <span className="text-rose-600">*</span>
                       </label>
-                      <span className="text-[10px] text-[#78716C] font-mono">{authFullName.length}/30</span>
+                      <span className="text-[10px] text-ink-muted font-mono">{authFullName.length}/30</span>
                     </div>
                     <input
                       type="text"
@@ -833,16 +833,16 @@ function CheckoutContent() {
                       placeholder="Enter your full name"
                       value={authFullName}
                       onChange={(e) => setAuthFullName(e.target.value)}
-                      className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 px-3.5 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059]"
+                      className="w-full border border-line-strong bg-canvas/50 px-3.5 py-2.5 text-xs text-ink focus:bg-white focus:outline-none focus:border-accent"
                     />
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                         Mobile Phone Number <span className="text-rose-600">*</span>
                       </label>
-                      <span className="text-[10px] text-[#78716C] font-mono">{authPhone.length}/11</span>
+                      <span className="text-[10px] text-ink-muted font-mono">{authPhone.length}/11</span>
                     </div>
                     <input
                       type="tel"
@@ -851,16 +851,16 @@ function CheckoutContent() {
                       placeholder="017XXXXXXXX"
                       value={authPhone}
                       onChange={(e) => setAuthPhone(sanitizePhoneNumber(e.target.value))}
-                      className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 px-3.5 py-2.5 text-xs text-[#1C1917] font-mono focus:bg-white focus:outline-none focus:border-[#C5A059]"
+                      className="w-full border border-line-strong bg-canvas/50 px-3.5 py-2.5 text-xs text-ink font-mono focus:bg-white focus:outline-none focus:border-accent"
                     />
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                         Password <span className="text-rose-600">*</span>
                       </label>
-                      <span className="text-[10px] text-[#78716C] font-mono">{authPassword.length}/40</span>
+                      <span className="text-[10px] text-ink-muted font-mono">{authPassword.length}/40</span>
                     </div>
                     <input
                       type="password"
@@ -869,16 +869,16 @@ function CheckoutContent() {
                       placeholder="Create a password (min 6 characters)"
                       value={authPassword}
                       onChange={(e) => setAuthPassword(e.target.value)}
-                      className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 px-3.5 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059]"
+                      className="w-full border border-line-strong bg-canvas/50 px-3.5 py-2.5 text-xs text-ink focus:bg-white focus:outline-none focus:border-accent"
                     />
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
-                        Email Address <span className="text-[#A8A29E] font-normal lowercase">(optional — for invoices)</span>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
+                        Email Address <span className="text-ink-subtle font-normal lowercase">(optional — for invoices)</span>
                       </label>
-                      <span className="text-[10px] text-[#78716C] font-mono">{authEmail.length}/{EMAIL_MAX_LENGTH}</span>
+                      <span className="text-[10px] text-ink-muted font-mono">{authEmail.length}/{EMAIL_MAX_LENGTH}</span>
                     </div>
                     <input
                       type="email"
@@ -886,16 +886,16 @@ function CheckoutContent() {
                       placeholder="customer@gmail.com"
                       value={authEmail}
                       onChange={(e) => setAuthEmail(e.target.value)}
-                      className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 px-3.5 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059]"
+                      className="w-full border border-line-strong bg-canvas/50 px-3.5 py-2.5 text-xs text-ink focus:bg-white focus:outline-none focus:border-accent"
                     />
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                         Complete Delivery Address <span className="text-rose-600">*</span>
                       </label>
-                      <span className="text-[10px] text-[#78716C] font-mono">{authAddress.length}/250</span>
+                      <span className="text-[10px] text-ink-muted font-mono">{authAddress.length}/250</span>
                     </div>
                     <textarea
                       required
@@ -904,12 +904,12 @@ function CheckoutContent() {
                       placeholder="House, road, area, city..."
                       value={authAddress}
                       onChange={(e) => setAuthAddress(e.target.value)}
-                      className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 px-3.5 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059]"
+                      className="w-full border border-line-strong bg-canvas/50 px-3.5 py-2.5 text-xs text-ink focus:bg-white focus:outline-none focus:border-accent"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917] mb-2">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink mb-2">
                       Delivery Location <span className="text-rose-600">*</span>
                     </label>
                     <div className="grid grid-cols-2 gap-3">
@@ -918,24 +918,24 @@ function CheckoutContent() {
                         onClick={() => setAuthZone('inside_dhaka')}
                         className={`border p-3 text-left transition cursor-pointer ${
                           authZone === 'inside_dhaka'
-                            ? 'border-[#C5A059] bg-[#FAF7F2] text-[#1C1917]'
-                            : 'border-[#E7E0D6] bg-white text-[#78716C] hover:border-[#D6CFC5]'
+                            ? 'border-accent bg-canvas text-ink'
+                            : 'border-line bg-white text-ink-muted hover:border-line-strong'
                         }`}
                       >
-                        <div className="font-semibold text-xs text-[#1C1917]">Inside Dhaka</div>
-                        <div className="text-[11px] text-[#78716C] mt-0.5">৳60 delivery</div>
+                        <div className="font-semibold text-xs text-ink">Inside Dhaka</div>
+                        <div className="text-[11px] text-ink-muted mt-0.5">৳60 delivery</div>
                       </button>
                       <button
                         type="button"
                         onClick={() => setAuthZone('outside_dhaka')}
                         className={`border p-3 text-left transition cursor-pointer ${
                           authZone === 'outside_dhaka'
-                            ? 'border-[#C5A059] bg-[#FAF7F2] text-[#1C1917]'
-                            : 'border-[#E7E0D6] bg-white text-[#78716C] hover:border-[#D6CFC5]'
+                            ? 'border-accent bg-canvas text-ink'
+                            : 'border-line bg-white text-ink-muted hover:border-line-strong'
                         }`}
                       >
-                        <div className="font-semibold text-xs text-[#1C1917]">Outside Dhaka</div>
-                        <div className="text-[11px] text-[#78716C] mt-0.5">৳120 delivery</div>
+                        <div className="font-semibold text-xs text-ink">Outside Dhaka</div>
+                        <div className="text-[11px] text-ink-muted mt-0.5">৳120 delivery</div>
                       </button>
                     </div>
                   </div>
@@ -949,7 +949,7 @@ function CheckoutContent() {
                     <span>{isAuthSubmitting ? 'Creating Account...' : 'Create Account & Continue'}</span>
                   </button>
 
-                  <div className="pt-3 border-t border-[#E7E0D6] flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#78716C]">
+                  <div className="pt-3 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ink-muted">
                     <span>Already have an account?</span>
                     <button
                       type="button"
@@ -957,7 +957,7 @@ function CheckoutContent() {
                         setAuthMode('login');
                         setAuthError(null);
                       }}
-                      className="font-semibold text-[#9A7B3E] hover:underline cursor-pointer"
+                      className="font-semibold text-accent-strong hover:underline cursor-pointer"
                     >
                       Sign in instead →
                     </button>
@@ -979,20 +979,20 @@ function CheckoutContent() {
           {/* Left Form: Customer & Delivery Details */}
           <div className="lg:col-span-7 space-y-6">
             {/* Customer Info Card */}
-            <div className="border border-[#E7E0D6] bg-white p-6 sm:p-8">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9A7B3E] mb-6">
+            <div className="border border-line bg-white p-6 sm:p-8">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-strong mb-6">
                 1. {t.checkout.customerInfo}
               </h2>
 
-              <div className="mb-6 rounded-lg border border-[#C5A059]/40 bg-[#FAF7F2] p-4 text-xs">
+              <div className="mb-6 rounded-lg border border-accent/40 bg-canvas p-4 text-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="flex items-start gap-2.5">
-                    <CheckCircle2 className="w-4 h-4 text-[#9A7B3E] shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-4 h-4 text-accent-strong shrink-0 mt-0.5" />
                     <div>
-                      <div className="font-semibold text-sm text-[#1C1917]">
-                        Logged in as <span className="text-[#9A7B3E]">{loggedInCustomer.fullName}</span>
+                      <div className="font-semibold text-sm text-ink">
+                        Logged in as <span className="text-accent-strong">{loggedInCustomer.fullName}</span>
                       </div>
-                      <p className="text-[#78716C] text-xs mt-0.5">
+                      <p className="text-ink-muted text-xs mt-0.5">
                         Your saved contact and delivery details ({loggedInCustomer.phone}) have been auto-filled. You may update them for this order below.
                       </p>
                     </div>
@@ -1009,15 +1009,15 @@ function CheckoutContent() {
                           setDeliveryZone(loggedInCustomer.deliveryZone);
                         }
                       }}
-                      className="text-[11px] font-semibold text-[#9A7B3E] hover:underline cursor-pointer"
+                      className="text-[11px] font-semibold text-accent-strong hover:underline cursor-pointer"
                       title="Reset form fields to your saved account profile"
                     >
                       Reset to Saved
                     </button>
-                    <span className="text-[#D6CEBF]">•</span>
+                    <span className="text-line-strong">•</span>
                     <Link
                       href="/account"
-                      className="text-[11px] font-semibold uppercase tracking-wider text-[#1C1917] hover:text-[#9A7B3E]"
+                      className="text-[11px] font-semibold uppercase tracking-wider text-ink hover:text-accent-strong"
                     >
                       My Account
                     </Link>
@@ -1028,10 +1028,10 @@ function CheckoutContent() {
             <div className="space-y-5 text-xs">
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                     {withoutRequiredMark(t.checkout.fullName)} <span className="text-rose-600">*</span>
                   </label>
-                  <span className="text-[10px] text-[#78716C] font-mono">
+                  <span className="text-[10px] text-ink-muted font-mono">
                     {fullName.length}/30
                   </span>
                 </div>
@@ -1045,10 +1045,10 @@ function CheckoutContent() {
                     setFullName(e.target.value);
                     if (nameError) setNameError(null);
                   }}
-                  className={`w-full border px-3.5 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none ${
+                  className={`w-full border px-3.5 py-2.5 text-xs text-ink focus:bg-white focus:outline-none ${
                     nameError
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                      : 'border-[#D6CFC5] bg-[#FAF7F2]/50 focus:border-[#C5A059]'
+                      : 'border-line-strong bg-canvas/50 focus:border-accent'
                   }`}
                 />
                 {nameError && (
@@ -1061,10 +1061,10 @@ function CheckoutContent() {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                     {withoutRequiredMark(t.checkout.phone)} <span className="text-rose-600">*</span>
                   </label>
-                  <span className="text-[10px] text-[#78716C] font-mono">
+                  <span className="text-[10px] text-ink-muted font-mono">
                     {phone.length}/11 digits
                   </span>
                 </div>
@@ -1079,10 +1079,10 @@ function CheckoutContent() {
                     setPhone(sanitized);
                     if (phoneError) setPhoneError(null);
                   }}
-                  className={`w-full border px-3.5 py-2.5 text-xs text-[#1C1917] font-mono focus:bg-white focus:outline-none ${
+                  className={`w-full border px-3.5 py-2.5 text-xs text-ink font-mono focus:bg-white focus:outline-none ${
                     phoneError
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                      : 'border-[#D6CFC5] bg-[#FAF7F2]/50 focus:border-[#C5A059]'
+                      : 'border-line-strong bg-canvas/50 focus:border-accent'
                   }`}
                 />
                 {phoneError ? (
@@ -1091,7 +1091,7 @@ function CheckoutContent() {
                     <span>{phoneError}</span>
                   </p>
                 ) : (
-                  <p className="mt-1 text-[10px] text-[#A8A29E]">
+                  <p className="mt-1 text-[10px] text-ink-subtle">
                     Standard 11-digit mobile number (e.g., 017XXXXXXXX)
                   </p>
                 )}
@@ -1099,10 +1099,10 @@ function CheckoutContent() {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
-                    Email Address <span className="text-[#A8A29E] font-normal lowercase tracking-normal">(optional — to receive your invoice copy)</span>
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
+                    Email Address <span className="text-ink-subtle font-normal lowercase tracking-normal">(optional — to receive your invoice copy)</span>
                   </label>
-                  <span className="text-[10px] text-[#78716C] font-mono">
+                  <span className="text-[10px] text-ink-muted font-mono">
                     {email.length}/{EMAIL_MAX_LENGTH}
                   </span>
                 </div>
@@ -1115,10 +1115,10 @@ function CheckoutContent() {
                     setEmail(e.target.value);
                     if (emailError) setEmailError(null);
                   }}
-                  className={`w-full border px-3.5 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none ${
+                  className={`w-full border px-3.5 py-2.5 text-xs text-ink focus:bg-white focus:outline-none ${
                     emailError
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                      : 'border-[#D6CFC5] bg-[#FAF7F2]/50 focus:border-[#C5A059]'
+                      : 'border-line-strong bg-canvas/50 focus:border-accent'
                   }`}
                 />
                 {emailError && (
@@ -1131,10 +1131,10 @@ function CheckoutContent() {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                     {withoutRequiredMark(t.checkout.address)} <span className="text-rose-600">*</span>
                   </label>
-                  <span className="text-[10px] text-[#78716C] font-mono">
+                  <span className="text-[10px] text-ink-muted font-mono">
                     {address.length}/250
                   </span>
                 </div>
@@ -1148,10 +1148,10 @@ function CheckoutContent() {
                     setAddress(e.target.value);
                     if (addressError) setAddressError(null);
                   }}
-                  className={`w-full border px-3.5 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none ${
+                  className={`w-full border px-3.5 py-2.5 text-xs text-ink focus:bg-white focus:outline-none ${
                     addressError
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                      : 'border-[#D6CFC5] bg-[#FAF7F2]/50 focus:border-[#C5A059]'
+                      : 'border-line-strong bg-canvas/50 focus:border-accent'
                   }`}
                 />
                 {addressError && (
@@ -1164,7 +1164,7 @@ function CheckoutContent() {
 
               {/* Delivery Zone Selector */}
               <div>
-                <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917] mb-2">
+                <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink mb-2">
                   {t.checkout.deliveryZone}
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label={t.checkout.deliveryZone}>
@@ -1181,19 +1181,19 @@ function CheckoutContent() {
                     }}
                     className={`cursor-pointer border p-4 flex items-center justify-between transition ${
                       deliveryZone === 'inside_dhaka'
-                        ? 'border-[#C5A059] bg-[#FAF7F2]'
-                        : 'border-[#E7E0D6] hover:border-[#1C1917]'
+                        ? 'border-accent bg-canvas'
+                        : 'border-line hover:border-brand'
                     }`}
                   >
                     <div>
-                      <div className="font-semibold text-[#1C1917]">{withoutPrice(t.checkout.insideDhaka)}</div>
+                      <div className="font-semibold text-ink">{withoutPrice(t.checkout.insideDhaka)}</div>
                     </div>
                     {subtotal >= FREE_DELIVERY_THRESHOLD ? (
                       <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                         {t.checkout.freeShippingBadge}
                       </span>
                     ) : (
-                      <span className="font-serif-display text-lg font-bold text-[#1C1917]">৳60</span>
+                      <span className="font-serif-display text-lg font-bold text-ink">৳60</span>
                     )}
                   </div>
 
@@ -1210,19 +1210,19 @@ function CheckoutContent() {
                     }}
                     className={`cursor-pointer border p-4 flex items-center justify-between transition ${
                       deliveryZone === 'outside_dhaka'
-                        ? 'border-[#C5A059] bg-[#FAF7F2]'
-                        : 'border-[#E7E0D6] hover:border-[#1C1917]'
+                        ? 'border-accent bg-canvas'
+                        : 'border-line hover:border-brand'
                     }`}
                   >
                     <div>
-                      <div className="font-semibold text-[#1C1917]">{withoutPrice(t.checkout.outsideDhaka)}</div>
+                      <div className="font-semibold text-ink">{withoutPrice(t.checkout.outsideDhaka)}</div>
                     </div>
                     {subtotal >= FREE_DELIVERY_THRESHOLD ? (
                       <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                         {t.checkout.freeShippingBadge}
                       </span>
                     ) : (
-                      <span className="font-serif-display text-lg font-bold text-[#1C1917]">৳120</span>
+                      <span className="font-serif-display text-lg font-bold text-ink">৳120</span>
                     )}
                   </div>
                 </div>
@@ -1230,10 +1230,10 @@ function CheckoutContent() {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                     {t.checkout.notes}
                   </label>
-                  <span className="text-[10px] text-[#78716C] font-mono">
+                  <span className="text-[10px] text-ink-muted font-mono">
                     {notes.length}/200
                   </span>
                 </div>
@@ -1243,16 +1243,16 @@ function CheckoutContent() {
                   placeholder={t.checkout.notesPlaceholder}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 px-3.5 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059]"
+                  className="w-full border border-line-strong bg-canvas/50 px-3.5 py-2.5 text-xs text-ink focus:bg-white focus:outline-none focus:border-accent"
                 />
               </div>
             </div>
           </div>
 
           {/* Payment Method Card: bKash & Card Preferred + COD */}
-          <div className="border border-[#E7E0D6] bg-white p-6 sm:p-8">
+          <div className="border border-line bg-white p-6 sm:p-8">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9A7B3E]">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-accent-strong">
                 2. {t.checkout.selectPayment}
               </h2>
             </div>
@@ -1261,7 +1261,7 @@ function CheckoutContent() {
               {/* 1. bKash Manual Send Money + TrxID Collection (Preferred) */}
               <div
                 className={`border transition ${
-                  paymentMethod === 'bkash' ? 'border-[#C5A059] bg-[#FAF7F2]' : 'border-[#E7E0D6]'
+                  paymentMethod === 'bkash' ? 'border-accent bg-canvas' : 'border-line'
                 }`}
               >
                 <label className="flex items-center justify-between p-4 cursor-pointer">
@@ -1271,7 +1271,7 @@ function CheckoutContent() {
                       name="payment"
                       checked={paymentMethod === 'bkash'}
                       onChange={() => setPaymentMethod('bkash')}
-                      className="accent-[#1C1917]"
+                      className="accent-brand"
                     />
                     <div>
                       <div className="flex items-center gap-2">
@@ -1280,7 +1280,7 @@ function CheckoutContent() {
                           Save ৳10
                         </span>
                       </div>
-                      <div className="text-[#78716C] text-[11px] mt-0.5">
+                      <div className="text-ink-muted text-[11px] mt-0.5">
                         {t.checkout.bkashDesc}
                       </div>
                     </div>
@@ -1289,7 +1289,7 @@ function CheckoutContent() {
                 </label>
 
                 {paymentMethod === 'bkash' && (
-                  <div className="px-4 pb-5 pt-3 border-t border-[#E7E0D6]/80 bg-white space-y-4">
+                  <div className="px-4 pb-5 pt-3 border-t border-line/80 bg-white space-y-4">
                     {/* Step-by-step bKash Number Box */}
                     <div className="border border-pink-200 bg-pink-50/50 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div>
@@ -1300,8 +1300,8 @@ function CheckoutContent() {
                           <span className="font-mono text-lg font-bold text-pink-700">
                             {storeBkashNumber}
                           </span>
-                          <span className="text-[11px] text-[#78716C]">
-                            • {t.checkout.total}: <strong className="text-[#1C1917]">{formatBDT(total)}</strong>
+                          <span className="text-[11px] text-ink-muted">
+                            • {t.checkout.total}: <strong className="text-ink">{formatBDT(total)}</strong>
                           </span>
                         </div>
                       </div>
@@ -1328,10 +1328,10 @@ function CheckoutContent() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                          <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink">
                             {withoutRequiredMark(t.checkout.trxId)} <span className="text-rose-600">*</span>
                           </label>
-                          <span className="text-[9px] text-[#78716C] font-mono">
+                          <span className="text-[9px] text-ink-muted font-mono">
                             {trxId.length}/15
                           </span>
                         </div>
@@ -1362,10 +1362,10 @@ function CheckoutContent() {
 
                       <div>
                         <div className="flex items-center justify-between mb-1">
-                          <label className="block text-[10px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                          <label className="block text-[10px] font-semibold uppercase tracking-wider text-ink">
                             {t.checkout.senderPhone}
                           </label>
-                          <span className="text-[9px] text-[#78716C] font-mono">
+                          <span className="text-[9px] text-ink-muted font-mono">
                             {bkashSenderNumber.length}/11
                           </span>
                         </div>
@@ -1382,7 +1382,7 @@ function CheckoutContent() {
                           className={`w-full border px-3.5 py-2 text-xs font-mono focus:outline-none ${
                             senderPhoneError
                               ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                              : 'border-[#D6CFC5] focus:border-pink-600'
+                              : 'border-line-strong focus:border-pink-600'
                           }`}
                         />
                         {senderPhoneError && (
@@ -1401,7 +1401,7 @@ function CheckoutContent() {
               {SHOW_CARD_PAYMENT && (
                 <div
                   className={`border transition ${
-                    paymentMethod === 'card' ? 'border-[#C5A059] bg-[#FAF7F2]' : 'border-[#E7E0D6]'
+                    paymentMethod === 'card' ? 'border-accent bg-canvas' : 'border-line'
                   }`}
                 >
                   <label className="flex items-center justify-between p-4 cursor-pointer">
@@ -1411,20 +1411,20 @@ function CheckoutContent() {
                         name="payment"
                         checked={paymentMethod === 'card'}
                         onChange={() => setPaymentMethod('card')}
-                        className="accent-[#1C1917]"
+                        className="accent-brand"
                       />
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-[#1C1917]">
+                          <span className="font-semibold text-ink">
                             {t.checkout.cardTitle}
                           </span>
                         </div>
-                        <div className="text-[#78716C] text-[11px] mt-0.5">
+                        <div className="text-ink-muted text-[11px] mt-0.5">
                           {t.checkout.cardDesc}
                         </div>
                       </div>
                     </div>
-                    <CreditCard className="w-4 h-4 text-[#9A7B3E] flex-shrink-0" />
+                    <CreditCard className="w-4 h-4 text-accent-strong flex-shrink-0" />
                   </label>
                 </div>
               )}
@@ -1432,7 +1432,7 @@ function CheckoutContent() {
               {/* 3. Cash on Delivery (COD) */}
               <label
                 className={`flex items-center justify-between border p-4 cursor-pointer transition ${
-                  paymentMethod === 'cod' ? 'border-[#C5A059] bg-[#FAF7F2]' : 'border-[#E7E0D6]'
+                  paymentMethod === 'cod' ? 'border-accent bg-canvas' : 'border-line'
                 }`}
               >
                 <div className="flex items-center gap-3">
@@ -1441,21 +1441,21 @@ function CheckoutContent() {
                     name="payment"
                     checked={paymentMethod === 'cod'}
                     onChange={() => setPaymentMethod('cod')}
-                    className="accent-[#1C1917]"
+                    className="accent-brand"
                   />
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-semibold text-[#1C1917]">{t.checkout.codTitle}</span>
+                      <span className="font-semibold text-ink">{t.checkout.codTitle}</span>
                       <span className="border border-amber-300 bg-amber-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-900 rounded-sm">
                         +৳10 COD Fee
                       </span>
                     </div>
-                    <div className="text-[#78716C] text-[11px] mt-0.5">
+                    <div className="text-ink-muted text-[11px] mt-0.5">
                       {t.checkout.codDesc} (includes +৳10 courier COD handling fee)
                     </div>
                   </div>
                 </div>
-                <Truck className="w-4 h-4 text-[#78716C] flex-shrink-0" />
+                <Truck className="w-4 h-4 text-ink-muted flex-shrink-0" />
               </label>
             </div>
           </div>

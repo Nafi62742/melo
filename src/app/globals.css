@@ -1,31 +1,122 @@
 @import "tailwindcss";
 
+/*
+ * ─── Storefront colour system ────────────────────────────────────────────────
+ * Components use token utilities (bg-canvas, text-ink, border-line, bg-brand,
+ * text-accent, bg-night …), never raw hex values. Each token reads a --store-*
+ * variable, and each category theme below sets those variables.
+ *
+ * Which theme applies (see src/core/utils/store-theme.util.ts):
+ *   - default (home, "All pieces"): jewelry
+ *   - a page containing [data-store-theme="x"] switches the whole page, navbar,
+ *     footer and drawers included (via html:has)
+ *   - [data-theme-scope="x"] switches one element and its children (product cards)
+ *
+ * To change a category's colours, edit only its block below.
+ * `inline` makes utilities use var(--store-*) directly, so scoped overrides work.
+ */
+@theme inline {
+  --color-canvas: var(--store-canvas);               /* page background */
+  --color-muted: var(--store-muted);                 /* section bands, soft fills */
+  --color-line: var(--store-line);                   /* borders, dividers */
+  --color-line-strong: var(--store-line-strong);     /* input borders, stronger dividers */
+  --color-ink: var(--store-ink);                     /* main text */
+  --color-ink-muted: var(--store-ink-muted);         /* secondary text */
+  --color-ink-subtle: var(--store-ink-subtle);       /* hints, placeholders, struck prices */
+  --color-brand: var(--store-brand);                 /* primary buttons, active chips, bag */
+  --color-accent: var(--store-accent);               /* icons, highlights, hover borders */
+  --color-accent-strong: var(--store-accent-strong); /* eyebrow text, primary button hover */
+  --color-accent-deep: var(--store-accent-deep);     /* small accent text on light backgrounds */
+  --color-accent-soft: var(--store-accent-soft);     /* light accent fills and borders */
+  --color-accent-muted: var(--store-accent-muted);   /* quiet accent text (navbar tagline) */
+  --color-night: var(--store-night);                 /* footer, announcement bar, dark panels */
+  --color-night-raised: var(--store-night-raised);   /* cards on dark panels */
+  --color-night-hover: var(--store-night-hover);     /* hover on dark panels */
+  --color-night-line: var(--store-night-line);       /* borders on dark panels */
+  --color-night-line-strong: var(--store-night-line-strong);
+  --color-night-deep: var(--store-night-deep);       /* image lightbox backdrop */
+}
+
+/* Jewelry: ivory, espresso and champagne gold (the original MELO boutique look) */
+:root,
+[data-theme-scope='jewelry'] {
+  --store-canvas: #FAF7F2;
+  --store-muted: #F3EDE4;
+  --store-line: #E7E0D6;
+  --store-line-strong: #D6CFC5;
+  --store-ink: #1C1917;
+  --store-ink-muted: #78716C;
+  --store-ink-subtle: #A8A29E;
+  --store-brand: #1C1917;
+  --store-accent: #C5A059;
+  --store-accent-strong: #9A7B3E;
+  --store-accent-deep: #8C6D32;
+  --store-accent-soft: #E6D5B8;
+  --store-accent-muted: #8C7A5B;
+  --store-night: #181512;
+  --store-night-raised: #221E1A;
+  --store-night-hover: #322B23;
+  --store-night-line: #2E2925;
+  --store-night-line-strong: #3E3832;
+  --store-night-deep: #141210;
+}
+
+/* Gadgets: cool white, slate and Royal Cobalt (from the new MELO logo) */
+html:has([data-store-theme='gadgets']),
+[data-theme-scope='gadgets'] {
+  --store-canvas: #F8FAFC;
+  --store-muted: #EEF2F7;
+  --store-line: #E2E8F0;
+  --store-line-strong: #CBD5E1;
+  --store-ink: #0F172A;
+  --store-ink-muted: #64748B;
+  --store-ink-subtle: #94A3B8;
+  --store-brand: #1E3A8A;
+  --store-accent: #1D63D6;
+  --store-accent-strong: #1D4ED8;
+  --store-accent-deep: #1E40AF;
+  --store-accent-soft: #BFDBFE;
+  --store-accent-muted: #475569;
+  --store-night: #0F172A;
+  --store-night-raised: #1E293B;
+  --store-night-hover: #334155;
+  --store-night-line: #1E293B;
+  --store-night-line-strong: #334155;
+  --store-night-deep: #020617;
+}
+
+/* Toys: soft mint, deep teal and Emerald Teal (from the new MELO logo) */
+html:has([data-store-theme='toys']),
+[data-theme-scope='toys'] {
+  --store-canvas: #F6FBF9;
+  --store-muted: #E6F4F0;
+  --store-line: #D5EAE4;
+  --store-line-strong: #B5D8CE;
+  --store-ink: #0B2420;
+  --store-ink-muted: #4B6B65;
+  --store-ink-subtle: #8AA59F;
+  --store-brand: #134E4A;
+  --store-accent: #0D9488;
+  --store-accent-strong: #0F766E;
+  --store-accent-deep: #115E59;
+  --store-accent-soft: #99F6E4;
+  --store-accent-muted: #5B7F78;
+  --store-night: #0B2420;
+  --store-night-raised: #12332E;
+  --store-night-hover: #1A433D;
+  --store-night-line: #1A3B36;
+  --store-night-line-strong: #275049;
+  --store-night-deep: #061512;
+}
+
 :root {
   --font-sans: var(--font-jakarta), 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   --font-serif: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
-
-  /* MELO Editorial Boutique & Light Luxury Theme (Blingg 04 / Jewelix / Deweler Inspired) */
-  --bg-base: #FAF7F2;
-  --bg-surface: #FFFFFF;
-  --bg-muted: #F3EDE4;
-  --bg-dark: #181512;
-  --bg-card: rgba(255, 255, 255, 0.92);
-
-  --text-main: #1C1917;
-  --text-muted: #78716C;
-  --text-subtle: #A8A29E;
-
-  --color-primary: #1C1917;
-  --color-gold: #C5A059;
-  --color-gold-dark: #9A7B3E;
-  --color-gold-light: #E6D5B8;
-
-  --border-subtle: #E7E0D6;
 }
 
 body {
-  background-color: var(--bg-base);
-  color: var(--text-main);
+  background-color: var(--store-canvas);
+  color: var(--store-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -67,44 +158,44 @@ body:has(.admin-theme) {
   border-radius: 9999px 9999px 12px 12px;
 }
 
-/* Boutique Glass & Card Surfaces */
+/* Boutique Glass & Card Surfaces (built from the theme tokens) */
 .glass-nav {
-  background: rgba(250, 247, 242, 0.92);
+  background: color-mix(in srgb, var(--store-canvas) 92%, transparent);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(231, 224, 214, 0.9);
+  border-bottom: 1px solid color-mix(in srgb, var(--store-line) 90%, transparent);
 }
 
 .glass-card {
   background: #FFFFFF;
-  border: 1px solid #E7E0D6;
-  box-shadow: 0 6px 24px -6px rgba(28, 25, 23, 0.04);
+  border: 1px solid var(--store-line);
+  box-shadow: 0 6px 24px -6px color-mix(in srgb, var(--store-ink) 4%, transparent);
   transition: all 0.4s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .glass-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 16px 36px -8px rgba(28, 25, 23, 0.09);
-  border-color: #C5A059;
+  box-shadow: 0 16px 36px -8px color-mix(in srgb, var(--store-ink) 9%, transparent);
+  border-color: var(--store-accent);
 }
 
 /* Editorial Gold Accents & Badges */
 .aurora-gradient-text {
-  background: linear-gradient(135deg, #9A7B3E 0%, #C5A059 50%, #785A28 100%);
+  background: linear-gradient(135deg, var(--store-accent-strong) 0%, var(--store-accent) 50%, var(--store-accent-deep) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .aurora-badge {
-  background: rgba(197, 160, 89, 0.12);
-  border: 1px solid rgba(197, 160, 89, 0.35);
-  color: #8C6D32;
+  background: color-mix(in srgb, var(--store-accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--store-accent) 35%, transparent);
+  color: var(--store-accent-deep);
 }
 
 /* Luxury Boutique Buttons */
 .boutique-btn-primary {
-  background-color: #1C1917;
-  color: #FAF7F2;
+  background-color: var(--store-brand);
+  color: var(--store-canvas);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   font-size: 0.75rem;
@@ -113,14 +204,14 @@ body:has(.admin-theme) {
 }
 
 .boutique-btn-primary:hover {
-  background-color: #9A7B3E;
+  background-color: var(--store-accent-strong);
   color: #FFFFFF;
 }
 
 .boutique-btn-outline {
   background-color: transparent;
-  color: #1C1917;
-  border: 1px solid #1C1917;
+  color: var(--store-brand);
+  border: 1px solid var(--store-brand);
   letter-spacing: 0.16em;
   text-transform: uppercase;
   font-size: 0.75rem;
@@ -129,8 +220,8 @@ body:has(.admin-theme) {
 }
 
 .boutique-btn-outline:hover {
-  background-color: #1C1917;
-  color: #FAF7F2;
+  background-color: var(--store-brand);
+  color: var(--store-canvas);
 }
 
 /* Viewport Scroll Reveal */

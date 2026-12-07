@@ -35,8 +35,8 @@ export function AccountFeature() {
   if (!isMounted) {
     return (
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-20 flex flex-col items-center justify-center min-h-[40vh]">
-        <div className="w-8 h-8 border-2 border-[#C5A059] border-t-transparent rounded-full animate-spin mb-3" />
-        <span className="text-xs uppercase tracking-widest text-[#78716C] font-mono">
+        <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mb-3" />
+        <span className="text-xs uppercase tracking-widest text-ink-muted font-mono">
           Loading Account Portal...
         </span>
       </div>
@@ -338,30 +338,30 @@ function AccountContent() {
     <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 md:py-16">
       <Link
         href="/shop"
-        className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#78716C] hover:text-[#1C1917] mb-6"
+        className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted hover:text-ink mb-6"
       >
         <ArrowLeft className="w-3.5 h-3.5" />
         <span>{t.checkout.continueShopping}</span>
       </Link>
 
       {toastMessage && (
-        <div className="mb-6 flex items-center gap-2 border border-[#C5A059] bg-white px-4 py-3 text-xs font-medium text-[#1C1917] shadow-sm">
-          <CheckCircle2 className="w-4 h-4 text-[#9A7B3E]" />
+        <div className="mb-6 flex items-center gap-2 border border-accent bg-white px-4 py-3 text-xs font-medium text-ink shadow-sm">
+          <CheckCircle2 className="w-4 h-4 text-accent-strong" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {redirectUrl && customer && (
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-[#C5A059] bg-[#FAF7F2] p-4 text-xs">
+        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-accent bg-canvas p-4 text-xs">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#9A7B3E] shrink-0" />
-            <span className="text-[#1C1917] font-medium">
+            <CheckCircle2 className="w-4 h-4 text-accent-strong shrink-0" />
+            <span className="text-ink font-medium">
               You are signed in as <strong>{customer.fullName}</strong>. Ready to proceed?
             </span>
           </div>
           <Link
             href={redirectUrl}
-            className="inline-flex items-center justify-center rounded bg-[#1C1917] px-4 py-2 text-[11px] font-semibold text-white uppercase tracking-wider hover:bg-[#9A7B3E] transition shrink-0"
+            className="inline-flex items-center justify-center rounded bg-brand px-4 py-2 text-[11px] font-semibold text-white uppercase tracking-wider hover:bg-accent-strong transition shrink-0"
           >
             Return to Checkout →
           </Link>
@@ -371,21 +371,21 @@ function AccountContent() {
       {!customer ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
           {/* Left Column: Customer Login / Registration Card */}
-          <div className="lg:col-span-7 border border-[#E7E0D6] bg-white p-8 shadow-sm">
-            <div className="border-b border-[#E7E0D6] pb-4 mb-6">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9A7B3E] block">
+          <div className="lg:col-span-7 border border-line bg-white p-8 shadow-sm">
+            <div className="border-b border-line pb-4 mb-6">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-accent-strong block">
                 {t.account.portalTitle}
               </span>
-              <h1 className="font-serif-display text-3xl font-medium text-[#1C1917] mt-1">
+              <h1 className="font-serif-display text-3xl font-medium text-ink mt-1">
                 {authMode === 'login' ? t.account.signInTitle : t.account.registerTitle}
               </h1>
-              <p className="text-xs text-[#78716C] mt-1">
+              <p className="text-xs text-ink-muted mt-1">
                 {t.account.portalSubtitle}
               </p>
             </div>
 
             {/* Login / Register Toggle Tabs */}
-            <div className="inline-flex border border-[#E7E0D6] p-1 bg-[#FAF7F2] mb-6">
+            <div className="inline-flex border border-line p-1 bg-canvas mb-6">
               <button
                 type="button"
                 onClick={() => {
@@ -394,8 +394,8 @@ function AccountContent() {
                 }}
                 className={`px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider cursor-pointer ${
                   authMode === 'login'
-                    ? 'bg-[#1C1917] text-[#FAF7F2]'
-                    : 'text-[#78716C] hover:text-[#1C1917]'
+                    ? 'bg-brand text-canvas'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 {t.account.signIn}
@@ -408,8 +408,8 @@ function AccountContent() {
                 }}
                 className={`px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider cursor-pointer ${
                   authMode === 'register'
-                    ? 'bg-[#1C1917] text-[#FAF7F2]'
-                    : 'text-[#78716C] hover:text-[#1C1917]'
+                    ? 'bg-brand text-canvas'
+                    : 'text-ink-muted hover:text-ink'
                 }`}
               >
                 {t.account.register}
@@ -427,10 +427,10 @@ function AccountContent() {
               {authMode === 'register' && (
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                       {t.account.fullName} <span className="text-rose-600">*</span>
                     </label>
-                    <span className="text-[10px] text-[#78716C] font-mono">
+                    <span className="text-[10px] text-ink-muted font-mono">
                       {fullName.length}/30
                     </span>
                   </div>
@@ -444,10 +444,10 @@ function AccountContent() {
                       if (nameError) setNameError(null);
                     }}
                     placeholder={t.account.fullNamePlaceholder}
-                    className={`w-full border px-3.5 py-2.5 text-xs text-[#1C1917] focus:outline-none ${
+                    className={`w-full border px-3.5 py-2.5 text-xs text-ink focus:outline-none ${
                       nameError
                         ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                        : 'border-[#D6CFC5] bg-white focus:border-[#C5A059]'
+                        : 'border-line-strong bg-white focus:border-accent'
                     }`}
                   />
                   {nameError && (
@@ -461,11 +461,11 @@ function AccountContent() {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                     {authMode === 'login' ? 'Mobile Number or Email Address' : t.account.mobileNumber}{' '}
                     <span className="text-rose-600">*</span>
                   </label>
-                  <span className="text-[10px] text-[#78716C] font-mono">
+                  <span className="text-[10px] text-ink-muted font-mono">
                     {authMode === 'login' ? `${phone.length}/30` : `${phone.length}/11 digits`}
                   </span>
                 </div>
@@ -486,12 +486,12 @@ function AccountContent() {
                       ? '017XXXXXXXX or user@example.com'
                       : t.account.mobilePlaceholder
                   }
-                  className={`w-full border px-3.5 py-2.5 text-xs text-[#1C1917] ${
+                  className={`w-full border px-3.5 py-2.5 text-xs text-ink ${
                     authMode === 'login' && !phone.includes('@') ? 'font-mono' : ''
                   } focus:outline-none ${
                     phoneError
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                      : 'border-[#D6CFC5] bg-white focus:border-[#C5A059]'
+                      : 'border-line-strong bg-white focus:border-accent'
                   }`}
                 />
                 {phoneError ? (
@@ -500,7 +500,7 @@ function AccountContent() {
                     <span>{phoneError}</span>
                   </p>
                 ) : (
-                  <p className="mt-1 text-[10px] text-[#A8A29E]">
+                  <p className="mt-1 text-[10px] text-ink-subtle">
                     {authMode === 'login'
                       ? 'Enter your registered mobile phone number or email address'
                       : 'Standard 11-digit mobile number (e.g., 017XXXXXXXX)'}
@@ -510,10 +510,10 @@ function AccountContent() {
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                     {t.account.password} <span className="text-rose-600">*</span>
                   </label>
-                  <span className="text-[10px] text-[#78716C] font-mono">
+                  <span className="text-[10px] text-ink-muted font-mono">
                     {password.length}/40
                   </span>
                 </div>
@@ -527,10 +527,10 @@ function AccountContent() {
                     if (passwordError) setPasswordError(null);
                   }}
                   placeholder={t.account.passwordPlaceholder}
-                  className={`w-full border px-3.5 py-2.5 text-xs text-[#1C1917] focus:outline-none ${
+                  className={`w-full border px-3.5 py-2.5 text-xs text-ink focus:outline-none ${
                     passwordError
                       ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                      : 'border-[#D6CFC5] bg-white focus:border-[#C5A059]'
+                      : 'border-line-strong bg-white focus:border-accent'
                   }`}
                 />
                 {passwordError ? (
@@ -539,7 +539,7 @@ function AccountContent() {
                     <span>{passwordError}</span>
                   </p>
                 ) : authMode === 'register' ? (
-                  <p className="mt-1 text-[10px] text-[#A8A29E]">
+                  <p className="mt-1 text-[10px] text-ink-subtle">
                     Minimum 6 characters
                   </p>
                 ) : null}
@@ -549,10 +549,10 @@ function AccountContent() {
                 <>
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
-                        {t.account.email} <span className="text-[#A8A29E] font-normal lowercase">(optional — for digital invoices)</span>
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
+                        {t.account.email} <span className="text-ink-subtle font-normal lowercase">(optional — for digital invoices)</span>
                       </label>
-                      <span className="text-[10px] text-[#78716C] font-mono">
+                      <span className="text-[10px] text-ink-muted font-mono">
                         {email.length}/100
                       </span>
                     </div>
@@ -565,10 +565,10 @@ function AccountContent() {
                         if (emailError) setEmailError(null);
                       }}
                       placeholder={t.account.emailPlaceholder}
-                      className={`w-full border px-3.5 py-2.5 text-xs text-[#1C1917] focus:outline-none ${
+                      className={`w-full border px-3.5 py-2.5 text-xs text-ink focus:outline-none ${
                         emailError
                           ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                          : 'border-[#D6CFC5] bg-white focus:border-[#C5A059]'
+                          : 'border-line-strong bg-white focus:border-accent'
                       }`}
                     />
                     {emailError && (
@@ -581,10 +581,10 @@ function AccountContent() {
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917]">
+                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
                         {t.account.defaultAddress} <span className="text-rose-600">*</span>
                       </label>
-                      <span className="text-[10px] text-[#78716C] font-mono">
+                      <span className="text-[10px] text-ink-muted font-mono">
                         {address.length}/250
                       </span>
                     </div>
@@ -598,10 +598,10 @@ function AccountContent() {
                         if (addressError) setAddressError(null);
                       }}
                       placeholder={t.account.addressPlaceholder}
-                      className={`w-full border px-3.5 py-2.5 text-xs text-[#1C1917] focus:outline-none ${
+                      className={`w-full border px-3.5 py-2.5 text-xs text-ink focus:outline-none ${
                         addressError
                           ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                          : 'border-[#D6CFC5] bg-white focus:border-[#C5A059]'
+                          : 'border-line-strong bg-white focus:border-accent'
                       }`}
                     />
                     {addressError && (
@@ -613,13 +613,13 @@ function AccountContent() {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917] mb-1.5">
+                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink mb-1.5">
                       {t.account.deliveryLocation}
                     </label>
                     <select
                       value={deliveryZone}
                       onChange={(e) => setDeliveryZone(e.target.value as DeliveryZone)}
-                      className="w-full border border-[#D6CFC5] bg-white px-3.5 py-2.5 text-xs font-medium text-[#1C1917] focus:outline-none focus:border-[#C5A059]"
+                      className="w-full border border-line-strong bg-white px-3.5 py-2.5 text-xs font-medium text-ink focus:outline-none focus:border-accent"
                     >
                       <option value="inside_dhaka">{t.account.insideDhaka} (৳60)</option>
                       <option value="outside_dhaka">{t.account.outsideDhaka} (৳120)</option>
@@ -643,15 +643,15 @@ function AccountContent() {
           </div>
 
           {/* Right Column: Instant Order Tracking Lookup (Guest or by Ref/Phone) */}
-          <div className="lg:col-span-5 border border-[#E7E0D6] bg-white p-7 space-y-6 shadow-sm">
+          <div className="lg:col-span-5 border border-line bg-white p-7 space-y-6 shadow-sm">
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9A7B3E] block">
+              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-strong block">
                 {t.account.trackQuickTitle}
               </span>
-              <h2 className="font-serif-display text-2xl font-medium text-[#1C1917] mt-1">
+              <h2 className="font-serif-display text-2xl font-medium text-ink mt-1">
                 {t.account.trackButton}
               </h2>
-              <p className="text-xs text-[#78716C] mt-1">
+              <p className="text-xs text-ink-muted mt-1">
                 {t.account.trackQuickSubtitle}
               </p>
             </div>
@@ -663,9 +663,9 @@ function AccountContent() {
                   placeholder={t.account.trackSearchPlaceholder}
                   value={lookupOrderNo}
                   onChange={(e) => setLookupOrderNo(e.target.value)}
-                  className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 pl-9 pr-3 py-2.5 text-xs font-mono uppercase text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059]"
+                  className="w-full border border-line-strong bg-canvas/50 pl-9 pr-3 py-2.5 text-xs font-mono uppercase text-ink focus:bg-white focus:outline-none focus:border-accent"
                 />
-                <Search className="w-3.5 h-3.5 text-[#78716C] absolute left-3 top-3" />
+                <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-3" />
               </div>
               <button type="submit" className="boutique-btn-primary px-5 py-2.5 cursor-pointer">
                 {t.account.trackButton}
@@ -681,7 +681,7 @@ function AccountContent() {
 
             {lookupResults.length > 0 && (
               <div className="space-y-4 pt-2">
-                <div className="text-xs font-semibold text-[#1C1917]">
+                <div className="text-xs font-semibold text-ink">
                   Found {lookupResults.length} matching order{lookupResults.length > 1 ? 's' : ''}:
                 </div>
                 {lookupResults.map((order) => (
@@ -703,22 +703,22 @@ function AccountContent() {
         /* Authenticated Customer Dashboard */
         <div className="space-y-8">
           {/* Top Customer Profile Banner */}
-          <div className="border border-[#E7E0D6] bg-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="border border-line bg-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center border border-[#C5A059] bg-[#FAF7F2] text-[#9A7B3E]">
+              <div className="flex h-12 w-12 items-center justify-center border border-accent bg-canvas text-accent-strong">
                 <User className="w-5 h-5" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h1 className="font-serif-display text-2xl sm:text-3xl font-medium text-[#1C1917]">
+                  <h1 className="font-serif-display text-2xl sm:text-3xl font-medium text-ink">
                     {customer.fullName}
                   </h1>
-                  <span className="border border-[#E6D5B8] bg-[#FAF7F2] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#9A7B3E]">
+                  <span className="border border-accent-soft bg-canvas px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-strong">
                     Verified Member
                   </span>
                 </div>
-                <p className="text-xs text-[#78716C] mt-0.5">
-                  Phone: <strong className="text-[#1C1917]">{customer.phone}</strong>
+                <p className="text-xs text-ink-muted mt-0.5">
+                  Phone: <strong className="text-ink">{customer.phone}</strong>
                   {customer.defaultAddress ? ` • ${customer.defaultAddress}` : ''}
                 </p>
               </div>
@@ -726,7 +726,7 @@ function AccountContent() {
 
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 border border-[#E7E0D6] bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-[#78716C] hover:border-red-400 hover:text-red-700 transition cursor-pointer self-start sm:self-auto"
+              className="inline-flex items-center gap-1.5 border border-line bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted hover:border-red-400 hover:text-red-700 transition cursor-pointer self-start sm:self-auto"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>{t.account.signOut}</span>
@@ -734,12 +734,12 @@ function AccountContent() {
           </div>
 
           {/* Quick Order Lookup while Logged In */}
-          <div className="border border-[#E7E0D6] bg-white p-6 space-y-4">
+          <div className="border border-line bg-white p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h3 className="font-serif-display text-lg font-semibold text-[#1C1917]">
+              <h3 className="font-serif-display text-lg font-semibold text-ink">
                 {t.account.trackQuickTitle}
               </h3>
-              <span className="text-xs text-[#78716C]">
+              <span className="text-xs text-ink-muted">
                 {t.account.trackQuickSubtitle}
               </span>
             </div>
@@ -750,9 +750,9 @@ function AccountContent() {
                   placeholder={t.account.trackSearchPlaceholder}
                   value={lookupOrderNo}
                   onChange={(e) => setLookupOrderNo(e.target.value)}
-                  className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 pl-9 pr-3 py-2 text-xs font-mono uppercase text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059]"
+                  className="w-full border border-line-strong bg-canvas/50 pl-9 pr-3 py-2 text-xs font-mono uppercase text-ink focus:bg-white focus:outline-none focus:border-accent"
                 />
-                <Search className="w-3.5 h-3.5 text-[#78716C] absolute left-3 top-2.5" />
+                <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-2.5" />
               </div>
               <button type="submit" className="boutique-btn-primary px-4 py-2 text-xs cursor-pointer">
                 {t.account.trackButton}
@@ -763,22 +763,22 @@ function AccountContent() {
           {/* Customer Orders List */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-serif-display text-2xl font-medium text-[#1C1917]">
+              <h2 className="font-serif-display text-2xl font-medium text-ink">
                 {t.account.myOrders} ({orders.length})
               </h2>
-              <span className="text-xs text-[#78716C]">
+              <span className="text-xs text-ink-muted">
                 Synced with your mobile number {customer.phone}
               </span>
             </div>
 
             {orders.length === 0 ? (
-              <div className="border border-[#E7E0D6] bg-white p-12 text-center">
-                <Package className="w-10 h-10 text-[#C5A059] mx-auto mb-3 stroke-[1.5]" />
-                <h3 className="font-serif-display text-2xl font-medium text-[#1C1917]">
+              <div className="border border-line bg-white p-12 text-center">
+                <Package className="w-10 h-10 text-accent mx-auto mb-3 stroke-[1.5]" />
+                <h3 className="font-serif-display text-2xl font-medium text-ink">
                   No Orders Placed Yet for {customer.phone}
                 </h3>
-                <p className="text-xs text-[#78716C] mt-1 max-w-md mx-auto">
-                  When you check out on MELO using <strong className="text-[#1C1917]">{customer.phone}</strong>, your deliveries, bKash verification, and courier consignment details will appear here automatically.
+                <p className="text-xs text-ink-muted mt-1 max-w-md mx-auto">
+                  When you check out on MELO using <strong className="text-ink">{customer.phone}</strong>, your deliveries, bKash verification, and courier consignment details will appear here automatically.
                 </p>
                 <Link href="/shop" className="inline-block mt-5 boutique-btn-primary px-6 py-3">
                   Explore Collection
@@ -846,15 +846,15 @@ function OrderTrackingDisplayCard({
   const currentStep = getStepIndex(order.status);
 
   return (
-    <div className="border border-[#E7E0D6] bg-white p-6 space-y-5 shadow-sm">
+    <div className="border border-line bg-white p-6 space-y-5 shadow-sm">
       {/* 1. Order Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E7E0D6] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
         <div>
           <div className="flex items-center gap-2.5">
-            <span className="font-mono text-base font-bold text-[#1C1917]">
+            <span className="font-mono text-base font-bold text-ink">
               {order.orderNumber}
             </span>
-            <span className="border border-[#E6D5B8] bg-[#FAF7F2] px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#9A7B3E]">
+            <span className="border border-accent-soft bg-canvas px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-strong">
               {order.paymentMethod.toUpperCase()}
             </span>
             {order.customer.orderSource && order.customer.orderSource !== 'website' && (
@@ -863,17 +863,17 @@ function OrderTrackingDisplayCard({
               </span>
             )}
           </div>
-          <div className="text-[11px] text-[#78716C] mt-0.5" suppressHydrationWarning>
+          <div className="text-[11px] text-ink-muted mt-0.5" suppressHydrationWarning>
             Placed on {new Date(order.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           <div className="text-right">
-            <div className="text-[10px] uppercase tracking-wider text-[#78716C]">
+            <div className="text-[10px] uppercase tracking-wider text-ink-muted">
               {t.checkout.totalAmount}
             </div>
-            <div className="font-serif-display text-xl font-bold text-[#1C1917]">
+            <div className="font-serif-display text-xl font-bold text-ink">
               {formatBDT(order.total)}
             </div>
           </div>
@@ -938,15 +938,15 @@ function OrderTrackingDisplayCard({
                   <div
                     className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold border transition ${
                       isPassed
-                        ? 'bg-[#1C1917] text-[#FAF7F2] border-[#1C1917]'
-                        : 'bg-white text-[#A8A29E] border-[#E7E0D6]'
+                        ? 'bg-brand text-canvas border-brand'
+                        : 'bg-white text-ink-subtle border-line'
                     } ${isCurrent ? currentRingColor : ''}`}
                   >
                     {isPassed ? '✓' : idx + 1}
                   </div>
                   <span
                     className={`mt-1.5 text-[10px] font-semibold tracking-tight ${
-                      isPassed ? 'text-[#1C1917]' : 'text-[#A8A29E]'
+                      isPassed ? 'text-ink' : 'text-ink-subtle'
                     }`}
                   >
                     {st.label}
@@ -964,20 +964,20 @@ function OrderTrackingDisplayCard({
 
       {/* 3. Live Courier Tracking Banner (Pathao / Steadfast / etc.) */}
       {(order.trackingNumber || order.courierName) && (
-        <div className="border border-[#C5A059] bg-[#FAF7F2] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+        <div className="border border-accent bg-canvas p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
           <div>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#9A7B3E]">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-strong">
               Courier Consignment Details
             </div>
-            <div className="font-semibold text-sm text-[#1C1917] mt-0.5">
-              Shipped via <span className="text-[#9A7B3E] font-bold">{order.courierName || 'Partner Courier'}</span>
+            <div className="font-semibold text-sm text-ink mt-0.5">
+              Shipped via <span className="text-accent-strong font-bold">{order.courierName || 'Partner Courier'}</span>
             </div>
-            <div className="font-mono text-xs font-bold text-[#1C1917] mt-0.5">
+            <div className="font-mono text-xs font-bold text-ink mt-0.5">
               Consignment ID: {order.trackingNumber || 'Available upon pickup'}
             </div>
             {order.estimatedDelivery && (
-              <div className="text-[11px] text-[#78716C] mt-0.5">
-                Estimated Delivery: <strong className="text-[#1C1917]">{order.estimatedDelivery}</strong>
+              <div className="text-[11px] text-ink-muted mt-0.5">
+                Estimated Delivery: <strong className="text-ink">{order.estimatedDelivery}</strong>
               </div>
             )}
           </div>
@@ -997,28 +997,28 @@ function OrderTrackingDisplayCard({
       )}
 
       {/* 4. Customer Delivery Address & Zone Info */}
-      <div className="text-xs text-[#78716C] border-t border-[#E7E0D6] pt-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="text-xs text-ink-muted border-t border-line pt-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
-          <MapPin className="w-3.5 h-3.5 text-[#9A7B3E]" />
+          <MapPin className="w-3.5 h-3.5 text-accent-strong" />
           <span>
-            Deliver to: <strong className="text-[#1C1917]">{order.customer.fullName}</strong> • {order.customer.address} (
+            Deliver to: <strong className="text-ink">{order.customer.fullName}</strong> • {order.customer.address} (
             {order.customer.deliveryZone === 'inside_dhaka' ? 'Inside Dhaka ৳60' : 'Outside Dhaka ৳120'})
           </span>
         </div>
         <div className="flex items-center gap-1">
-          <Phone className="w-3 h-3 text-[#9A7B3E]" />
+          <Phone className="w-3 h-3 text-accent-strong" />
           <span>{order.customer.phone}</span>
         </div>
       </div>
 
       {/* 5. Products in this Order */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 border-t border-[#E7E0D6] pt-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 border-t border-line pt-3">
         {order.items.map((item, idx) => (
           <div
             key={idx}
-            className="flex items-center gap-3 border border-[#E7E0D6] bg-[#FAF7F2]/50 p-2.5"
+            className="flex items-center gap-3 border border-line bg-canvas/50 p-2.5"
           >
-            <div className="relative h-12 w-10 flex-shrink-0 overflow-hidden bg-[#F3EDE4]">
+            <div className="relative h-12 w-10 flex-shrink-0 overflow-hidden bg-muted">
               <SafeImage
                 src={item.product.imageUrl}
                 alt={item.product.name}
@@ -1028,8 +1028,8 @@ function OrderTrackingDisplayCard({
               />
             </div>
             <div className="min-w-0 flex-1 text-xs">
-              <div className="font-medium text-[#1C1917] truncate">{item.product.name}</div>
-              <div className="text-[11px] text-[#78716C]">
+              <div className="font-medium text-ink truncate">{item.product.name}</div>
+              <div className="text-[11px] text-ink-muted">
                 Qty: {item.quantity} × {formatBDT(item.product.priceBDT)}
               </div>
             </div>
@@ -1038,9 +1038,9 @@ function OrderTrackingDisplayCard({
       </div>
 
       {/* 6. bKash TrxID & Payment Status Bar */}
-      <div className="border-t border-[#E7E0D6] pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+      <div className="border-t border-line pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="font-semibold text-[#1C1917]">Payment:</span>
+          <span className="font-semibold text-ink">Payment:</span>
           <span
             className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${
               order.paymentStatus === 'verified'
@@ -1082,7 +1082,7 @@ function OrderTrackingDisplayCard({
             placeholder={order.trxId ? 'Update bKash TrxID' : 'Add bKash TrxID'}
             value={editingTrx}
             onChange={(e) => onChangeTrx(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 15))}
-            className="border border-[#D6CFC5] bg-[#FAF7F2]/60 px-2.5 py-1.5 text-xs font-mono uppercase text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059] w-44"
+            className="border border-line-strong bg-canvas/60 px-2.5 py-1.5 text-xs font-mono uppercase text-ink focus:bg-white focus:outline-none focus:border-accent w-44"
           />
           <button
             type="button"

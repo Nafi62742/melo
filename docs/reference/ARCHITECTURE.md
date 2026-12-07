@@ -238,6 +238,16 @@ Admin colours and the shared button and input classes live in `admin.palette.ts`
 | `safe-image` | **Every product image.** Drop-in wrapper for `next/image` that shows `public/images/fallback-product.svg` when the URL is empty or fails to load |
 | `floating-chat`, `hero-slideshow` | **Not currently imported anywhere** (kept for reuse) |
 
+### Storefront colours and category themes
+
+- **No hex colours in storefront components.** Use the token utilities defined with `@theme inline` in `src/app/globals.css`: `bg-canvas`, `bg-muted`, `border-line`, `border-line-strong`, `text-ink`, `text-ink-muted`, `text-ink-subtle`, `bg-brand` (primary buttons, active chips), `text-accent`, `text-accent-strong`, `text-accent-deep`, `bg-accent-soft`, `text-accent-muted`, and the dark scale `bg-night`, `bg-night-raised`, `hover:bg-night-hover`, `border-night-line`, `border-night-line-strong`, `bg-night-deep`. Opacity modifiers work (`bg-accent/25`). `eslint.config.mjs` enforces this. Only WhatsApp, Messenger and Facebook brand colours are allowed.
+- **Palettes:** each token reads a `--store-*` variable. `globals.css` sets those variables three times: **jewelry** (default, on `:root`), **gadgets** and **toys**.
+- **Which palette applies:** `storeThemeForCategory(slug)` in `src/core/utils/store-theme.util.ts` checks the explicit `THEME_BY_CATEGORY` list, then keywords, and otherwise returns jewelry.
+  - `data-store-theme` on a page root (catalog uses the selected category; product detail uses `product.category`) switches the whole document through `html:has([data-store-theme=…])`, navbar, footer and drawers included.
+  - `data-theme-scope` on an element switches only that subtree. Every `ProductCard` sets it from its product's category.
+  - Home, "All pieces", checkout and account have no marker, so they use jewelry.
+- The admin does not use these tokens. It has its own slate palette (`admin.palette.ts`).
+
 ---
 
 ## 9. Database (Supabase)

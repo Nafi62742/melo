@@ -1,7 +1,7 @@
 # MELO — Storefront Design Upgrade Plan
 
 > [!NOTE]
-> **Status (2026-12-07): proposed, not started.** No storefront code has been changed for this plan.
+> **Status (2026-12-07): in progress.** Done: font fix (finding A) and Phase 1, the colour tokens with a palette per category. Everything else is still proposed.
 > It lines the storefront up with the rebrand that is already partly shipped (commit `197ba8d`: new icon, banner, `site.webmanifest` and page metadata) and with [SOCIAL_MEDIA_UPGRADE_PLAN.md](./SOCIAL_MEDIA_UPGRADE_PLAN.md).
 > The admin is out of scope: it already uses the slate palette in `admin.palette.ts`.
 
@@ -27,7 +27,7 @@ So a visitor who taps a cobalt-and-emerald Facebook post lands on a gold-and-esp
 | # | Finding | Where | Severity |
 | :--- | :--- | :--- | :--- |
 | A | ~~**The brand fonts never loaded.**~~ **Fixed 2026-12-07.** `globals.css` defined `--font-sans`/`--font-serif` in terms of themselves, so everything fell back to the system font. next/font now writes `--font-jakarta`/`--font-cormorant`, and the theme variables point to those. `.font-serif-display` also sets `font-variant-numeric: lining-nums`, because Cormorant's default old-style figures made "J008" read as "Joo8" | `src/app/globals.css`, `src/app/layout.tsx` | Done |
-| B | **939 hard-coded colour values** (`#C5A059`, `#1C1917`, `#FAF7F2`, `#E7E0D6`, …) in 17 storefront files, plus 86 `stone-`/`amber-` classes. Checkout (193), account (124) and navbar (110) have the most. **A recolour cannot be done in one place today** | `src/features/*`, `src/shared/*` | Blocks the rebrand |
+| B | ~~**939 hard-coded colour values** in 17 storefront files.~~ **Fixed 2026-12-07** (Phase 1 below): 1,005 class values and the shared CSS classes now use theme tokens, and a lint rule blocks new hex colours | `src/app/globals.css`, `eslint.config.mjs` | Done |
 | C | The footer shows **"Visa / Mastercard — Preferred"**, and the default meta description says "Card, bKash & Cash on Delivery", but **card payment is turned off** at checkout | `footer.component.tsx:216-234`, `layout.tsx:34` | Misleading to customers |
 | D | **"Comfort & Material"** on the product page shows the ear-clip text for earrings, and *"tarnish-resistant finish for everyday stacking"* for **every other category**. A gadget or toy would get jewellery text | `product-detail.feature.tsx:589-594` | Wrong once new categories launch |
 | E | The invoice email still says "Fine & Light Luxury" and asks about "ear clip sizing" | `src/core/emails/invoice-template.ts:57,127` | Brand mismatch |
@@ -57,12 +57,12 @@ So a visitor who taps a cobalt-and-emerald Facebook post lands on a gold-and-esp
 
 | # | Decision | Recommended | Alternatives |
 | :--- | :--- | :--- | :--- |
-| 1 | **Palette** | **Full rebrand.** Cool white canvas, slate ink, cobalt as the main action colour, emerald for success and secondary accents. Use the cobalt → emerald gradient sparingly: logo, announcement bar, one word in the hero headline | *Hybrid:* keep the warm ivory canvas and swap only the gold for cobalt and emerald. Softer on jewellery photos, but warm ivory with cool blue looks muddy next to the banner |
+| 1 | **Palette** | **Decided (2026-12-07): a palette per category.** Jewelry keeps ivory, espresso and gold. Gadgets use cool white and Royal Cobalt. Toys use soft mint and Emerald Teal. The home page and "All pieces" use the jewelry palette. Built in Phase 1. The gadgets and toys colours are first drafts that can be tuned in `globals.css` | — |
 | 2 | **Typography** | **One geometric sans for everything** (Plus Jakarta Sans, already in the project). Headings 600–700, close to the banner wordmark. Drop Cormorant Garamond | Keep the serif only on jewellery collection pages. More work, and the two halves of the store feel like different shops |
 | 3 | **Shapes** | Replace the arch frames and square buttons with **12 px rounded corners**, matching the rounded feet of the "M". Optionally, one diagonal "ribbon" cut on the hero image, echoing the logo | Keep the arches: they say "jewellery boutique", not "gadgets" |
 | 4 | **Navbar tagline** | "Jewelry • Gadgets • Curated Finds", the same as the banner | Drop the tagline and use the icon plus wordmark only |
 
-Phase 0 and Phase 1 below need **none** of these decisions and can start straight away.
+Decisions 2–4 affect only Phase 2.
 
 ---
 
@@ -78,40 +78,30 @@ Phase 0 and Phase 1 below need **none** of these decisions and can start straigh
 | LCP (J) | Pass `priority` (eager loading plus `fetchPriority="high"`) to the first 4 product cards on `/shop`, and to the first 4 on the home grid |
 | Dead code | `hero-slideshow` and `floating-chat` are not imported anywhere. Delete them, or keep them on purpose and say so in ARCHITECTURE §8 |
 
-### Phase 1 — Design tokens (about 1 day, **no visual change**)
+### Phase 1 — Design tokens and category palettes ✅ Done 2026-12-07
 
-Move every storefront colour into Tailwind v4 `@theme` tokens in `globals.css`, then replace the hard-coded hex values with them. **Nothing changes visually in this phase.** It only makes Phase 2 a one-file edit.
+**What was built**
+- `src/app/globals.css` defines token utilities with `@theme inline`: `canvas`, `muted`, `line`, `line-strong`, `ink`, `ink-muted`, `ink-subtle`, `brand`, `accent`, `accent-strong`, `accent-deep`, `accent-soft`, `accent-muted`, plus a dark `night` scale (`night`, `night-raised`, `night-hover`, `night-line`, `night-line-strong`, `night-deep`). Each reads a `--store-*` variable.
+- Three palettes set those variables: **jewelry** (the default, exactly today's colours), **gadgets** and **toys**.
+- `src/core/utils/store-theme.util.ts` maps a product-type slug to a palette: an explicit list first, then keywords (`gadget`, `tech` … / `toy`, `plush` …), then jewelry. Tested in `store-theme.util.test.ts`.
+- `/shop?category=…` and the product page add `data-store-theme` to their root, and CSS `html:has(...)` then switches the **whole page**: navbar, footer, cart and wishlist drawers. Every product card carries `data-theme-scope`, so a gadget card keeps gadget colours inside a mixed "All pieces" grid or a jewelry page's related items.
+- 1,005 hex classes in 16 files were replaced. `.glass-*`, `.aurora-*` and `.boutique-btn-*` were rebuilt on the tokens. The `stone-*` classes in live components went too. Only the unused `floating-chat` and `hero-slideshow` still have them.
+- `eslint.config.mjs` rejects hex colours in storefront `.tsx` files. WhatsApp, Messenger and Facebook brand colours are allowed.
 
-```css
-@theme {
-  --color-canvas:  #FAF7F2;  /* page background      → Phase 2: #F8FAFC */
-  --color-surface: #FFFFFF;  /* cards, drawers       → #FFFFFF */
-  --color-muted:   #F3EDE4;  /* section bands        → #F1F5F9 */
-  --color-ink:     #1C1917;  /* main text            → #0F172A */
-  --color-ink-soft:#78716C;  /* secondary text       → #475569 */
-  --color-line:    #E7E0D6;  /* borders              → #E2E8F0 */
-  --color-brand:   #1C1917;  /* primary buttons      → #1E3A8A (cobalt) */
-  --color-brand-hover: #9A7B3E;                    /* → #1D63D6 (bright blue) */
-  --color-accent:  #C5A059;  /* eyebrows, icons      → #0D9488 (emerald teal) */
-  --color-accent-strong: #9A7B3E;                  /* → #0F766E */
-  --color-footer:  #181512;  /* footer, top bar      → #0F172A */
-}
-```
+**Verified:** before and after screenshots of home, shop, a category, a product, checkout, account, footer, the mobile home and menu, and the cart drawer show no colour change on the jewelry palette. A few near-identical dark shades in the image lightbox were merged, so differences there are invisible. `tsc`, `eslint src`, the util tests and `next build` pass.
 
-This produces utilities such as `bg-canvas`, `text-ink`, `border-line`, `bg-brand`, `text-accent`.
+**Adding a category later**
+1. Create the product type in **/admin → Product Types**. A slug such as `gadgets`, `smart-gadgets`, `toys` or `plush-toys` is picked up automatically.
+2. Any other slug: add one line to `THEME_BY_CATEGORY` in `store-theme.util.ts`.
+3. For a brand-new palette: add a block in `globals.css` (copy the gadgets block), and add the name to `StoreTheme`.
 
-**Steps**
-1. Add the tokens with **today's** values.
-2. Replace values file by file, starting with the shared components (navbar, footer, product card, drawers, quick view), then home, catalog, product detail, account, checkout. A scripted search-and-replace handles most of it (`bg-[#1C1917]` → `bg-ink`, and so on). Review the leftovers by hand.
-3. Rename `.boutique-btn-primary`/`-outline` to `.btn-primary`/`.btn-outline` and build them from tokens.
-4. **Check:** screenshot home, shop, a product page, checkout and account (desktop and mobile) before and after. They should look identical. `tsc`, `eslint src` and the targeted tests pass.
-5. Add a lint rule, or a `grep` in CI, that rejects new `#hex` colours in `src/features` and `src/shared` outside the admin.
+*Later option:* store the palette on the product type (a `theme` column, chosen in admin). That needs a database migration and the admin form, so it was left out for now.
 
 ### Phase 2 — Rebrand to Cobalt → Emerald (1–2 days, after decisions 1–4)
 
 | Area | Change |
 | :--- | :--- |
-| **Tokens** | Switch to the right-hand values in the Phase 1 block. Selection colour, focus rings and `--color-accent` follow |
+| **Tokens** | Already done in Phase 1. Tune the gadgets and toys palettes in `globals.css` if needed. Jewelry stays as it is |
 | **Gradient** | One utility: `.brand-gradient { background: linear-gradient(90deg, #1E3A8A, #1D63D6 45%, #0D9488); }` (and a text version). Use it on the announcement-bar hairline, the hero highlight word, and the active nav underline. Nowhere else |
 | **Header** | The `melo_icon_192x192.png` "M" next to the wordmark (the admin sidebar already does this) and the new tagline. Bag button in `bg-brand`. Announcement bar in slate `#0F172A` with the gradient hairline underneath |
 | **Buttons** | Primary: cobalt fill, white text, 12 px corners, title case or lighter letter-spacing. Hover: bright blue. Outline: slate border that turns cobalt on hover. **WhatsApp stays WhatsApp green** (their brand rule) |
@@ -152,8 +142,8 @@ This produces utilities such as `bg-canvas`, `text-ink`, `border-line`, `bg-bran
 | Phase | Effort | Depends on | Visible change |
 | :--- | :--- | :--- | :--- |
 | 0 — Fixes | ~½ day | — | Small (fonts, footer badges) |
-| 1 — Tokens | ~1 day | — | None |
-| 2 — Rebrand | 1–2 days | Phase 1 and decisions 1–4 | **The whole storefront** |
+| 1 — Tokens and category palettes | ✅ Done | — | None on jewelry; gadgets and toys pages switch palette |
+| 2 — Rebrand | 1–2 days | Decisions 2–4 | Header, buttons, hero, cards |
 | 3 — Multi-category | 1–2 days | Phase 2 (can overlap) | Navigation, home, product page |
 | 4 — Conversion | 1–2 days | Phase 2 | Cart, mobile, home |
 
