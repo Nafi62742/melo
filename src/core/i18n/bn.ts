@@ -129,6 +129,8 @@ export const BN: TranslationType = {
     complimentary: 'ফ্রি ডেলিভারি (১,৫০০ টাকার বেশিতে)',
     checkout: 'অর্ডার সম্পন্ন করতে এগিয়ে যান',
     freeShippingNotice: '১,৫০০ টাকার বেশি কেনাকাটায় সারা বাংলাদেশে ফ্রি ডেলিভারি।',
+    freeDeliveryRemaining: 'ফ্রি ডেলিভারি পেতে আরও {amount}-এর পণ্য যোগ করুন',
+    freeDeliveryUnlocked: 'আপনি ফ্রি ডেলিভারি পেয়েছেন',
     clearCart: 'ব্যাগ খালি করুন',
     remove: 'মুছে ফেলুন',
   },

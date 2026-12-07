@@ -12,6 +12,7 @@ npm run dev
 ```
 * **Storefront:** [http://localhost:3000](http://localhost:3000)
 * **Admin Dashboard:** [http://localhost:3000/admin](http://localhost:3000/admin)
+* **On a phone (same Wi-Fi):** open `http://<this computer's IP>:3000`. Find the IP with `ipconfig getifaddr en0`. `next.config.ts` allows `192.168.*.*` and `10.*.*.*` through `allowedDevOrigins`. Without that setting, the page loads but no buttons work (menu, chat, bag), because Next.js blocks its dev scripts for other addresses. After changing `next.config.ts`, the dev server restarts by itself.
 
 ### Production Build & Run
 ```bash

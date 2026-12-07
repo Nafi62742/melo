@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@/core/i18n/i18n.context';
 import { MessageCircle, Send, X, Sparkles, PhoneCall, ExternalLink } from 'lucide-react';
@@ -11,6 +11,19 @@ export function ChatWidget() {
   const pathname = usePathname();
   const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
+  const widgetRef = useRef<HTMLDivElement>(null);
+
+  // Mobile: the card opens with a tap, so a tap anywhere else closes it.
+  useEffect(() => {
+    if (!isOpen) return;
+    const closeOnOutsideTap = (event: PointerEvent) => {
+      if (widgetRef.current && !widgetRef.current.contains(event.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsideTap);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideTap);
+  }, [isOpen]);
   const [links, setLinks] = useState<StoreLink[]>(DEFAULT_STORE_LINKS);
 
   useEffect(() => {
@@ -56,30 +69,31 @@ export function ChatWidget() {
 
   return (
     <div
-      className="fixed bottom-6 right-6 z-40 flex flex-col items-end"
-      onMouseEnter={() => setIsOpen(true)}
-      onMouseLeave={() => setIsOpen(false)}
+      ref={widgetRef}
+      className="fixed bottom-4 right-4 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end"
+      onPointerEnter={(e) => e.pointerType === 'mouse' && setIsOpen(true)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && setIsOpen(false)}
     >
       {/* Hover / Click Popup Card */}
       <div
-        className={`mb-3 w-72 sm:w-80 border border-[#C5A059] bg-[#FAF7F2] shadow-2xl transition-all duration-300 origin-bottom-right ${
+        className={`mb-3 w-72 sm:w-80 max-w-[calc(100vw-2rem)] border border-accent bg-canvas shadow-2xl transition-all duration-300 origin-bottom-right ${
           isOpen
             ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
             : 'opacity-0 scale-95 translate-y-2 pointer-events-none'
         }`}
       >
         {/* Popup Header */}
-        <div className="bg-[#181512] px-4 py-3.5 text-[#FAF7F2] flex items-center justify-between border-b border-[#2E2925]">
+        <div className="bg-night px-4 py-3.5 text-canvas flex items-center justify-between border-b border-night-line">
           <div className="flex items-center gap-2.5">
             <span className="relative flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
             </span>
             <div>
-              <div className="font-serif-display text-base font-medium tracking-wide text-[#FAF7F2] leading-none">
+              <div className="font-serif-display text-base font-medium tracking-wide text-canvas leading-none">
                 {t.chatWidget.title}
               </div>
-              <div className="text-[10px] uppercase tracking-[0.16em] text-[#C5A059] mt-1">
+              <div className="text-[10px] uppercase tracking-[0.16em] text-accent mt-1">
                 {t.chatWidget.subtitle}
               </div>
             </div>
@@ -87,7 +101,7 @@ export function ChatWidget() {
 
           <button
             onClick={() => setIsOpen(false)}
-            className="text-[#A8A29E] hover:text-white p-1 transition cursor-pointer"
+            className="text-ink-subtle hover:text-white p-1 transition cursor-pointer"
             aria-label="Close chat popup"
           >
             <X className="w-4 h-4" />
@@ -96,8 +110,8 @@ export function ChatWidget() {
 
         {/* Popup Body */}
         <div className="p-4 space-y-3 bg-white">
-          <div className="flex items-start gap-2 text-xs text-[#78716C] bg-[#FAF7F2] border border-[#E7E0D6] p-3">
-            <Sparkles className="w-4 h-4 text-[#C5A059] flex-shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2 text-xs text-ink-muted bg-canvas border border-line p-3">
+            <Sparkles className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
             <span>
               Need help choosing French ear clips, ring sizing, or tracking your order? Chat with us directly:
             </span>
@@ -109,20 +123,20 @@ export function ChatWidget() {
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between border border-[#E7E0D6] bg-white p-3 hover:border-emerald-600 hover:bg-emerald-50/30 transition group"
+              className="flex items-center justify-between border border-line bg-white p-3 hover:border-emerald-600 hover:bg-emerald-50/30 transition group"
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-full bg-emerald-600 text-white shadow-xs">
                   <PhoneCall className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-xs font-semibold text-[#1C1917] group-hover:text-emerald-800">
+                  <div className="text-xs font-semibold text-ink group-hover:text-emerald-800">
                     {whatsappLink?.label || t.chatWidget.chatWhatsApp}
                   </div>
-                  <div className="text-[10px] text-[#78716C]">Replies within minutes</div>
+                  <div className="text-[10px] text-ink-muted">Replies within minutes</div>
                 </div>
               </div>
-              <Send className="w-3.5 h-3.5 text-[#A8A29E] group-hover:text-emerald-700 group-hover:translate-x-0.5 transition" />
+              <Send className="w-3.5 h-3.5 text-ink-subtle group-hover:text-emerald-700 group-hover:translate-x-0.5 transition" />
             </a>
           )}
 
@@ -132,20 +146,20 @@ export function ChatWidget() {
               href={messengerUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between border border-[#E7E0D6] bg-white p-3 hover:border-blue-600 hover:bg-blue-50/30 transition group"
+              className="flex items-center justify-between border border-line bg-white p-3 hover:border-blue-600 hover:bg-blue-50/30 transition group"
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0084FF] text-white shadow-xs">
                   <MessageCircle className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-xs font-semibold text-[#1C1917] group-hover:text-blue-800">
+                  <div className="text-xs font-semibold text-ink group-hover:text-blue-800">
                     {messengerLink?.label || t.chatWidget.chatMessenger}
                   </div>
-                  <div className="text-[10px] text-[#78716C]">Message our official page</div>
+                  <div className="text-[10px] text-ink-muted">Message our official page</div>
                 </div>
               </div>
-              <Send className="w-3.5 h-3.5 text-[#A8A29E] group-hover:text-blue-600 group-hover:translate-x-0.5 transition" />
+              <Send className="w-3.5 h-3.5 text-ink-subtle group-hover:text-blue-600 group-hover:translate-x-0.5 transition" />
             </a>
           )}
 
@@ -156,20 +170,20 @@ export function ChatWidget() {
               href={custom.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between border border-[#E7E0D6] bg-white p-3 hover:border-[#C5A059] hover:bg-[#FAF7F2] transition group"
+              className="flex items-center justify-between border border-line bg-white p-3 hover:border-accent hover:bg-canvas transition group"
             >
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#181512] text-[#C5A059] shadow-xs">
+                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-night text-accent shadow-xs">
                   <ExternalLink className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="text-xs font-semibold text-[#1C1917] group-hover:text-[#9A7B3E]">
+                  <div className="text-xs font-semibold text-ink group-hover:text-accent-strong">
                     {custom.label}
                   </div>
-                  <div className="text-[10px] text-[#78716C]">Direct Support Link</div>
+                  <div className="text-[10px] text-ink-muted">Direct Support Link</div>
                 </div>
               </div>
-              <Send className="w-3.5 h-3.5 text-[#A8A29E] group-hover:text-[#9A7B3E] group-hover:translate-x-0.5 transition" />
+              <Send className="w-3.5 h-3.5 text-ink-subtle group-hover:text-accent-strong group-hover:translate-x-0.5 transition" />
             </a>
           ))}
         </div>
@@ -185,7 +199,7 @@ export function ChatWidget() {
             rel="noopener noreferrer"
             aria-label="Chat on WhatsApp"
             title="Chat on WhatsApp"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg hover:bg-emerald-700 hover:scale-105 transition-all"
+            className="hidden lg:flex h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg hover:bg-emerald-700 hover:scale-105 transition-all"
           >
             <PhoneCall className="w-4 h-4" />
           </a>
@@ -199,22 +213,33 @@ export function ChatWidget() {
             rel="noopener noreferrer"
             aria-label="Chat on Facebook"
             title="Chat on Facebook"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[#0084FF] text-white shadow-lg hover:bg-blue-600 hover:scale-105 transition-all"
+            className="hidden lg:flex h-11 w-11 items-center justify-center rounded-full bg-[#0084FF] text-white shadow-lg hover:bg-blue-600 hover:scale-105 transition-all"
           >
             <MessageCircle className="w-4 h-4" />
           </a>
         )}
 
-        {/* Main Boutique Chat Direct Button */}
+        {/* Mobile: one button that opens the card with every chat option */}
+        <button
+          type="button"
+          onClick={() => setIsOpen((open) => !open)}
+          aria-expanded={isOpen}
+          aria-label={isOpen ? 'Close chat options' : 'Chat with us'}
+          className="lg:hidden flex h-12 w-12 items-center justify-center rounded-full border border-accent bg-night text-canvas shadow-xl active:scale-95 transition cursor-pointer"
+        >
+          {isOpen ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5 text-accent" />}
+        </button>
+
+        {/* Desktop: Main Boutique Chat Direct Button */}
         <a
           href={facebookUrl}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Chat with Us on Facebook"
           title="Chat with Us on Facebook"
-          className="flex items-center gap-2 rounded-full border border-[#C5A059] bg-[#181512] px-4 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-[#FAF7F2] shadow-xl hover:bg-[#9A7B3E] hover:border-[#9A7B3E] transition-all cursor-pointer"
+          className="hidden lg:flex items-center gap-2 rounded-full border border-accent bg-night px-4 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-canvas shadow-xl hover:bg-accent-strong hover:border-accent-strong transition-all cursor-pointer"
         >
-          <MessageCircle className="w-4 h-4 text-[#C5A059]" />
+          <MessageCircle className="w-4 h-4 text-accent" />
           <span className="hidden sm:inline">Chat with Us</span>
         </a>
       </div>

@@ -34,6 +34,7 @@ docs/
 | [`plans/DATABASE_OPTIMIZATION_PLAN.md`](./plans/DATABASE_OPTIMIZATION_PLAN.md) | Security (RLS, passwords, private order tracking), transactional order placement, migrations, indexes, pagination, caching, backups — with a phased rollout |
 | [`plans/API_LAYER_PLAN.md`](./plans/API_LAYER_PLAN.md) | Detailed plan for Phase 1: server API routes, signed-cookie sessions, hashed passwords, then locking the database. Lists every route, the owner's steps and how to verify |
 | [`plans/SOCIAL_MEDIA_UPGRADE_PLAN.md`](./plans/SOCIAL_MEDIA_UPGRADE_PLAN.md) | Rebranding & upgrading Facebook, Instagram, WhatsApp Business, and TikTok with the new Cobalt → Emerald identity and multi-category (jewelry, toys & gadgets) strategy |
+| [`plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md`](./plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md) | Bringing the storefront in line with the Cobalt → Emerald rebrand: audit findings, colour tokens with a palette per category (done), misleading card-payment badges, rebrand, multi-category navigation and conversion polish |
 
 ## Archive (historical)
 
@@ -42,7 +43,7 @@ Written before or during the build. Each starts with a status note saying what w
 | Doc | Status |
 | :--- | :--- |
 | [`archive/MELO_Website_Development_Plan.md`](./archive/MELO_Website_Development_Plan.md) | Original product plan. MVP built, but on Next.js rather than the suggested React + Vite |
-| [`archive/DESIGN_REDESIGN_PLAN.md`](./archive/DESIGN_REDESIGN_PLAN.md) | Editorial redesign. Implemented |
+| [`archive/DESIGN_REDESIGN_PLAN.md`](./archive/DESIGN_REDESIGN_PLAN.md) | Editorial gold-and-ivory redesign. Implemented; to be replaced by the storefront upgrade plan |
 | [`archive/FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md`](./archive/FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md) | Invoice plan. Built with Gmail SMTP instead of the Resend option it recommends |
 | [`archive/ANGULAR_PROJECT_GUIDELINES.md`](./archive/ANGULAR_PROJECT_GUIDELINES.md) | Generic Angular blueprint from another project. **Does not apply to MELO** |
 

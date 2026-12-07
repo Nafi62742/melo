@@ -127,6 +127,8 @@ export const EN = {
     complimentary: 'Complimentary (Over ৳1,500)',
     checkout: 'Proceed to Checkout',
     freeShippingNotice: 'Complimentary delivery applied for orders over ৳1,500.',
+    freeDeliveryRemaining: 'Add {amount} more for FREE delivery',
+    freeDeliveryUnlocked: 'You have unlocked FREE delivery',
     clearCart: 'Clear Bag',
     remove: 'Remove',
   },

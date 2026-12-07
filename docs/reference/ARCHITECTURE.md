@@ -159,7 +159,7 @@ Key enums:
 | :--- | :--- | :--- |
 | Delivery fee — Inside Dhaka | **৳60** | `cart.context.tsx` |
 | Delivery fee — Outside Dhaka | **৳120** | `cart.context.tsx` |
-| Free delivery threshold | Subtotal **≥ ৳1,500** | `cart.context.tsx`, `admin.feature.tsx` |
+| Free delivery threshold | Subtotal **≥ ৳1,500** (`FREE_DELIVERY_THRESHOLD` in `cart.context.tsx`; checkout and the manual-order modal still have their own copy). On mobile the cart drawer shows how much more is needed | `cart.context.tsx`, `admin.feature.tsx` |
 | COD handling fee | **+৳10** added to the order total | `checkout.feature.tsx`, `admin.feature.tsx` |
 | Estimated delivery | Inside Dhaka 24–48 hours; Outside Dhaka 3–4 business days | checkout + admin |
 | Order number | `MELO-YYMMDD-XXXXX` (5 random characters, no look-alikes); ID is `ord-<timestamp>` | `core/utils/order-number.util.ts`, used by checkout and admin manual orders |
@@ -238,6 +238,16 @@ Admin colours and the shared button and input classes live in `admin.palette.ts`
 | `safe-image` | **Every product image.** Drop-in wrapper for `next/image` that shows `public/images/fallback-product.svg` when the URL is empty or fails to load |
 | `floating-chat`, `hero-slideshow` | **Not currently imported anywhere** (kept for reuse) |
 
+### Storefront colours and category themes
+
+- **No hex colours in storefront components.** Use the token utilities defined with `@theme inline` in `src/app/globals.css`: `bg-canvas`, `bg-muted`, `border-line`, `border-line-strong`, `text-ink`, `text-ink-muted`, `text-ink-subtle`, `bg-brand` (primary buttons, active chips), `text-accent`, `text-accent-strong`, `text-accent-deep`, `bg-accent-soft`, `text-accent-muted`, and the dark scale `bg-night`, `bg-night-raised`, `hover:bg-night-hover`, `border-night-line`, `border-night-line-strong`, `bg-night-deep`. Opacity modifiers work (`bg-accent/25`). `eslint.config.mjs` enforces this. Only WhatsApp, Messenger and Facebook brand colours are allowed.
+- **Palettes:** each token reads a `--store-*` variable. `globals.css` sets those variables three times: **jewelry** (default, on `:root`), **gadgets** and **toys**.
+- **Which palette applies:** `storeThemeForCategory(slug)` in `src/core/utils/store-theme.util.ts` checks the explicit `THEME_BY_CATEGORY` list, then keywords, and otherwise returns jewelry.
+  - `data-store-theme` on a page root (catalog uses the selected category; product detail uses `product.category`) switches the whole document through `html:has([data-store-theme=…])`, navbar, footer and drawers included.
+  - `data-theme-scope` on an element switches only that subtree. Every `ProductCard` sets it from its product's category.
+  - Home, "All pieces", checkout and account have no marker, so they use jewelry.
+- The admin does not use these tokens. It has its own slate palette (`admin.palette.ts`).
+
 ---
 
 ## 9. Database (Supabase)
@@ -307,5 +317,6 @@ These are facts about the current code, listed so they are not missed before sca
 10. **Order prices and totals come from the browser.** `/api/orders` stores whatever subtotal, fees and total it is sent.
 11. **Admin lists are capped at 1,000 rows.** Orders and customers are fetched with `select=*` and no pagination, and Supabase returns at most 1,000 rows by default.
 12. **The quick demo customer** (`01700000000` / `melo1234`) is seeded into the database by `customers_and_tracking.sql`.
+13. **The footer advertises Visa / Mastercard** and the default meta description says "Card, bKash & Cash on Delivery", but card payment is hidden at checkout.
 
-Fixes for 1–3 and 9–12 are planned in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/DATABASE_OPTIMIZATION_PLAN.md).
+Fixes for 1–3 and 9–12 are planned in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/DATABASE_OPTIMIZATION_PLAN.md). The fix for 13 is in Phase 0 of [`plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md`](../plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md).

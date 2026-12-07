@@ -58,24 +58,24 @@ export function WishlistDrawer() {
     <div className="fixed inset-0 z-50 flex justify-end">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-[#181512]/60 backdrop-blur-xs transition-opacity"
+        className="fixed inset-0 bg-night/60 backdrop-blur-xs transition-opacity"
         onClick={() => setIsWishlistDrawerOpen(false)}
       />
 
       {/* Drawer Panel */}
-      <div className="relative z-50 flex h-full w-full max-w-md flex-col bg-[#FAF7F2] shadow-2xl transition-transform border-l border-[#E7E0D6]">
+      <div className="relative z-50 flex h-full w-full max-w-md flex-col bg-canvas shadow-2xl transition-transform border-l border-line">
         {/* Drawer Header */}
-        <div className="flex items-center justify-between border-b border-[#E7E0D6] bg-white px-6 py-5">
+        <div className="flex items-center justify-between border-b border-line bg-white px-6 py-5">
           <div className="flex items-center gap-2.5">
-            <Heart className="w-5 h-5 text-[#9A7B3E] fill-[#9A7B3E]/20" />
-            <h2 className="font-serif-display text-xl font-semibold tracking-wide text-[#1C1917]">
-              {t.wishlist.title} <span className="text-sm font-sans text-[#78716C]">({totalWishlist})</span>
+            <Heart className="w-5 h-5 text-accent-strong fill-accent-strong/20" />
+            <h2 className="font-serif-display text-xl font-semibold tracking-wide text-ink">
+              {t.wishlist.title} <span className="text-sm font-sans text-ink-muted">({totalWishlist})</span>
             </h2>
           </div>
           <button
             type="button"
             onClick={() => setIsWishlistDrawerOpen(false)}
-            className="p-1.5 text-[#78716C] hover:bg-[#F3EDE4] hover:text-[#1C1917] transition cursor-pointer"
+            className="p-1.5 text-ink-muted hover:bg-muted hover:text-ink transition cursor-pointer"
             aria-label="Close wishlist"
           >
             <X className="w-5 h-5" />
@@ -86,13 +86,13 @@ export function WishlistDrawer() {
         <div className="flex-1 overflow-y-auto p-5 sm:p-6">
           {wishlistedProducts.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center text-center py-12">
-              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-[#E6D5B8] bg-white text-[#9A7B3E] mb-4">
+              <div className="flex h-16 w-16 items-center justify-center rounded-full border border-accent-soft bg-white text-accent-strong mb-4">
                 <Heart className="w-7 h-7 stroke-[1.25]" />
               </div>
-              <h3 className="font-serif-display text-2xl font-medium text-[#1C1917]">
+              <h3 className="font-serif-display text-2xl font-medium text-ink">
                 {t.wishlist.empty}
               </h3>
-              <p className="mt-2 text-xs text-[#78716C] max-w-xs leading-relaxed">
+              <p className="mt-2 text-xs text-ink-muted max-w-xs leading-relaxed">
                 {t.wishlist.emptyDesc}
               </p>
               <button
@@ -112,13 +112,13 @@ export function WishlistDrawer() {
                 return (
                   <div
                     key={product.id}
-                    className="flex gap-4 border border-[#E7E0D6] bg-white p-3.5 transition hover:border-[#C5A059]"
+                    className="flex gap-4 border border-line bg-white p-3.5 transition hover:border-accent"
                   >
                     {/* Thumbnail Frame */}
                     <Link
                       href={`/product/${product.slug}`}
                       onClick={() => setIsWishlistDrawerOpen(false)}
-                      className="relative h-24 w-20 flex-shrink-0 overflow-hidden bg-[#F3EDE4] border border-[#E7E0D6]"
+                      className="relative h-24 w-20 flex-shrink-0 overflow-hidden bg-muted border border-line"
                     >
                       <SafeImage
                         src={product.imageUrl}
@@ -140,13 +140,13 @@ export function WishlistDrawer() {
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div>
-                            <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-[#9A7B3E] block">
+                            <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-accent-strong block">
                               {product.categoryName}
                             </span>
                             <Link
                               href={`/product/${product.slug}`}
                               onClick={() => setIsWishlistDrawerOpen(false)}
-                              className="font-serif-display text-base font-medium text-[#1C1917] hover:text-[#9A7B3E] transition line-clamp-1"
+                              className="font-serif-display text-base font-medium text-ink hover:text-accent-strong transition line-clamp-1"
                             >
                               {product.name}
                             </Link>
@@ -154,7 +154,7 @@ export function WishlistDrawer() {
                           <button
                             type="button"
                             onClick={() => removeFromWishlist(product.id)}
-                            className="text-[#A8A29E] hover:text-red-700 transition p-1 cursor-pointer"
+                            className="text-ink-subtle hover:text-red-700 transition p-1 cursor-pointer"
                             aria-label={`Remove ${product.name} from wishlist`}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -163,11 +163,11 @@ export function WishlistDrawer() {
 
                         {/* Price */}
                         <div className="mt-1 flex items-baseline gap-2">
-                          <span className="text-sm font-semibold text-[#1C1917]">
+                          <span className="text-sm font-semibold text-ink">
                             {formatBDT(product.priceBDT)}
                           </span>
                           {product.originalPriceBDT && product.originalPriceBDT > product.priceBDT && (
-                            <span className="text-xs text-[#A8A29E] line-through">
+                            <span className="text-xs text-ink-subtle line-through">
                               {formatBDT(product.originalPriceBDT)}
                             </span>
                           )}
@@ -175,7 +175,7 @@ export function WishlistDrawer() {
                       </div>
 
                       {/* Add to Bag Action */}
-                      <div className="mt-3 pt-2 border-t border-[#F3EDE4] flex items-center justify-between">
+                      <div className="mt-3 pt-2 border-t border-muted flex items-center justify-between">
                         {isOutOfStock ? (
                           <span className="text-[10px] font-semibold text-red-700 uppercase tracking-wider">
                             {t.common.outOfStock}
@@ -194,7 +194,7 @@ export function WishlistDrawer() {
                         <Link
                           href={`/product/${product.slug}`}
                           onClick={() => setIsWishlistDrawerOpen(false)}
-                          className="text-[10px] text-[#78716C] hover:text-[#1C1917] hover:underline"
+                          className="text-[10px] text-ink-muted hover:text-ink hover:underline"
                         >
                           {t.common.viewDetails} →
                         </Link>
@@ -209,8 +209,8 @@ export function WishlistDrawer() {
 
         {/* Drawer Footer */}
         {wishlistedProducts.length > 0 && (
-          <div className="border-t border-[#E7E0D6] bg-white p-5 space-y-3">
-            <div className="flex items-center justify-between text-xs text-[#78716C]">
+          <div className="border-t border-line bg-white p-5 space-y-3">
+            <div className="flex items-center justify-between text-xs text-ink-muted">
               <span>Saved items persist in your browser.</span>
               <button
                 type="button"

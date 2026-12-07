@@ -16,14 +16,14 @@ const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
   style: ['normal', 'italic'],
-  variable: '--font-serif',
+  variable: '--font-cormorant',
   display: 'swap',
 });
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700'],
-  variable: '--font-sans',
+  variable: '--font-jakarta',
   display: 'swap',
 });
 
@@ -76,11 +76,11 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${cormorant.variable} ${jakarta.variable}`}>
-      <body className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#1C1917] antialiased selection:bg-[#C5A059]/25 selection:text-[#1C1917]">
+      <body className="min-h-screen flex flex-col bg-canvas text-ink antialiased selection:bg-accent/25 selection:text-ink">
         <I18nProvider>
           <CartProvider>
             <WishlistProvider>
-              <Suspense fallback={<div className="h-24 bg-[#FAF7F2] border-b border-[#E7E0D6]" />}>
+              <Suspense fallback={<div className="h-24 bg-canvas border-b border-line" />}>
                 <Navbar />
               </Suspense>
               <main className="flex-1">{children}</main>

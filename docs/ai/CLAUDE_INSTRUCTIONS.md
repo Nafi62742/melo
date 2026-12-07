@@ -45,9 +45,11 @@ This document outlines mandatory operational and development rules for any AI ag
    * Use web-optimized `.webp` images located in `public/products/`.
    * When adding new products, convert images using `npm run convert-images` (located in `scripts/convert-to-webp.mjs`).
    * Render images with `SafeImage` from `src/shared/safe-image/safe-image.component.tsx`, not `next/image` directly. It falls back to `public/images/fallback-product.svg` when an image is missing or broken.
-5. **Bilingual UI:**
+5. **Storefront colours:**
+   * Never write hex colours in storefront components. Use the theme tokens (`bg-canvas`, `text-ink`, `border-line`, `bg-brand`, `text-accent`, `bg-night` …) from `src/app/globals.css`; ESLint fails on hex. Category palettes (jewelry, gadgets, toys) switch by overriding those tokens. See ARCHITECTURE.md §8, "Storefront colours and category themes".
+6. **Bilingual UI:**
    * User-facing storefront text goes in both `src/core/i18n/en.ts` and `src/core/i18n/bn.ts`; read it through `useI18n()`.
-6. **Next.js Version:**
+7. **Next.js Version:**
    * This project uses Next.js 16. Read [`AGENTS.md`](./AGENTS.md) and the guides in `node_modules/next/dist/docs/` before changing routing, caching, or config.
 
 ---
