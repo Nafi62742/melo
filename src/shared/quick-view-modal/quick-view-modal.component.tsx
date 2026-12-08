@@ -142,7 +142,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
   return (
     <div
       onClick={(e) => e.stopPropagation()}
-      className="relative w-full max-w-3xl overflow-hidden bg-white border border-line shadow-2xl transition-all max-h-[90vh] flex flex-col md:flex-row"
+      className="relative w-full max-w-3xl overflow-hidden rounded-xl bg-white border border-line shadow-2xl transition-all max-h-[90vh] flex flex-col md:flex-row"
     >
       {/* Top Action Buttons: Wishlist & Close */}
       <div className="absolute top-3 right-3 z-30 flex items-center gap-2">
@@ -150,7 +150,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
           type="button"
           onClick={() => toggleWishlist(product.id)}
           aria-label={isFavorite ? 'Remove from wishlist' : 'Save to wishlist'}
-          className={`flex h-9 w-9 items-center justify-center transition shadow-xs cursor-pointer ${
+          className={`flex h-9 w-9 items-center justify-center rounded-full transition shadow-xs cursor-pointer ${
             isFavorite
               ? 'bg-brand text-canvas'
               : 'bg-white/90 text-ink-muted hover:text-ink hover:bg-white'
@@ -165,7 +165,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
           type="button"
           onClick={onClose}
           aria-label="Close modal"
-          className="flex h-9 w-9 items-center justify-center bg-white/90 text-ink hover:bg-brand hover:text-white transition shadow-xs cursor-pointer"
+          className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-ink hover:bg-brand hover:text-white transition shadow-xs cursor-pointer"
         >
           <X className="w-4 h-4" />
         </button>
@@ -173,7 +173,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
 
       {/* Left Column: Image & Thumbnails */}
       <div className="w-full md:w-1/2 bg-muted/50 p-4 sm:p-6 flex flex-col justify-between">
-        <div className="relative aspect-[4/5] w-full overflow-hidden bg-white border border-line">
+        <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg bg-white">
           <SafeImage
             src={selectedImage || product.imageUrl}
             alt={product.name}
@@ -185,7 +185,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
 
           {/* Out of Stock Ribbon */}
           {isOutOfStock && (
-            <div className="absolute top-3 left-3 bg-red-900/95 border border-red-300/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-white shadow-xs">
+            <div className="absolute top-3 left-3 rounded bg-night px-2.5 py-1 text-[11px] font-semibold text-canvas shadow-xs">
               Out of Stock
             </div>
           )}
@@ -199,7 +199,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
                 key={`${img}-${idx}`}
                 type="button"
                 onClick={() => setSelectedImage(img)}
-                className={`relative h-14 w-14 flex-shrink-0 overflow-hidden border transition ${
+                className={`relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-md border transition ${
                   selectedImage === img
                     ? 'border-accent-strong ring-1 ring-accent-strong'
                     : 'border-line opacity-70 hover:opacity-100'
@@ -216,8 +216,8 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
       <div className="w-full md:w-1/2 p-6 flex flex-col justify-between overflow-y-auto max-h-[85vh] md:max-h-[90vh]">
         <div>
           {/* Category & Stock Badges */}
-          <div className="flex items-center justify-between mb-2.5">
-            <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-strong">
+          <div className="flex items-center gap-3 pr-20 mb-2.5">
+            <span className="eyebrow">
               {product.categoryName}
             </span>
             {isOutOfStock ? (
@@ -236,14 +236,14 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
           {/* Title */}
           <h2
             id="quick-view-title"
-            className="font-serif-display text-2xl sm:text-3xl font-medium text-ink leading-snug"
+            className="font-serif-display text-2xl sm:text-3xl font-normal text-ink leading-snug first-letter:uppercase"
           >
             {product.name}
           </h2>
 
           {/* Price Row */}
           <div className="mt-3 flex items-baseline gap-2.5 pb-4 border-b border-muted">
-            <span className="font-serif-display text-2xl font-semibold text-ink">
+            <span className="text-2xl font-bold tabular-nums text-ink">
               {formatBDT(product.priceBDT)}
             </span>
             {product.originalPriceBDT && product.originalPriceBDT > product.priceBDT && (
@@ -251,18 +251,18 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
                 {formatBDT(product.originalPriceBDT)}
               </span>
             )}
-            <span className="border border-accent/40 bg-accent/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-accent-deep">
+            <span className="rounded-full border border-line bg-white px-2 py-0.5 text-[11px] font-medium text-ink-muted">
               COD Available
             </span>
           </div>
 
           {/* Description Excerpt */}
-          <p className="mt-3.5 text-xs text-ink-muted leading-relaxed line-clamp-3">
+          <p className="mt-3.5 text-[13px] text-ink-muted leading-relaxed line-clamp-3">
             {product.description}
           </p>
 
           {/* Guarantees Mini Strip */}
-          <div className="mt-4 grid grid-cols-2 gap-2 text-[10px] text-ink-muted border-y border-muted py-2.5">
+          <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] text-ink-muted border-y border-muted py-2.5">
             <div className="flex items-center gap-1.5">
               <Truck className="w-3.5 h-3.5 text-accent-strong" />
               <span>24-48h Dhaka Delivery</span>
@@ -276,10 +276,10 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
           {/* Quantity Selector */}
           {!isOutOfStock && (
             <div className="mt-4 flex items-center gap-3">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink">
+              <span className="text-sm font-semibold text-ink">
                 Quantity
               </span>
-              <div className="flex items-center border border-brand bg-white">
+              <div className="flex items-center overflow-hidden rounded-md border border-line-strong bg-white">
                 <button
                   type="button"
                   disabled={quantity <= 1}
@@ -316,7 +316,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
             <button
               type="button"
               disabled
-              className="w-full bg-line-strong text-ink-muted py-3 text-xs font-semibold uppercase tracking-[0.16em] cursor-not-allowed"
+              className="w-full rounded-md bg-line-strong text-ink-muted py-3 text-sm font-semibold cursor-not-allowed"
             >
               {t.common.outOfStock}
             </button>
@@ -324,7 +324,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
             <button
               type="button"
               disabled
-              className="w-full flex items-center justify-center gap-2 bg-night-raised text-accent-soft py-3 text-xs font-semibold uppercase tracking-[0.16em] cursor-not-allowed"
+              className="w-full flex items-center justify-center gap-2 rounded-md bg-night-raised text-accent-soft py-3 text-sm font-semibold cursor-not-allowed"
             >
               <Lock className="w-3.5 h-3.5" />
               <span>{t.common.maxLimit}</span>
@@ -334,7 +334,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
               <button
                 type="button"
                 onClick={handleAddToCart}
-                className="w-full flex items-center justify-center gap-2 boutique-btn-primary py-3 text-xs uppercase tracking-[0.16em] cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 boutique-btn-primary py-3 cursor-pointer"
               >
                 <ShoppingBag className="w-3.5 h-3.5" />
                 <span>{addedMessage ? t.productDetail.addedToBagNotice : t.common.addToBag}</span>
@@ -342,7 +342,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
               <button
                 type="button"
                 onClick={handleBuyNow}
-                className="w-full flex items-center justify-center gap-2 bg-accent-strong hover:bg-accent-deep text-white py-3 text-xs font-semibold uppercase tracking-[0.16em] transition cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 rounded-md bg-accent-strong hover:bg-accent-deep text-white py-3 text-sm font-semibold transition cursor-pointer"
               >
                 <Zap className="w-3.5 h-3.5" />
                 <span>{t.productDetail.buyNow}</span>

@@ -13,7 +13,8 @@ _Last reviewed against the code: 2026-12-06._
 | Framework | **Next.js 16.4** (App Router, Turbopack) + **React 19.3** |
 | Language | TypeScript 5 (strict, no `any`) |
 | Styling | Tailwind CSS v4 (via `@tailwindcss/turbopack` loader in [`next.config.ts`](../../next.config.ts)) + custom utilities in [`globals.css`](../../src/app/globals.css) |
-| Fonts | `Cormorant Garamond` (`--font-serif`) + `Plus Jakarta Sans` (`--font-sans`), loaded in [`layout.tsx`](../../src/app/layout.tsx) |
+| Fonts | `Fraunces` for headings (`--font-serif`, used by `.font-serif-display`) + `Plus Jakarta Sans` for text (`--font-sans`), loaded in [`layout.tsx`](../../src/app/layout.tsx) |
+| Shapes | Small corners only: 6px buttons, inputs and chips (`rounded-md`), 8px cards (`rounded-lg`), 12px large images and panels (`rounded-xl`). Buttons use `.boutique-btn-primary` / `.boutique-btn-outline` (normal case); section labels use `.eyebrow` |
 | Icons | `lucide-react` |
 | Database | Supabase (PostgreSQL), called directly over the **PostgREST REST API** with `fetch` — there is no `@supabase/supabase-js` dependency |
 | Email | `nodemailer` over Gmail SMTP (off by default) |

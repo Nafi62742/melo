@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
+import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
 import { Suspense } from 'react';
 import './globals.css';
 import { I18nProvider } from '@/core/i18n/i18n.context';
@@ -12,11 +12,13 @@ import { WishlistDrawer } from '@/shared/wishlist-drawer/wishlist-drawer.compone
 import { ChatWidget } from '@/shared/chat-widget/chat-widget.component';
 import { Analytics } from '@vercel/analytics/next';
 
-const cormorant = Cormorant_Garamond({
+// Headings: Fraunces, a modern serif that stays readable at small sizes on phones.
+// Variable font, so every weight is in one file; `opsz` tunes letter shapes to the size.
+const fraunces = Fraunces({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
   style: ['normal', 'italic'],
-  variable: '--font-cormorant',
+  axes: ['opsz'],
+  variable: '--font-fraunces',
   display: 'swap',
 });
 
@@ -75,7 +77,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${cormorant.variable} ${jakarta.variable}`}>
+    <html lang="en" className={`${fraunces.variable} ${jakarta.variable}`}>
       <body className="min-h-screen flex flex-col bg-canvas text-ink antialiased selection:bg-accent/25 selection:text-ink">
         <I18nProvider>
           <CartProvider>

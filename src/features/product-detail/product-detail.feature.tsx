@@ -204,20 +204,20 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
 
   return (
     <div
-      className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 md:py-14"
+      className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-5 md:py-10"
       data-store-theme={storeThemeForCategory(product.category)}
     >
       {/* Breadcrumb & Back link */}
-      <div className="mb-8 flex items-center justify-between border-b border-line pb-4">
+      <div className="mb-5 md:mb-8 flex items-center justify-between">
         <Link
           href="/shop"
-          className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted hover:text-ink transition"
+          className="inline-flex items-center gap-1.5 rounded-md py-1 text-[13px] font-medium text-ink-muted hover:text-ink transition"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           <span>{t.productDetail.backToCollection}</span>
         </Link>
 
-        <div className="hidden sm:flex items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-ink-subtle">
+        <div className="hidden sm:flex items-center gap-2 text-xs text-ink-subtle">
           <Link href="/" className="hover:text-ink">
             {t.nav.home}
           </Link>
@@ -231,7 +231,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
       </div>
 
       {/* Main Product 2-Column Editorial Layout */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-8 lg:gap-14">
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 md:gap-10 lg:gap-14">
         {/* Left Column: Portrait 4:5 Product Image Gallery & Lightbox Trigger */}
         <div className="md:col-span-6 space-y-3">
           {/* Main Large Image Frame */}
@@ -245,7 +245,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 openLightboxWithImage(selectedImage || product.imageUrl);
               }
             }}
-            className="group relative aspect-[4/5] w-full overflow-hidden bg-muted border border-line cursor-zoom-in text-left block select-none"
+            className="group relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-muted cursor-zoom-in text-left block select-none"
             aria-label={`Enlarge and inspect ${product.name} image`}
           >
             <SafeImage
@@ -262,29 +262,20 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
             />
 
             {/* Badges Overlay */}
-            <div className="absolute top-4 left-4 flex flex-col gap-2 pointer-events-none">
+            <div className="absolute top-3 left-3 sm:top-4 sm:left-4 pointer-events-none">
               {isOutOfStock ? (
-                <span className="bg-red-900/95 border border-red-300/40 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-white">
+                <span className="rounded bg-night px-2.5 py-1 text-[11px] font-semibold text-canvas shadow-xs">
                   {t.common.outOfStock}
                 </span>
-              ) : (
-                <>
-                  {product.isNew && (
-                    <span className="bg-canvas/95 border border-accent-soft px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-ink">
-                      {t.common.newBadge}
-                    </span>
-                  )}
-                  {product.category === 'earrings' && (
-                    <span className="bg-night/90 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.18em] text-accent-soft">
-                      {t.productDetail.earClipBadge}
-                    </span>
-                  )}
-                </>
-              )}
+              ) : product.isNew ? (
+                <span className="rounded bg-white px-2.5 py-1 text-[11px] font-semibold text-ink shadow-xs">
+                  {t.common.newBadge}
+                </span>
+              ) : null}
             </div>
 
             {/* Click to Zoom Hover Badge */}
-            <div className="absolute bottom-4 right-4 z-10 flex items-center gap-1.5 bg-night/85 backdrop-blur-xs text-canvas px-3 py-1.5 text-[10px] uppercase tracking-wider opacity-90 group-hover:opacity-100 transition shadow-sm pointer-events-none">
+            <div className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-10 flex items-center gap-1.5 rounded-md bg-night/80 backdrop-blur-xs text-canvas px-2.5 py-1.5 text-[11px] font-medium opacity-90 group-hover:opacity-100 transition shadow-sm pointer-events-none">
               <Maximize2 className="w-3.5 h-3.5 text-accent" />
               <span className="hidden sm:inline">{t.productDetail.clickToZoom}</span>
               <span className="sm:hidden">{t.productDetail.tapToZoom}</span>
@@ -293,16 +284,16 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
 
           {/* Thumbnail Strip (if multiple photos available) */}
           {galleryImages.length > 1 && (
-            <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
               {galleryImages.map((img, idx) => (
                 <button
                   key={`${img}-${idx}`}
                   type="button"
                   onClick={() => setSelectedImage(img)}
-                  className={`relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 overflow-hidden border-2 transition cursor-pointer ${
+                  className={`relative h-16 w-16 sm:h-20 sm:w-20 flex-shrink-0 overflow-hidden rounded-md border-2 transition cursor-pointer ${
                     selectedImage === img
-                      ? 'border-accent-strong ring-1 ring-accent-strong'
-                      : 'border-line opacity-70 hover:opacity-100'
+                      ? 'border-brand'
+                      : 'border-transparent opacity-70 hover:opacity-100'
                   }`}
                   aria-label={`Select product image view ${idx + 1}`}
                 >
@@ -317,9 +308,17 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
         <div className="md:col-span-6 flex flex-col justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-3 mb-3">
-              <span className="border border-accent-soft bg-canvas px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-strong">
+              <Link
+                href={`/shop?category=${product.category}`}
+                className="eyebrow rounded-full border border-accent-soft bg-white px-3 py-1 hover:border-accent"
+              >
                 {product.categoryName}
-              </span>
+              </Link>
+              {product.category === 'earrings' && !isOutOfStock && (
+                <span className="rounded-full bg-muted px-3 py-1 text-[11px] font-medium text-ink-muted">
+                  {t.productDetail.earClipBadge}
+                </span>
+              )}
               {isOutOfStock ? (
                 <span className="flex items-center gap-1.5 text-xs text-red-700 font-semibold">
                   <AlertCircle className="w-3.5 h-3.5" />
@@ -336,26 +335,31 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
               )}
             </div>
 
-            <h1 className="font-serif-display text-3xl sm:text-5xl font-medium text-ink leading-tight">
+            <h1 className="font-serif-display text-[2rem] sm:text-5xl font-normal text-ink leading-[1.1] first-letter:uppercase">
               {product.name}
             </h1>
 
             {/* Price & COD Tag */}
-            <div className="mt-5 pb-6 border-b border-line flex flex-wrap items-baseline gap-3.5">
-              <span className="font-serif-display text-3xl sm:text-4xl font-semibold text-ink">
+            <div className="mt-4 sm:mt-5 pb-5 sm:pb-6 border-b border-line flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="text-3xl sm:text-4xl font-bold tracking-tight tabular-nums text-ink">
                 {formatBDT(product.priceBDT)}
               </span>
               {product.originalPriceBDT && product.originalPriceBDT > product.priceBDT && (
-                <span className="text-base text-ink-subtle line-through">
-                  {formatBDT(product.originalPriceBDT)}
-                </span>
+                <>
+                  <span className="text-base tabular-nums text-ink-subtle line-through">
+                    {formatBDT(product.originalPriceBDT)}
+                  </span>
+                  <span className="rounded bg-accent/15 px-2 py-0.5 text-xs font-bold text-accent-deep">
+                    {Math.round((1 - product.priceBDT / product.originalPriceBDT) * 100)}% off
+                  </span>
+                </>
               )}
-              <span className="border border-accent/40 bg-accent/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent-deep">
+              <span className="rounded-full border border-line bg-white px-2.5 py-0.5 text-[11px] font-medium text-ink-muted">
                 {t.checkout.codTitle}
               </span>
             </div>
 
-            <p className="mt-6 text-xs sm:text-sm text-ink-muted leading-relaxed">
+            <p className="mt-5 sm:mt-6 text-sm text-ink-muted leading-relaxed">
               {product.description}
             </p>
 
@@ -365,7 +369,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 {product.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="border border-line bg-white px-3 py-1 text-[11px] font-medium uppercase tracking-wider text-ink-muted"
+                    className="rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-ink-muted"
                   >
                     {tag}
                   </span>
@@ -375,10 +379,10 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
 
             {/* Quantity Selector with Stock Lock */}
             <div className="mt-7 flex flex-wrap items-center gap-4">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink">
+              <span className="text-sm font-semibold text-ink">
                 {t.productDetail.qty}
               </span>
-              <div className="flex items-center border border-brand bg-white">
+              <div className="flex items-center overflow-hidden rounded-md border border-line-strong bg-white">
                 <button
                   type="button"
                   disabled={isOutOfStock || quantity <= 1}
@@ -392,7 +396,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 >
                   <Minus className="w-3.5 h-3.5" />
                 </button>
-                <span className="w-10 text-center text-xs font-bold text-ink">
+                <span className="w-10 text-center text-sm font-bold tabular-nums text-ink">
                   {isOutOfStock ? 0 : isBagAtMax ? 0 : quantity}
                 </span>
                 <button
@@ -412,7 +416,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
               </div>
 
               {!isOutOfStock && isPlusLocked && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1">
+                <span className="inline-flex items-center gap-1 rounded-md text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1">
                   <Lock className="w-3 h-3" />
                   <span>{t.common.maxLimit}</span>
                 </span>
@@ -420,12 +424,12 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
             </div>
 
             {/* Standard Purchase Action Buttons */}
-            <div className="mt-8 flex flex-col sm:flex-row gap-3">
+            <div className="mt-7 sm:mt-8 grid grid-cols-[1fr_auto] gap-3 sm:flex sm:flex-row">
               {isOutOfStock ? (
                 <button
                   type="button"
                   disabled
-                  className="flex flex-1 items-center justify-center gap-2.5 bg-line-strong text-ink-muted py-3.5 px-6 text-xs font-semibold uppercase tracking-[0.16em] cursor-not-allowed"
+                  className="col-span-2 flex flex-1 items-center justify-center gap-2.5 rounded-md bg-line-strong text-ink-muted py-3.5 px-6 text-sm font-semibold cursor-not-allowed"
                 >
                   <span>{t.common.outOfStock}</span>
                 </button>
@@ -433,7 +437,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 <button
                   type="button"
                   disabled
-                  className="flex flex-1 items-center justify-center gap-2.5 bg-night-raised text-accent-soft py-3.5 px-6 text-xs font-semibold uppercase tracking-[0.16em] cursor-not-allowed"
+                  className="col-span-2 flex flex-1 items-center justify-center gap-2.5 rounded-md bg-night-raised text-accent-soft py-3.5 px-6 text-sm font-semibold cursor-not-allowed"
                 >
                   <Lock className="w-4 h-4" />
                   <span>{t.common.maxLimit}</span>
@@ -442,7 +446,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 <button
                   type="button"
                   onClick={handleAddToCart}
-                  className="flex flex-1 items-center justify-center gap-2.5 boutique-btn-primary py-3.5 px-6 cursor-pointer"
+                  className="col-span-2 flex flex-1 items-center justify-center gap-2.5 boutique-btn-primary py-3.5 px-6 cursor-pointer"
                 >
                   <ShoppingBag className="w-4 h-4" />
                   <span>{t.common.addToBag}</span>
@@ -455,7 +459,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 onClick={handleBuyNow}
                 className={`flex flex-1 items-center justify-center gap-2 py-3.5 px-6 ${
                   isOutOfStock
-                    ? 'border border-line-strong text-ink-subtle cursor-not-allowed text-xs font-semibold uppercase tracking-[0.16em]'
+                    ? 'rounded-md border border-line-strong text-ink-subtle cursor-not-allowed text-sm font-semibold'
                     : 'boutique-btn-outline cursor-pointer'
                 }`}
               >
@@ -466,18 +470,19 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
               <button
                 type="button"
                 onClick={() => toggleWishlist(product.id)}
-                className={`p-3.5 border transition flex items-center justify-center gap-2 cursor-pointer ${
+                aria-pressed={isFavorite}
+                className={`p-3.5 rounded-md border transition flex items-center justify-center gap-2 cursor-pointer ${
                   isFavorite
-                    ? 'border-accent bg-brand text-canvas'
-                    : 'border-line bg-white text-ink hover:border-brand'
+                    ? 'border-accent bg-accent/10 text-accent-strong'
+                    : 'border-line-strong bg-white text-ink hover:border-brand'
                 }`}
                 title={isFavorite ? 'Remove from Wishlist' : 'Save to Wishlist'}
                 aria-label="Toggle Wishlist"
               >
                 <Heart
-                  className={`w-4 h-4 ${isFavorite ? 'fill-accent text-accent' : ''}`}
+                  className={`w-4 h-4 ${isFavorite ? 'fill-current' : ''}`}
                 />
-                <span className="sm:hidden text-xs font-semibold uppercase tracking-wider">
+                <span className="sm:hidden text-sm font-semibold">
                   {isFavorite ? 'Saved' : 'Save'}
                 </span>
               </button>
@@ -489,7 +494,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 <button
                   type="button"
                   onClick={handleWhatsAppOrder}
-                  className="w-full flex items-center justify-center gap-2.5 bg-[#0F5A47] hover:bg-[#0A4133] text-canvas py-3.5 px-6 text-xs font-semibold uppercase tracking-[0.16em] transition shadow-xs cursor-pointer border border-[#0F5A47]"
+                  className="w-full flex items-center justify-center gap-2.5 rounded-md bg-[#0F5A47] hover:bg-[#0A4133] text-canvas py-3.5 px-6 text-sm font-semibold transition shadow-xs cursor-pointer border border-[#0F5A47]"
                   title={t.productDetail.orderViaWhatsApp}
                 >
                   {/* WhatsApp SVG Icon */}
@@ -506,7 +511,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
             )}
 
             {addedNotice && (
-              <div className="mt-3 flex items-center gap-2 border border-accent bg-white px-4 py-2.5 text-xs font-medium text-ink">
+              <div className="mt-3 flex items-center gap-2 rounded-md border border-accent bg-white px-4 py-2.5 text-sm font-medium text-ink">
                 <CheckCircle className="w-4 h-4 text-accent-strong" />
                 <span>{t.productDetail.addedToBagNotice}</span>
               </div>
@@ -514,16 +519,16 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
 
             {/* Social Share Toolbar (WhatsApp / Facebook / Copy Link) */}
             <div className="mt-6 pt-5 border-t border-muted flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-muted">
+              <span className="text-sm font-medium text-ink-muted">
                 {t.productDetail.share}:
               </span>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 {/* Share on WhatsApp */}
                 <button
                   type="button"
                   onClick={handleShareWhatsApp}
-                  className="inline-flex items-center gap-1.5 border border-line bg-white hover:border-[#25D366] hover:text-[#0F5A47] px-3 py-1.5 text-xs text-ink transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-line bg-white hover:border-[#25D366] hover:text-[#0F5A47] px-2.5 sm:px-3 py-1.5 text-xs text-ink transition cursor-pointer"
                   title="Share on WhatsApp"
                 >
                   <svg
@@ -540,7 +545,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 <button
                   type="button"
                   onClick={handleShareFacebook}
-                  className="inline-flex items-center gap-1.5 border border-line bg-white hover:border-[#1877F2] hover:text-[#1877F2] px-3 py-1.5 text-xs text-ink transition cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-md border border-line bg-white hover:border-[#1877F2] hover:text-[#1877F2] px-2.5 sm:px-3 py-1.5 text-xs text-ink transition cursor-pointer"
                   title="Share on Facebook"
                 >
                   <svg
@@ -557,7 +562,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className={`inline-flex items-center gap-1.5 border px-3 py-1.5 text-xs transition cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 sm:px-3 py-1.5 text-xs transition cursor-pointer ${
                     copiedLink
                       ? 'border-accent-strong bg-canvas text-accent-strong'
                       : 'border-line bg-white text-ink hover:border-brand'
@@ -567,12 +572,12 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                   {copiedLink ? (
                     <>
                       <Check className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{t.productDetail.linkCopied}</span>
+                      <span className="whitespace-nowrap">{t.productDetail.linkCopied}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="w-3.5 h-3.5 text-ink-muted" />
-                      <span>{t.productDetail.copyLink}</span>
+                      <span className="whitespace-nowrap">{t.productDetail.copyLink}</span>
                     </>
                   )}
                 </button>
@@ -581,7 +586,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 <button
                   type="button"
                   onClick={handleNativeShare}
-                  className="sm:hidden p-1.5 border border-line bg-white text-ink hover:border-brand cursor-pointer"
+                  className="sm:hidden p-1.5 rounded-md border border-line bg-white text-ink hover:border-brand cursor-pointer"
                   title="More share options"
                 >
                   <Share2 className="w-3.5 h-3.5" />
@@ -591,11 +596,11 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
           </div>
 
           {/* Boutique Craftsmanship & Delivery Box */}
-          <div className="mt-8 border border-line bg-white p-5 space-y-3.5 text-xs text-ink-muted">
+          <div className="mt-8 rounded-lg border border-line bg-white p-5 space-y-3.5 text-[13px] text-ink-muted">
             <div className="flex items-start gap-3">
-              <Sparkles className="w-4 h-4 text-accent mt-0.5 flex-shrink-0" />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent-strong"><Sparkles className="w-4 h-4" /></span>
               <div>
-                <strong className="text-ink uppercase tracking-wider text-[11px] block">
+                <strong className="text-ink text-sm font-semibold block mb-0.5">
                   Comfort &amp; Material
                 </strong>
                 <span>
@@ -606,18 +611,18 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
               </div>
             </div>
             <div className="flex items-start gap-3 pt-3 border-t border-muted">
-              <Truck className="w-4 h-4 text-accent mt-0.5 flex-shrink-0" />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent-strong"><Truck className="w-4 h-4" /></span>
               <div>
-                <strong className="text-ink uppercase tracking-wider text-[11px] block">
+                <strong className="text-ink text-sm font-semibold block mb-0.5">
                   Bangladesh Delivery Rates
                 </strong>
                 <span>Inside Dhaka ৳60 (24–48 hours) • Outside Dhaka ৳120 (3–4 days).</span>
               </div>
             </div>
             <div className="flex items-start gap-3 pt-3 border-t border-muted">
-              <ShieldCheck className="w-4 h-4 text-accent mt-0.5 flex-shrink-0" />
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-accent/10 text-accent-strong"><ShieldCheck className="w-4 h-4" /></span>
               <div>
-                <strong className="text-ink uppercase tracking-wider text-[11px] block">
+                <strong className="text-ink text-sm font-semibold block mb-0.5">
                   Doorstep Inspection
                 </strong>
                 <span>Check your package upon arrival before paying the courier agent.</span>
@@ -629,25 +634,25 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
 
       {/* Related Products ("You May Also Like") */}
       {relatedProducts.length > 0 && (
-        <section className="mt-20 pt-14 border-t border-line">
-          <div className="flex items-end justify-between mb-8">
+        <section className="mt-14 md:mt-20 pt-10 md:pt-14 border-t border-line">
+          <div className="flex items-end justify-between gap-4 mb-6 md:mb-8">
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-accent-strong block mb-1.5">
+              <span className="eyebrow block mb-1.5">
                 {t.productDetail.relatedSubtitle}
               </span>
-              <h2 className="font-serif-display text-3xl sm:text-4xl font-medium text-ink">
+              <h2 className="font-serif-display text-3xl sm:text-4xl font-normal text-ink">
                 {t.productDetail.relatedTitle}
               </h2>
             </div>
             <Link
               href={`/shop?category=${product.category}`}
-              className="text-[11px] font-semibold uppercase tracking-[0.18em] text-ink hover:text-accent-strong"
+              className="shrink-0 text-sm font-semibold text-ink underline-offset-4 hover:text-accent-strong hover:underline"
             >
-              View All {product.categoryName} →
+              View all {product.categoryName} →
             </Link>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
             {relatedProducts.map((rel) => (
               <ProductCard key={rel.id} product={rel} />
             ))}
