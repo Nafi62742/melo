@@ -1,3 +1,6 @@
+/**
+ * Barrel re-export for core domain models (`store-content.model` is imported directly).
+ */
 export * from './cart.model';
 export * from './category.model';
 export * from './customer.model';

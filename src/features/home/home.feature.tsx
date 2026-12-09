@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Storefront homepage (`/`) featuring editable hero showcase, category cards, curated tabs, and new arrivals.
+ * Hydrates from seed data first, then syncs products, categories, and hero content from Supabase/localStorage.
+ */
+
 import React, { useEffect, useState, useMemo, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
@@ -38,6 +43,7 @@ interface DisplayCategory {
 // After that, switch to this browser's saved copy, which can differ after admin edits.
 const emptySubscribe = () => () => {};
 
+/** Renders the landing page sections, scroll-reveal observer, and quick-view modal. */
 export function HomeFeature() {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<string>('all');

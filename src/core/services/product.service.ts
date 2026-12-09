@@ -1,3 +1,7 @@
+/**
+ * Product catalogue domain service: local-first queries, differential field patches,
+ * compare-and-set stock updates, CSV import diffing, and retry queue (`melo_product_sync_queue`).
+ */
 import { Product } from '../models/product.model';
 import { INITIAL_PRODUCTS } from '../data/products.data';
 import {
@@ -21,6 +25,7 @@ export type PendingProductWrite =
   | { kind: 'insert'; productId: string; productName: string }
   | { kind: 'delete'; productId: string; productName: string };
 
+/** Detail payload dispatched with `PRODUCT_SYNC_FAILED_EVENT`. */
 export interface ProductSyncFailedDetail {
   productName: string;
   kind: PendingProductWrite['kind'];
@@ -251,6 +256,7 @@ class ProductService {
     );
   }
 
+  /** Adjusts stock locally (clamped to ≥ 0) and queues a compare-and-set delta write to Supabase. */
   updateProductStock(id: string, delta: number): boolean {
     this.ensureLoaded();
     const product = this.getProductById(id);
@@ -261,6 +267,7 @@ class ProductService {
     return true;
   }
 
+  /** Sets an exact non-negative stock value locally and patches `{ stock }` in Supabase. */
   setProductStock(id: string, exactStock: number): boolean {
     this.ensureLoaded();
     const product = this.getProductById(id);
@@ -272,6 +279,7 @@ class ProductService {
     return true;
   }
 
+  /** Updates pricing locally and patches only changed fields in Supabase (`costPriceCNY` stores BDT). */
   updateProductPricing(
     id: string,
     priceBDT: number,
@@ -301,6 +309,7 @@ class ProductService {
     return true;
   }
 
+  /** Flips `isFeatured` locally and patches it in Supabase. */
   toggleProductFeatured(id: string): boolean {
     this.ensureLoaded();
     const product = this.getProductById(id);
@@ -311,6 +320,7 @@ class ProductService {
     return true;
   }
 
+  /** Sets `isFeatured` locally and patches it in Supabase. */
   setProductFeatured(id: string, isFeatured: boolean): boolean {
     this.ensureLoaded();
     const product = this.getProductById(id);
@@ -321,6 +331,7 @@ class ProductService {
     return true;
   }
 
+  /** Prepends a new product locally and inserts it into Supabase in the background. */
   addProduct(newProduct: Product): Product {
     this.ensureLoaded();
     this.products = [newProduct, ...this.products];
@@ -329,6 +340,7 @@ class ProductService {
     return newProduct;
   }
 
+  /** Updates a product locally and patches only the fields that changed in Supabase. */
   updateProduct(updatedProduct: Product): boolean {
     this.ensureLoaded();
     const idx = this.products.findIndex((p) => p.id === updatedProduct.id);
@@ -344,6 +356,7 @@ class ProductService {
     return true;
   }
 
+  /** Removes a product locally and deletes it from Supabase in the background. */
   deleteProduct(id: string): boolean {
     this.ensureLoaded();
     const removed = this.products.find((p) => p.id === id);
@@ -394,6 +407,7 @@ class ProductService {
     return true;
   }
 
+  /** Pulls the full catalogue from Supabase and updates localStorage if non-empty. */
   async syncFromDatabase(): Promise<Product[]> {
     this.ensureLoaded();
     const remote = await productRepository.fetchAllFromDb();
@@ -422,6 +436,7 @@ class ProductService {
     return retried && okExisting && okAdded;
   }
 
+  /** Applies a CSV import merge locally, patches changed rows / inserts new rows in Supabase, and awaits completion. */
   async applyImportedProductsDiff(
     mergedProducts: Product[],
     changedProducts: Product[]
@@ -450,4 +465,5 @@ class ProductService {
   }
 }
 
+/** Singleton product catalogue domain service. */
 export const productService = new ProductService();

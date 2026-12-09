@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * Summary KPI strip shown above the admin Products tab (catalogue size, stock, and pending bKash).
+ */
+
 import React from 'react';
 import { Product } from '@/core/models/product.model';
 import { Order } from '@/core/models/order.model';
@@ -38,6 +42,7 @@ function MetricCard({
   );
 }
 
+/** Three-card metrics row for total products, inventory units, and unverified bKash orders. */
 export function AdminMetrics({
   products,
   orders,

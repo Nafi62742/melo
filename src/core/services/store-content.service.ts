@@ -1,3 +1,7 @@
+/**
+ * Storefront hero content domain service. Lazily loads from localStorage merged
+ * over `DEFAULT_STORE_CONTENT` and persists edits to Supabase in the background.
+ */
 import { StoreContent, HeroContent } from '../models/store-content.model';
 import { DEFAULT_STORE_CONTENT } from '../data/store-content.data';
 import {
@@ -49,6 +53,7 @@ class StoreContentService {
     return this.content.hero;
   }
 
+  /** Merges partial hero fields locally and persists to localStorage + Supabase in the background. */
   updateHeroContent(patch: Partial<HeroContent>): StoreContent {
     this.ensureLoaded();
     this.content = {
@@ -62,12 +67,14 @@ class StoreContentService {
     return this.content;
   }
 
+  /** Restores built-in default hero content locally and persists to Supabase in the background. */
   resetToDefaults(): StoreContent {
     this.content = JSON.parse(JSON.stringify(DEFAULT_STORE_CONTENT)) as StoreContent;
     this.persist();
     return this.content;
   }
 
+  /** Fetches hero content from Supabase, merges with defaults, and caches in localStorage. */
   async syncFromDatabase(): Promise<StoreContent> {
     const remote = await storeContentRepository.fetchFromDb();
     if (remote && remote.hero) {
@@ -86,5 +93,6 @@ class StoreContentService {
   }
 }
 
+/** Singleton store content domain service. */
 export const storeContentService = new StoreContentService();
 

@@ -32,6 +32,7 @@ export function normalizeBdPhone(value: string): string | null {
   return match ? `0${match[1]}` : null;
 }
 
+/** Trims and lowercases an email address for storage and comparison. */
 export function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
 }
@@ -39,6 +40,7 @@ export function normalizeEmail(value: string): string {
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)*\.[a-z]{2,}$/i;
 const NAME_PATTERN = /^[A-Za-zঀ-৿][A-Za-zঀ-৿ .'-]*$/;
 
+/** Validates a customer name (2–30 Latin/Bengali letters, spaces, and `. - '`). */
 export function validateFullName(value: string): string | null {
   const name = value.trim().replace(/\s+/g, ' ');
   if (!name) return 'Please enter your full name.';
@@ -48,12 +50,14 @@ export function validateFullName(value: string): string | null {
   return null;
 }
 
+/** Validates a required Bangladeshi mobile number (`01XXXXXXXXX` / `+8801…`). */
 export function validatePhone(value: string): string | null {
   if (!value.trim()) return 'Please enter your mobile number.';
   if (!normalizeBdPhone(value)) return 'Enter a valid 11-digit Bangladeshi mobile number starting with 01.';
   return null;
 }
 
+/** Validates an optional (or required) email address up to `EMAIL_MAX` characters. */
 export function validateEmail(value: string, { required = false } = {}): string | null {
   const email = value.trim();
   if (!email) return required ? 'Please enter your email address.' : null;
@@ -62,6 +66,7 @@ export function validateEmail(value: string, { required = false } = {}): string 
   return null;
 }
 
+/** Validates a delivery address (10–250 characters). */
 export function validateAddress(value: string): string | null {
   const address = value.trim();
   if (!address) return 'Please enter your delivery address.';
@@ -80,6 +85,7 @@ export function validateNewPassword(value: string): string | null {
   return null;
 }
 
+/** Validates a sign-in identifier as either an email address or Bangladeshi mobile number. */
 export function validateLoginId(value: string): string | null {
   const id = value.trim();
   if (!id) return 'Please enter your mobile number or email.';
@@ -95,10 +101,14 @@ export function validateLoginPassword(value: string): string | null {
   return null;
 }
 
+/** Form field keys validated during customer registration. */
 export type RegistrationField = 'fullName' | 'phone' | 'password' | 'email' | 'address';
+/** Form field keys validated during customer sign-in. */
 export type LoginField = 'identifier' | 'password';
+/** Map of field key to its validation error message. */
 export type FieldErrors<F extends string> = Partial<Record<F, string>>;
 
+/** Input payload accepted by `validateRegistration`. */
 export interface RegistrationInput {
   fullName: string;
   phone: string;
@@ -107,6 +117,7 @@ export interface RegistrationInput {
   address: string;
 }
 
+/** Runs all registration field validators and returns a map of failing fields. */
 export function validateRegistration(input: RegistrationInput): FieldErrors<RegistrationField> {
   const errors: FieldErrors<RegistrationField> = {};
   const checks: [RegistrationField, string | null][] = [
@@ -120,6 +131,7 @@ export function validateRegistration(input: RegistrationInput): FieldErrors<Regi
   return errors;
 }
 
+/** Runs sign-in identifier and password validators and returns a map of failing fields. */
 export function validateLogin(input: { identifier: string; password: string }): FieldErrors<LoginField> {
   const errors: FieldErrors<LoginField> = {};
   const idError = validateLoginId(input.identifier);
@@ -129,5 +141,6 @@ export function validateLogin(input: { identifier: string; password: string }): 
   return errors;
 }
 
+/** Returns true if any field in an error map has a non-empty message. */
 export const hasErrors = (errors: Record<string, string | undefined>): boolean =>
   Object.values(errors).some(Boolean);

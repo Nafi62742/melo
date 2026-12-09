@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Sticky storefront navigation header and mobile slide-out drawer mounted in the root layout (hidden on `/admin`).
+ * Syncs categories from Supabase, listens for admin/customer auth events, and opens cart/wishlist drawers.
+ */
+
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
@@ -46,6 +51,7 @@ const subscribeTypes = (callback: () => void) => {
   return () => window.removeEventListener(PRODUCT_TYPES_UPDATED_EVENT, callback);
 };
 
+/** Renders the announcement bar, category nav, search bar, language switcher, account/admin link, and bag/wishlist triggers. */
 export function Navbar() {
   const router = useRouter();
   const pathname = usePathname();

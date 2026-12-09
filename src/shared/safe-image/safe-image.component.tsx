@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Resilient `next/image` wrapper used for all product and storefront imagery.
+ * Falls back to `FALLBACK_IMAGE_SRC` on missing URLs, load errors, or pre-hydration SSR failures.
+ */
+
 import React, { useCallback, useState } from 'react';
 import Image, { type ImageProps } from 'next/image';
 

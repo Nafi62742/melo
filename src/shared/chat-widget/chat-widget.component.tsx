@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Floating storefront chat launcher mounted in the root layout (hidden on `/admin` routes).
+ * Syncs WhatsApp, Messenger, Facebook, and custom chat links from `storeLinkService` (Supabase/localStorage).
+ */
+
 import React, { useState, useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@/core/i18n/i18n.context';
@@ -7,6 +12,7 @@ import { MessageCircle, Send, X, Sparkles, PhoneCall, ExternalLink } from 'lucid
 import { storeLinkService, STORE_LINKS_UPDATED_EVENT } from '@/core/services/store-link.service';
 import { StoreLink, DEFAULT_STORE_LINKS } from '@/core/models/store-link.model';
 
+/** Renders the bottom-right chat launcher and hover/tap popup card with active support channels. */
 export function ChatWidget() {
   const pathname = usePathname();
   const { t } = useI18n();

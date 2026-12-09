@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Product detail page (`/product/[slug]`) with image gallery, lightbox, stock-capped cart actions,
+ * direct WhatsApp ordering, social sharing, and related pieces. Syncs live stock from Supabase on mount.
+ */
+
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
@@ -41,6 +46,7 @@ interface ProductDetailFeatureProps {
 // browser's saved copy, which can differ after admin edits.
 const emptySubscribe = () => () => {};
 
+/** Renders a single product's details, purchase controls, category theme scope, and related products. */
 export function ProductDetailFeature({ product: initialProduct }: ProductDetailFeatureProps) {
   const router = useRouter();
   const { t } = useI18n();

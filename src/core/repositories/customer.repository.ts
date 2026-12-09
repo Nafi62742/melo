@@ -1,3 +1,8 @@
+/**
+ * Customer repository: persists customer profiles in `public.customers` and `localStorage`,
+ * and delegates login/registration to `/api/customer/*`. Never selects or sends `customers.password`.
+ */
+
 import { CustomerProfile } from '../models/customer.model';
 import { DeliveryZone } from '../models/order.model';
 import { supabaseClient } from './supabase.client';
@@ -29,8 +34,10 @@ interface CustomerRow {
  */
 export type LocalCustomerRecord = CustomerProfile & { passwordHash?: string };
 
+/** Field-keyed validation error messages returned by the customer auth API. */
 export type FieldErrorMap = Partial<Record<string, string>>;
 
+/** Outcome of a `/api/customer/login` or `/api/customer/register` call (`offline` means no DB configured). */
 export type AuthApiResult =
   | { status: 'ok'; customer: CustomerProfile }
   | { status: 'offline' }
@@ -89,10 +96,12 @@ async function postAuth(path: string, body: Record<string, unknown>): Promise<Au
  * the `/api/customer/*` routes, which hash and check passwords on the server.
  */
 export class CustomerRepository {
+  /** Authenticates via `POST /api/customer/login`; returns `'offline'` when Supabase is unconfigured. */
   loginViaApi(identifier: string, password: string): Promise<AuthApiResult> {
     return postAuth('/api/customer/login', { identifier, password });
   }
 
+  /** Registers via `POST /api/customer/register`; returns `'offline'` when Supabase is unconfigured. */
   registerViaApi(params: {
     fullName: string;
     phone: string;
@@ -104,6 +113,7 @@ export class CustomerRepository {
     return postAuth('/api/customer/register', params);
   }
 
+  /** Reads cached customers from `localStorage` and strips any legacy plain-text `password` fields. */
   loadAllLocal(): LocalCustomerRecord[] {
     if (typeof window === 'undefined') return [];
     try {
@@ -122,6 +132,7 @@ export class CustomerRepository {
     }
   }
 
+  /** Upserts a customer by phone in `localStorage`, stripping any plain-text `password` field. */
   saveLocalCustomer(customer: LocalCustomerRecord): void {
     if (typeof window === 'undefined') return;
     try {
@@ -139,6 +150,7 @@ export class CustomerRepository {
     }
   }
 
+  /** Reads the signed-in customer from `localStorage` and runs one-time legacy password cleanup. */
   loadCurrentLocal(): CustomerProfile | null {
     if (typeof window === 'undefined') return null;
     // Runs on every page, so plain-text passwords from older versions are cleared on the first visit.
@@ -157,6 +169,7 @@ export class CustomerRepository {
     }
   }
 
+  /** Saves or clears the signed-in customer in `localStorage`, stripping any `password` field. */
   saveCurrentLocal(customer: CustomerProfile | null): void {
     if (typeof window === 'undefined') return;
     try {
@@ -206,6 +219,7 @@ export class CustomerRepository {
     }
   }
 
+  /** Fetches all customer profiles (excluding `password`) from Supabase, newest first, or `null` if unavailable. */
   async fetchAllFromDb(): Promise<CustomerProfile[] | null> {
     if (!supabaseClient.isConfigured()) return null;
     try {
@@ -224,6 +238,7 @@ export class CustomerRepository {
     }
   }
 
+  /** Fetches one customer profile by phone (excluding `password`) from Supabase, or `null` if missing/unavailable. */
   async findByPhoneInDb(phone: string): Promise<CustomerProfile | null> {
     if (!supabaseClient.isConfigured()) return null;
     try {

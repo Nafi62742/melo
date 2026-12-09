@@ -1,3 +1,6 @@
+/**
+ * English (`en`) storefront translation dictionary; also defines the canonical `TranslationType` shape.
+ */
 export const EN = {
   common: {
     currency: '৳',

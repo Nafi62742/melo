@@ -1,3 +1,7 @@
+/**
+ * Admin domain service: authentication, database health checks, and full-store
+ * sync between localStorage and Supabase. Delegates all I/O to repositories.
+ */
 import { adminRepository, ADMIN_AUTH_CHANGED_EVENT } from '../repositories/admin.repository';
 import { customerRepository } from '../repositories/customer.repository';
 import { CUSTOMER_AUTH_CHANGED_EVENT } from './customer.service';
@@ -22,6 +26,7 @@ class AdminService {
     return adminRepository.isSessionAuthenticated();
   }
 
+  /** Updates admin session state; clears any active customer session when signing in. */
   setAuthenticated(authenticated: boolean): void {
     if (authenticated) {
       // Clear any active customer session so Admin and Customer roles never clash
@@ -33,6 +38,7 @@ class AdminService {
     adminRepository.setSessionAuthenticated(authenticated);
   }
 
+  /** Verifies credentials against default admin or Supabase `admins` and starts a session. */
   async login(email: string, password: string): Promise<boolean> {
     const isValid = await adminRepository.verifyCredentialsInDb(email, password);
     if (isValid) {
@@ -53,6 +59,7 @@ class AdminService {
     return adminRepository.checkDatabaseConnection();
   }
 
+  /** Pulls product types, products, orders, and store links from Supabase in parallel. */
   async syncAllFromDatabase() {
     const [syncedTypes, syncedProducts, syncedOrders, syncedLinks] = await Promise.all([
       productTypeService.syncFromDatabase(),
@@ -68,6 +75,7 @@ class AdminService {
     };
   }
 
+  /** Pushes local product types, products, and store links up to Supabase. */
   async pushAllToDatabase(): Promise<boolean> {
     await productTypeService.pushAllToDatabase();
     const okProducts = await productService.pushAllToDatabase();
@@ -76,5 +84,6 @@ class AdminService {
   }
 }
 
+/** Singleton admin domain service used by the admin dashboard. */
 export const adminService = new AdminService();
 

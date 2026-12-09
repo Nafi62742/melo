@@ -1,3 +1,8 @@
+/**
+ * Order persistence API route (`POST /api/orders`): sanitizes fields and inserts into Supabase
+ * `public.orders` (service-role key preferred), falling back from extended tracking columns to base schema.
+ */
+
 import { NextResponse } from 'next/server';
 import { Order } from '@/core/models/order.model';
 

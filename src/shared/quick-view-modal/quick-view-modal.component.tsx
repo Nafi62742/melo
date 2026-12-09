@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Portal product quick-view modal triggered from `ProductCard` on Home and Catalog pages.
+ * Locks body scroll and closes on Escape or backdrop click; supports gallery switching, wishlist, and bag actions.
+ */
+
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
@@ -31,6 +36,7 @@ interface QuickViewModalProps {
   onClose: () => void;
 }
 
+/** Portals the product quick-view dialog into `document.body` while `isOpen` and `product` are set. */
 export function QuickViewModal({ product, isOpen, onClose }: QuickViewModalProps) {
   // Lock background scroll when open
   useEffect(() => {

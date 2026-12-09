@@ -1,3 +1,7 @@
+/**
+ * Product type (category) domain service. Lazily loads from localStorage over
+ * `DEFAULT_PRODUCT_TYPES` and syncs mutations to Supabase in the background.
+ */
 import { ProductType } from '../models/product-type.model';
 import { DEFAULT_PRODUCT_TYPES } from '../data/product-types.data';
 import {
@@ -41,6 +45,7 @@ class ProductTypeService {
     return this.productTypes.find((pt) => pt.slug === slug);
   }
 
+  /** Creates or updates a product type by slug locally and upserts in Supabase in the background. */
   addProductType(name: string, description = '', customSlug?: string): ProductType {
     this.ensureLoaded();
     const slug = (customSlug?.trim() || slugify(name.trim())).toLowerCase();
@@ -62,6 +67,7 @@ class ProductTypeService {
     return entry;
   }
 
+  /** Removes a product type locally and deletes it from Supabase in the background. */
   deleteProductType(slug: string): boolean {
     this.ensureLoaded();
     const prevLen = this.productTypes.length;
@@ -72,6 +78,7 @@ class ProductTypeService {
     return true;
   }
 
+  /** Pulls product types from Supabase and refreshes localStorage if non-empty. */
   async syncFromDatabase(): Promise<ProductType[]> {
     const remote = await productTypeRepository.fetchAllFromDb();
     if (remote && remote.length > 0) {
@@ -81,10 +88,12 @@ class ProductTypeService {
     return this.productTypes;
   }
 
+  /** Batch-upserts all local product types to Supabase. */
   async pushAllToDatabase(): Promise<boolean> {
     this.ensureLoaded();
     return productTypeRepository.upsertBatchInDb(this.productTypes);
   }
 }
 
+/** Singleton product type domain service. */
 export const productTypeService = new ProductTypeService();

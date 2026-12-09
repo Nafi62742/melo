@@ -1,3 +1,7 @@
+/**
+ * Customer domain service: server-backed registration/login with offline localStorage
+ * fallback, guest profile auto-creation from orders, and saved bKash TrxIDs.
+ */
 import { CustomerProfile } from '../models/customer.model';
 import { DeliveryZone, OrderCustomerInfo } from '../models/order.model';
 import { customerRepository } from '../repositories/customer.repository';
@@ -11,6 +15,7 @@ import {
 } from '../utils/customer-validation.util';
 import { hashLocalPassword, verifyLocalPassword } from '../utils/local-password.util';
 
+/** Window event dispatched whenever the active customer session changes. */
 export const CUSTOMER_AUTH_CHANGED_EVENT = 'melo_customer_auth_changed';
 
 /** Outcome of sign-in or registration. `fieldErrors` keys match the form fields. */
@@ -23,6 +28,7 @@ export type AuthResult =
  * Delegates all DB & storage I/O to CustomerRepository.
  */
 class CustomerService {
+  /** Returns the signed-in customer from localStorage, or `null` while an admin session is active. */
   getCurrentCustomer(): CustomerProfile | null {
     // If logged in as Admin, do not expose an active customer session simultaneously
     if (adminRepository.isSessionAuthenticated()) {
@@ -31,6 +37,7 @@ class CustomerService {
     return customerRepository.loadCurrentLocal();
   }
 
+  /** Sets the active customer in localStorage, clears any admin session, and dispatches an auth event. */
   setCurrentCustomer(customer: CustomerProfile | null): void {
     if (customer) {
       // Clear any active admin session when logging in as a customer so roles never clash
@@ -135,6 +142,7 @@ class CustomerService {
     return { ok: true, customer };
   }
 
+  /** Prepends a unique uppercase bKash TrxID to the signed-in customer and upserts in Supabase. */
   async addTrxIdToCustomer(phone: string, trxId: string): Promise<void> {
     const cleanTrx = trxId.trim().toUpperCase();
     if (!cleanTrx) return;
@@ -156,6 +164,7 @@ class CustomerService {
     this.setCurrentCustomer(null);
   }
 
+  /** Updates an existing customer's order stats or creates a guest profile; upserts to Supabase in the background. */
   async ensureCustomerFromOrder(
     info: OrderCustomerInfo,
     orderTotal: number
@@ -213,6 +222,7 @@ class CustomerService {
     return newProfile;
   }
 
+  /** Fetches all customers from Supabase, falling back to localStorage when offline or empty. */
   async getAllCustomers(): Promise<CustomerProfile[]> {
     const remote = await customerRepository.fetchAllFromDb();
     if (remote && Array.isArray(remote) && remote.length > 0) {
@@ -233,4 +243,5 @@ class CustomerService {
   }
 }
 
+/** Singleton customer domain service. */
 export const customerService = new CustomerService();

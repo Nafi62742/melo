@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Admin sign-in card rendered before authentication succeeds.
+ * Styled with the storefront palette rather than the neutral admin slate theme.
+ */
+
 import React from 'react';
 import Link from 'next/link';
 import { Lock, ArrowLeft } from 'lucide-react';
@@ -15,6 +20,7 @@ interface AdminLoginProps {
   onSubmitLogin: (e: React.FormEvent) => void;
 }
 
+/** Controlled email/password login form for the `/admin` dashboard gate. */
 export function AdminLogin({
   loginId,
   onChangeLoginId,

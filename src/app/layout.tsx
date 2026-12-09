@@ -1,3 +1,8 @@
+/**
+ * Root App Router layout: loads Fraunces and Plus Jakarta Sans fonts, configures global metadata,
+ * and wraps all routes with I18n, Cart, Wishlist providers, storefront chrome, and Vercel Analytics.
+ */
+
 import type { Metadata } from 'next';
 import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
 import { Suspense } from 'react';
@@ -71,6 +76,7 @@ export const metadata: Metadata = {
   },
 };
 
+/** Renders the document shell, context providers, persistent drawers/chrome, and page content. */
 export default function RootLayout({
   children,
 }: {

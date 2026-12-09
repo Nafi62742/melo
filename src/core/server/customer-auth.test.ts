@@ -1,3 +1,5 @@
+/** Unit tests for server-side customer login, registration, and legacy password upgrades. */
+
 import { loginCustomer, registerCustomer } from './customer-auth';
 import { isPasswordHash } from './passwords';
 

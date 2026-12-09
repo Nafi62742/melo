@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Client-only layout shell for the admin dashboard: collapsible grouped sidebar,
+ * mobile slide-out drawer, sticky top bar, and persisted nav state in localStorage.
+ */
+
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
@@ -17,6 +22,7 @@ import {
 /** Colour used for a nav item's icon tile. */
 export type AdminNavTone = 'emerald' | 'sky' | 'violet' | 'fuchsia' | 'amber' | 'teal' | 'indigo' | 'orange';
 
+/** Leaf navigation entry in the admin sidebar. */
 export interface AdminNavItem<K extends string> {
   key: K;
   label: string;
@@ -40,6 +46,7 @@ export interface AdminNavParent<K extends string> {
   children: AdminNavItem<K>[];
 }
 
+/** Collapsible section of related sidebar items (e.g. Sales, Catalogue). */
 export interface AdminNavGroup<K extends string> {
   label: string;
   items: Array<AdminNavItem<K> | AdminNavParent<K>>;

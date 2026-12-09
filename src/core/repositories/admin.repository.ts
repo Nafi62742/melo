@@ -1,3 +1,8 @@
+/**
+ * Admin authentication repository: verifies logins against the default credentials or `public.admins`
+ * and stores the client-side session flag in `sessionStorage` and `localStorage`.
+ */
+
 import { supabaseClient } from './supabase.client';
 
 export const ADMIN_AUTH_CHANGED_EVENT = 'melo-admin-auth-changed';
@@ -14,6 +19,7 @@ export class AdminRepository {
     return DEFAULT_ADMIN_EMAIL;
   }
 
+  /** Checks `sessionStorage` and `localStorage` for the admin session flag. */
   isSessionAuthenticated(): boolean {
     if (typeof window === 'undefined') return false;
     try {
@@ -26,6 +32,7 @@ export class AdminRepository {
     }
   }
 
+  /** Persists or clears the admin session flag in browser storage and dispatches `ADMIN_AUTH_CHANGED_EVENT`. */
   setSessionAuthenticated(authenticated: boolean): void {
     if (typeof window === 'undefined') return;
     try {
@@ -50,6 +57,7 @@ export class AdminRepository {
     return supabaseClient.checkConnection();
   }
 
+  /** Checks hardcoded default credentials first, then queries `public.admins` in Supabase. */
   async verifyCredentialsInDb(email: string, password: string): Promise<boolean> {
     const cleanEmail = email.trim().toLowerCase();
     const cleanPass = password.trim();

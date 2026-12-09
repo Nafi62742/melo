@@ -1,3 +1,8 @@
+/**
+ * Order invoice email API route (`POST /api/send-invoice`): sends an HTML invoice via Gmail SMTP
+ * (`nodemailer`) when `ENABLE_EMAIL_INVOICES=true` and credentials are configured; otherwise no-ops.
+ */
+
 import { NextResponse } from 'next/server';
 import { Order } from '@/core/models/order.model';
 import { generateInvoiceHtml } from '@/core/emails/invoice-template';

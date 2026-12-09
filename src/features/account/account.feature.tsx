@@ -1,5 +1,11 @@
 'use client';
 
+/**
+ * Customer account portal and order tracker for `/account`.
+ * Syncs orders from Supabase via `orderService` (cached in localStorage), supports guest order
+ * lookup by order number or phone, and lets customers submit or update bKash TrxIDs until verified.
+ */
+
 import React, { useState, useEffect, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
@@ -32,6 +38,7 @@ import {
 
 const emptySubscribe = () => () => {};
 
+/** Hydration-safe wrapper for `/account`; waits for client mount before reading localStorage auth state. */
 export function AccountFeature() {
   const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
@@ -84,6 +91,7 @@ function AccountContent() {
   const [lookupResults, setLookupResults] = useState<Order[]>([]);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
+  // Pull latest orders from Supabase for the signed-in customer or an incoming URL lookup query
   useEffect(() => {
     if (!customer) {
       if (initialQuery) {

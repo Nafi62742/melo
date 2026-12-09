@@ -1,3 +1,6 @@
+/**
+ * Default homepage hero content used on SSR and as fallback before Supabase `store_content` or `localStorage` overrides load.
+ */
 import { StoreContent } from '../models/store-content.model';
 
 export const DEFAULT_STORE_CONTENT: StoreContent = {

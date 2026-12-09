@@ -1,3 +1,7 @@
+/**
+ * Storefront chat and social link domain service. Normalizes WhatsApp/Messenger
+ * inputs, upgrades legacy placeholder URLs, and syncs edits to Supabase in the background.
+ */
 import { StoreLink } from '../models/store-link.model';
 import { DEFAULT_STORE_LINKS } from '../data/store-links.data';
 import {
@@ -90,6 +94,7 @@ class StoreLinkService {
     return this.links.find((l) => l.key.toLowerCase() === key.toLowerCase());
   }
 
+  /** Normalizes key and URL, saves locally, and upserts to Supabase in the background. */
   upsertLink(link: StoreLink): StoreLink {
     this.ensureLoaded();
     const cleanKey = link.key.trim().toLowerCase().replace(/\s+/g, '_');
@@ -112,6 +117,7 @@ class StoreLinkService {
     return normalized;
   }
 
+  /** Removes a link locally and deletes it from Supabase in the background. */
   deleteLink(key: string): boolean {
     this.ensureLoaded();
     const prevLen = this.links.length;
@@ -122,6 +128,7 @@ class StoreLinkService {
     return true;
   }
 
+  /** Pulls store links from Supabase and updates localStorage if non-empty. */
   async syncFromDatabase(): Promise<StoreLink[]> {
     this.ensureLoaded();
     const remote = await storeLinkRepository.fetchAllFromDb();
@@ -132,10 +139,12 @@ class StoreLinkService {
     return this.links;
   }
 
+  /** Batch-upserts all local store links to Supabase. */
   async pushAllToDatabase(): Promise<boolean> {
     this.ensureLoaded();
     return storeLinkRepository.upsertBatchInDb(this.links);
   }
 }
 
+/** Singleton store link domain service. */
 export const storeLinkService = new StoreLinkService();

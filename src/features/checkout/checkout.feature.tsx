@@ -1,5 +1,11 @@
 'use client';
 
+/**
+ * Checkout flow for `/checkout`: gates ordering behind customer sign-in, refreshes bag prices and
+ * stock from Supabase before submission, saves orders via `orderService` (`/api/orders`),
+ * decrements stock, and fires a non-blocking invoice request (`/api/send-invoice`).
+ */
+
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
@@ -46,6 +52,7 @@ const FREE_DELIVERY_THRESHOLD = 1500;
 const withoutRequiredMark = (label: string) => label.replace(/\s*\*+\s*$/, '');
 const withoutPrice = (label: string) => label.replace(/\s*\(৳\s*\d+\)\s*$/, '');
 
+/** Hydration-safe wrapper for `/checkout`; waits for client mount before reading localStorage cart and auth state. */
 export function CheckoutFeature() {
   const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
@@ -134,6 +141,7 @@ function CheckoutContent() {
     return value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 15);
   };
 
+  // Keep customer auth state and unfilled delivery fields in sync across tabs or in-page sign-in
   useEffect(() => {
     const syncCustomer = () => {
       const current = customerService.getCurrentCustomer();
@@ -407,6 +415,7 @@ function CheckoutContent() {
       <span className="font-semibold text-ink">{price}</span>
     );
 
+  // Shared order summary sidebar rendered in both the sign-in gate and the checkout form
   const renderOrderSummary = (isAuthGate: boolean) => (
     <section
       id="order-summary"

@@ -1,3 +1,6 @@
+/**
+ * Bengali (`bn`) storefront translation dictionary matching `TranslationType` from `en.ts`.
+ */
 import { TranslationType } from './en';
 
 export const BN: TranslationType = {

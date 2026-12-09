@@ -1,3 +1,8 @@
+/**
+ * Low-level PostgREST HTTP client for Supabase (`NEXT_PUBLIC_SUPABASE_URL` / anon key).
+ * Used exclusively by repositories in `src/core/repositories/`.
+ */
+
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 
@@ -14,6 +19,7 @@ export class SupabaseClient {
     return Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
   }
 
+  /** Builds PostgREST headers with anon key auth and `Prefer: return=representation`. */
   getHeaders(extraHeaders?: Record<string, string>): HeadersInit {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
@@ -27,6 +33,7 @@ export class SupabaseClient {
     return headers;
   }
 
+  /** Probes Supabase with an uncached single-row read on `products`. */
   async checkConnection(): Promise<boolean> {
     if (!this.isConfigured()) return false;
     try {

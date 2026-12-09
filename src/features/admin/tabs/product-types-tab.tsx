@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Product Types admin tab for managing catalogue categories (`product_types`).
+ * Only categories with zero assigned products can be deleted.
+ */
+
 import React from 'react';
 import { Product } from '@/core/models/product.model';
 import { ProductType } from '@/core/models/product-type.model';
@@ -18,6 +23,7 @@ interface AdminProductTypesTabProps {
   onDeleteProductType: (typeItem: ProductType) => void;
 }
 
+/** Category list with piece counts, delete controls for unused types, and an inline creation form. */
 export function AdminProductTypesTab({
   products,
   productTypes,

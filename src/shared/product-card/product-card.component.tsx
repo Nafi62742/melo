@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Storefront product grid card used on Home, Catalog, and Product Detail (related pieces).
+ * Applies a category-scoped theme (`data-theme-scope`) and wires stock-capped cart/wishlist actions.
+ */
+
 import React from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
@@ -17,6 +22,7 @@ interface ProductCardProps {
   onQuickView?: (product: Product) => void;
 }
 
+/** Renders a product card with image, status badge, wishlist/quick-view buttons, and inline bag stepper. */
 export function ProductCard({ product, className = '', onQuickView }: ProductCardProps) {
   const { t } = useI18n();
   const { addItem, updateQuantity, getItemQuantity } = useCart();

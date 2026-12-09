@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Slide-over wishlist drawer mounted in the root layout.
+ * Resolves saved IDs from `WishlistProvider` against `productService`, syncing from Supabase when opened.
+ */
+
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
@@ -16,6 +21,7 @@ import {
   ShoppingBag,
 } from 'lucide-react';
 
+/** Renders the slide-over saved-pieces drawer with move-to-bag and remove/clear actions. */
 export function WishlistDrawer() {
   const {
     wishlistIds,

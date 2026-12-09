@@ -1,3 +1,8 @@
+/**
+ * Customer registration API route (`POST /api/customer/register`, Node runtime).
+ * Delegates to `registerCustomer` and returns 201 `{ customer }`, `{ offline: true }`, or 400/409/503 errors.
+ */
+
 import { NextResponse } from 'next/server';
 import { registerCustomer } from '@/core/server/customer-auth';
 

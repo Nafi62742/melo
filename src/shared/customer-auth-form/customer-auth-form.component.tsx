@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Shared customer sign-in and registration form used by `/account` and `/checkout`.
+ * Validates fields via `customer-validation.util` on blur/submit and authenticates via `customerService`.
+ */
+
 import React, { useState } from 'react';
 import { AlertCircle, Eye, EyeOff, LogIn, UserPlus } from 'lucide-react';
 import { CustomerProfile } from '@/core/models/customer.model';
@@ -33,6 +38,7 @@ import {
   fieldInputClass,
 } from '@/shared/form-field/form-field.component';
 
+/** Active tab mode for `CustomerAuthForm`. */
 export type AuthMode = 'login' | 'register';
 
 type Field = 'identifier' | 'password' | 'fullName' | 'phone' | 'email' | 'address';

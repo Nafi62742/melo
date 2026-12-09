@@ -1,3 +1,5 @@
+/** Unit tests for server-side scrypt password hashing and verification. */
+
 import { hashPassword, isPasswordHash, verifyPassword } from './passwords';
 
 describe('server password hashing', () => {

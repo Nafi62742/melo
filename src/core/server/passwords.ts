@@ -1,12 +1,9 @@
-import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-
 /**
- * Server-only password hashing with scrypt (built into Node, no extra package).
- * Never import this from browser code.
- *
- * Stored format: `scrypt$<N>$<r>$<p>$<salt base64>$<hash base64>`, so the cost can be raised
- * later without breaking existing hashes.
+ * Server-only scrypt password hashing (`scrypt$<N>$<r>$<p>$<salt base64>$<hash base64>`).
+ * Uses Node's built-in `node:crypto`; never import from browser code.
  */
+
+import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 
 const N = 16384;
 const R = 8;
@@ -22,22 +19,26 @@ function derive(password: string, salt: Buffer, n: number, r: number, p: number)
   });
 }
 
+/** Hashes `password` with a random 16-byte salt using scrypt. */
 export async function hashPassword(password: string): Promise<string> {
   const salt = randomBytes(16);
   const key = await derive(password, salt, N, R, P);
   return [PREFIX, N, R, P, salt.toString('base64'), key.toString('base64')].join('$');
 }
 
+/** Returns true when `stored` is already in the `scrypt$...` hash format. */
 export function isPasswordHash(stored: string): boolean {
   return stored.startsWith(`${PREFIX}$`);
 }
 
+/** Result of verifying a password against a stored hash or legacy plain-text value. */
 export interface PasswordCheck {
   ok: boolean;
   /** True when the stored value is old plain text (or an older cost) and should be re-hashed. */
   needsRehash: boolean;
 }
 
+/** Constant-time check against a scrypt hash or legacy plain-text password; sets `needsRehash` when upgradeable. */
 export async function verifyPassword(password: string, stored: string | null | undefined): Promise<PasswordCheck> {
   if (!stored) return { ok: false, needsRehash: false };
 

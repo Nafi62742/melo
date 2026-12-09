@@ -1,3 +1,8 @@
+/**
+ * Product catalogue repository: persists products in `public.products` and `localStorage`
+ * (`melo_products_catalogue_v3`), with partial PATCH updates and compare-and-set stock adjustments.
+ */
+
 import { Product } from '../models/product.model';
 import { supabaseClient } from './supabase.client';
 
@@ -43,6 +48,7 @@ export class ProductRepository {
     window.dispatchEvent(new CustomEvent(PRODUCTS_UPDATED_EVENT));
   }
 
+  /** Reads the cached catalogue from `localStorage`, returning `null` if empty or unavailable. */
   loadLocal(): Product[] | null {
     if (typeof window === 'undefined') return null;
     try {
@@ -59,6 +65,7 @@ export class ProductRepository {
     return null;
   }
 
+  /** Writes the catalogue to `localStorage` and dispatches `PRODUCTS_UPDATED_EVENT`. */
   saveLocal(products: Product[]): void {
     if (typeof window === 'undefined') return;
     try {
@@ -69,6 +76,7 @@ export class ProductRepository {
     }
   }
 
+  /** Fetches all products from Supabase (`cache: 'no-store'`), or `null` if unavailable. */
   async fetchAllFromDb(): Promise<Product[] | null> {
     if (!supabaseClient.isConfigured()) return null;
     try {
@@ -103,6 +111,7 @@ export class ProductRepository {
     }
   }
 
+  /** Fetches a single product by slug from Supabase (ISR `revalidate: 60`), used by `/product/[slug]`. */
   async fetchBySlugFromDb(slug: string): Promise<Product | null> {
     if (!supabaseClient.isConfigured()) return null;
     try {
@@ -121,6 +130,7 @@ export class ProductRepository {
     }
   }
 
+  /** Fetches all product slugs from Supabase (ISR `revalidate: 60`) for static param generation. */
   async fetchAllSlugsFromDb(): Promise<string[]> {
     if (!supabaseClient.isConfigured()) return [];
     try {
@@ -136,6 +146,7 @@ export class ProductRepository {
     }
   }
 
+  /** Upserts a full product row in Supabase (overwrites all columns including `stock`). */
   async upsertInDb(product: Product): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     try {
@@ -233,6 +244,7 @@ export class ProductRepository {
     }
   }
 
+  /** Batch-upserts full or stock-omitted (`withoutStock`) product rows in Supabase. */
   async upsertBatchInDb(products: Array<Product | Omit<Product, 'stock'>>): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     if (products.length === 0) return true;
@@ -250,6 +262,7 @@ export class ProductRepository {
     }
   }
 
+  /** Deletes a product row by `id` from Supabase. */
   async deleteFromDb(productId: string): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     try {

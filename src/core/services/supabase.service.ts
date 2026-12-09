@@ -1,3 +1,7 @@
+/**
+ * Legacy facade over the domain repositories (`src/core/repositories/`).
+ * Prefer calling domain services or repositories directly in new code.
+ */
 import { Product } from '../models/product.model';
 import { ProductType } from '../models/product-type.model';
 import { Order, OrderStatus, PaymentStatus } from '../models/order.model';
@@ -105,4 +109,5 @@ class SupabaseService {
   }
 }
 
+/** Singleton legacy Supabase facade. */
 export const supabaseService = new SupabaseService();

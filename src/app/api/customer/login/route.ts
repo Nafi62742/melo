@@ -1,3 +1,8 @@
+/**
+ * Customer sign-in API route (`POST /api/customer/login`, Node runtime).
+ * Delegates to `loginCustomer` and returns `{ customer }`, `{ offline: true }`, or 400/401/503 errors.
+ */
+
 import { NextResponse } from 'next/server';
 import { loginCustomer } from '@/core/server/customer-auth';
 

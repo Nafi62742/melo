@@ -1,3 +1,8 @@
+/**
+ * Server-side customer sign-in and registration used by `/api/customer/login` and `/api/customer/register`.
+ * Validates inputs, hashes passwords with scrypt, upgrades legacy plain-text passwords, and never returns passwords.
+ */
+
 import type { CustomerProfile } from '@/core/models/customer.model';
 import type { DeliveryZone } from '@/core/models/order.model';
 import {
@@ -20,11 +25,7 @@ import {
   updateCustomer,
 } from './customer-store';
 
-/**
- * Customer sign-in and registration, run on the server by `/api/customer/login` and
- * `/api/customer/register`. Passwords are hashed here and never returned.
- */
-
+/** Discriminated result of server-side login or registration (`offline` when Supabase is unconfigured). */
 export type AuthOutcome<F extends string> =
   | { status: 'ok'; customer: CustomerProfile }
   | { status: 'offline' }
@@ -53,6 +54,7 @@ const isDemoLogin = (phone: string | null, email: string | null, password: strin
 
 const zoneOf = (value: unknown): DeliveryZone => (value === 'outside_dhaka' ? 'outside_dhaka' : 'inside_dhaka');
 
+/** Authenticates by phone or email against Supabase (with demo-account fallback) and re-hashes legacy passwords. */
 export async function loginCustomer(identifier: string, password: string): Promise<AuthOutcome<LoginField>> {
   const errors = validateLogin({ identifier, password });
   if (hasErrors(errors)) return { status: 'invalid', errors };
@@ -78,6 +80,7 @@ export async function loginCustomer(identifier: string, password: string): Promi
   return { status: 'ok', customer: toProfile(current) };
 }
 
+/** Raw registration payload accepted by `registerCustomer` from `/api/customer/register`. */
 export interface RegistrationRequest {
   fullName: string;
   phone: string;
@@ -87,6 +90,7 @@ export interface RegistrationRequest {
   deliveryZone?: string;
 }
 
+/** Validates input, hashes password, and inserts (or claims a passwordless guest row) in `public.customers`. */
 export async function registerCustomer(input: RegistrationRequest): Promise<AuthOutcome<RegistrationField>> {
   const errors = validateRegistration(input);
   if (hasErrors(errors)) return { status: 'invalid', errors };

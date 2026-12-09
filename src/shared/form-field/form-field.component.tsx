@@ -9,6 +9,7 @@ import { AlertCircle } from 'lucide-react';
 const INPUT_BASE =
   'w-full rounded-md border bg-white px-3.5 py-2.5 text-base sm:text-sm text-ink placeholder:text-ink-subtle transition focus:outline-none focus:ring-2';
 
+/** Returns Tailwind classes for text inputs/textareas, switching border and ring styles on error. */
 export function fieldInputClass(hasError = false, extra = ''): string {
   const state = hasError
     ? 'border-rose-400 bg-rose-50/40 focus:border-rose-500 focus:ring-rose-200'
@@ -16,6 +17,7 @@ export function fieldInputClass(hasError = false, extra = ''): string {
   return `${INPUT_BASE} ${state} ${extra}`.trim();
 }
 
+/** Renders a field label with optional required asterisk (stripping trailing `*` from translations), note, and char count. */
 export function FieldLabel({
   htmlFor,
   children,
@@ -44,6 +46,7 @@ export function FieldLabel({
   );
 }
 
+/** Renders a validation error alert or helper hint below a form field. */
 export function FieldMessage({ id, error, hint }: { id?: string; error?: string | null; hint?: string }) {
   if (error) {
     return (

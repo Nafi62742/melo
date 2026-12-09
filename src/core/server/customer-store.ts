@@ -1,12 +1,10 @@
+/**
+ * Server-only PostgREST client for `public.customers`, used by `/api/customer/*`.
+ * Prefers `SUPABASE_SERVICE_ROLE_KEY` (falling back to the anon key); never import from browser code.
+ */
+
 import type { CustomerProfile } from '@/core/models/customer.model';
 import type { DeliveryZone } from '@/core/models/order.model';
-
-/**
- * Server-only access to `public.customers`, used by the `/api/customer/*` routes.
- * Uses `SUPABASE_SERVICE_ROLE_KEY` (never sent to the browser). Until that key is set it
- * falls back to the public key, which works only while the table's policies are still open.
- * Never import this from browser code.
- */
 
 interface CustomerRow {
   id: string;
@@ -31,6 +29,7 @@ function config(): { url: string; key: string } | null {
   return url && key ? { url, key } : null;
 }
 
+/** Returns true when Supabase URL and server/anon key env vars are set. */
 export const isCustomerStoreConfigured = (): boolean => config() !== null;
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
@@ -72,12 +71,14 @@ async function findOne(filter: string): Promise<CustomerRow | null> {
   return rows[0] ?? null;
 }
 
+/** Fetches one customer row (including `password`) by exact phone number from Supabase. */
 export const findCustomerByPhone = (phone: string) => findOne(`phone=eq.${encodeURIComponent(phone)}`);
 
 /** Emails were saved as typed before they were lower-cased, so match without case. */
 export const findCustomerByEmail = (email: string) =>
   findOne(`email=ilike.${encodeURIComponent(email.replace(/[\\%_]/g, (c) => `\\${c}`))}`);
 
+/** Writable snake_case columns for `public.customers` inserts and patches. */
 export interface CustomerWrite {
   phone?: string;
   email?: string | null;
@@ -87,6 +88,7 @@ export interface CustomerWrite {
   delivery_zone?: DeliveryZone;
 }
 
+/** Inserts a new customer row into `public.customers` and returns the created row; throws on error. */
 export async function insertCustomer(values: CustomerWrite): Promise<CustomerRow> {
   const res = await request('customers', { method: 'POST', body: JSON.stringify(values) });
   if (!res.ok) throw new Error(`Customer insert failed (${res.status})`);
@@ -95,6 +97,7 @@ export async function insertCustomer(values: CustomerWrite): Promise<CustomerRow
   return rows[0];
 }
 
+/** Patches a customer row by `id` in `public.customers`, stamping `updated_at`; throws on error. */
 export async function updateCustomer(id: string, values: CustomerWrite): Promise<CustomerRow> {
   const res = await request(`customers?id=eq.${encodeURIComponent(id)}`, {
     method: 'PATCH',

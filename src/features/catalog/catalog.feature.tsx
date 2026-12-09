@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Storefront catalogue page (`/shop`) with category tabs, search, price tiers, stock filter, and sorting.
+ * Hydrates from seed data first, then switches to localStorage and syncs live products/types from Supabase.
+ */
+
 import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { INITIAL_PRODUCTS } from '@/core/data/products.data';
 import { DEFAULT_PRODUCT_TYPES } from '@/core/data/product-types.data';
@@ -33,6 +38,7 @@ type PricePreset = 'all' | 'tier1' | 'tier2' | 'tier3';
 // After that, switch to this browser's saved copy, which can differ after admin edits.
 const emptySubscribe = () => () => {};
 
+/** Renders the filterable product grid, URL-synced category theme, pagination, and quick-view modal. */
 export function CatalogFeature() {
   const router = useRouter();
   const { t } = useI18n();

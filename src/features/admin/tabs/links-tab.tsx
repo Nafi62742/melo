@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Chat & URLs admin tab for editing WhatsApp, Messenger, and custom storefront links (`public.store_links`).
+ * Built-in `whatsapp` and `messenger` entries can be edited or toggled inactive, but not deleted.
+ */
+
 import React from 'react';
 import { StoreLink, StoreLinkCategory } from '@/core/models/store-link.model';
 import { Link2, Trash2, Plus } from 'lucide-react';
@@ -22,6 +27,7 @@ interface AdminLinksTabProps {
   onAddNewStoreLink: (e: React.FormEvent) => void;
 }
 
+/** Store links manager with inline URL editing, active toggles, and a form to add custom links. */
 export function AdminLinksTab({
   storeLinks,
   onChangeStoreLinks,

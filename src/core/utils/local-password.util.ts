@@ -21,12 +21,14 @@ async function derive(password: string, salt: Uint8Array, iterations: number): P
   );
 }
 
+/** Hashes a password with a random 16-byte salt as `pbkdf2$<iterations>$<salt>$<hash>`. */
 export async function hashLocalPassword(password: string): Promise<string> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const bits = await derive(password, salt, ITERATIONS);
   return `pbkdf2$${ITERATIONS}$${toB64(salt)}$${toB64(bits)}`;
 }
 
+/** Verifies a password against a stored `pbkdf2$...` string using constant-time comparison. */
 export async function verifyLocalPassword(password: string, stored: string | undefined): Promise<boolean> {
   const [scheme, iterations, salt, hash] = (stored ?? '').split('$');
   if (scheme !== 'pbkdf2' || !salt || !hash) return false;
