@@ -33,6 +33,7 @@ docs/
 | :--- | :--- |
 | [`plans/DATABASE_OPTIMIZATION_PLAN.md`](./plans/DATABASE_OPTIMIZATION_PLAN.md) | Security (RLS, passwords, private order tracking), transactional order placement, migrations, indexes, pagination, caching, backups — with a phased rollout |
 | [`plans/API_LAYER_PLAN.md`](./plans/API_LAYER_PLAN.md) | Detailed plan for Phase 1: server API routes, signed-cookie sessions, hashed passwords, then locking the database. Lists every route, the owner's steps and how to verify |
+| [`plans/PASSWORD_RESET_PLAN.md`](./plans/PASSWORD_RESET_PLAN.md) | Customer password reset by email: one-time 30-minute links, a hashed-token table, Gmail now and a transactional provider later, WhatsApp help for accounts without email, abuse limits |
 | [`plans/SOCIAL_MEDIA_UPGRADE_PLAN.md`](./plans/SOCIAL_MEDIA_UPGRADE_PLAN.md) | Rebranding & upgrading Facebook, Instagram, WhatsApp Business, and TikTok with the new Cobalt → Emerald identity and multi-category (jewelry, toys & gadgets) strategy |
 | [`plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md`](./plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md) | Bringing the storefront in line with the Cobalt → Emerald rebrand: audit findings, colour tokens with a palette per category (done), misleading card-payment badges, rebrand, multi-category navigation and conversion polish |
 
