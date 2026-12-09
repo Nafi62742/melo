@@ -1,7 +1,7 @@
 # MELO — Server API Layer Plan (closing the open database)
 
 > [!NOTE]
-> **Status (2026-12-06): planned, not started.** No code or database changes have been made for this yet.
+> **Status (2026-12-09): started.** Done: `POST /api/customer/register` and `POST /api/customer/login` with server-side password hashing (decision "Password hashing": **hash now**). They use scrypt from Node's built-in `crypto` instead of `bcryptjs`, so no new package was needed (`src/core/server/passwords.ts`). There is no session cookie yet: the signed-in profile is still kept in `localStorage`. Not started: session cookies, `/api/customer/me`, orders and TrxID routes, all admin routes, and the lock-down SQL. No database changes have been made.
 > This is the detailed version of Phase 1 in [DATABASE_OPTIMIZATION_PLAN.md](./DATABASE_OPTIMIZATION_PLAN.md) (sections 3.1–3.4).
 
 **Who this is for:** whoever builds and deploys this change, and the store owner, who has to do a few steps in Supabase and Vercel.

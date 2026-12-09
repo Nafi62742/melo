@@ -5,14 +5,17 @@ import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { customerService, CUSTOMER_AUTH_CHANGED_EVENT } from '@/core/services/customer.service';
-import { adminService, ADMIN_AUTH_CHANGED_EVENT } from '@/core/services/admin.service';
+import { ADMIN_AUTH_CHANGED_EVENT } from '@/core/services/admin.service';
 import { orderService } from '@/core/services/order.service';
 import { CustomerProfile } from '@/core/models/customer.model';
-import { Order, DeliveryZone } from '@/core/models/order.model';
+import { Order } from '@/core/models/order.model';
 import { formatBDT } from '@/core/utils/currency.util';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fieldInputClass } from '@/shared/form-field/form-field.component';
+import { AuthMode, CustomerAuthForm } from '@/shared/customer-auth-form/customer-auth-form.component';
 import {
-  User,
+  BadgeCheck,
+  Check,
   Package,
   CheckCircle2,
   Clock,
@@ -36,9 +39,7 @@ export function AccountFeature() {
     return (
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-20 flex flex-col items-center justify-center min-h-[40vh]">
         <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mb-3" />
-        <span className="text-xs uppercase tracking-widest text-ink-muted font-mono">
-          Loading Account Portal...
-        </span>
+        <span className="text-sm text-ink-muted">Loading your account…</span>
       </div>
     );
   }
@@ -56,7 +57,7 @@ function AccountContent() {
   const [customer, setCustomer] = useState<CustomerProfile | null>(() =>
     customerService.getCurrentCustomer()
   );
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authMode, setAuthMode] = useState<AuthMode>('login');
 
   // Sync customer auth when changed in other tabs or components
   useEffect(() => {
@@ -72,54 +73,6 @@ function AccountContent() {
       window.removeEventListener('storage', handleAuthChange);
     };
   }, []);
-
-  // Auth Form Fields
-  const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
-  const [fullName, setFullName] = useState('');
-  const [email, setEmail] = useState('');
-  const [address, setAddress] = useState('');
-  const [deliveryZone, setDeliveryZone] = useState<DeliveryZone>('inside_dhaka');
-  const [authError, setAuthError] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Field-level Validation Error States
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [phoneError, setPhoneError] = useState<string | null>(null);
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [emailError, setEmailError] = useState<string | null>(null);
-  const [addressError, setAddressError] = useState<string | null>(null);
-
-  // Sanitization and Validation Utilities
-  const sanitizePhoneNumber = (value: string): string => {
-    const clean = value.replace(/[^\d+]/g, '');
-    if (clean.startsWith('+')) {
-      return '+' + clean.slice(1).replace(/\D/g, '').slice(0, 13);
-    }
-    if (clean.startsWith('880')) {
-      return clean.slice(0, 13);
-    }
-    return clean.slice(0, 11);
-  };
-
-  const validateBdPhone = (val: string): boolean => {
-    const clean = val.replace(/[\s\-\(\)]/g, '').trim();
-    return /^(?:\+?8801|01)[3-9]\d{8}$/.test(clean);
-  };
-
-  const validateEmail = (val: string): boolean => {
-    if (!val.trim()) return true;
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim());
-  };
-
-  const clearValidationErrors = () => {
-    setAuthError(null);
-    setNameError(null);
-    setPhoneError(null);
-    setPasswordError(null);
-    setEmailError(null);
-    setAddressError(null);
-  };
 
   // Customer Orders & TrxID State
   const [orders, setOrders] = useState<Order[]>([]);
@@ -152,140 +105,12 @@ function AccountContent() {
     void loadCustomerOrders();
   }, [customer, initialQuery]);
 
-  const handleAuthSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    clearValidationErrors();
-
-    if (adminService.isAuthenticated()) {
-      setAuthError(
-        'You are currently signed in as Store Admin. Please sign out of the Admin Dashboard before signing in as a customer.'
-      );
-      return;
-    }
-
-    const adminEmail = adminService.getDefaultAdminEmail().toLowerCase();
-    let hasError = false;
-
-    if (authMode === 'login') {
-      const cleanId = phone.trim();
-      if (!cleanId) {
-        setPhoneError('Please enter your mobile phone number or email address.');
-        hasError = true;
-      } else if (cleanId.toLowerCase() === adminEmail) {
-        setPhoneError('Admin email cannot be used for customer login. Please use /admin.');
-        hasError = true;
-      } else if (cleanId.includes('@')) {
-        if (!validateEmail(cleanId)) {
-          setPhoneError('Please enter a valid email address (e.g. user@example.com).');
-          hasError = true;
-        }
-      } else if (!validateBdPhone(cleanId)) {
-        setPhoneError('Please enter a valid 11-digit Bangladeshi mobile number or email address.');
-        hasError = true;
-      }
-
-      if (!password.trim()) {
-        setPasswordError('Please enter your password.');
-        hasError = true;
-      }
-
-      if (hasError) return;
-
-      setIsSubmitting(true);
-      try {
-        const loggedIn = await customerService.login(cleanId, password);
-        if (loggedIn) {
-          setCustomer(loggedIn);
-          setToastMessage(`Welcome back, ${loggedIn.fullName}!`);
-          if (redirectUrl) {
-            router.push(redirectUrl);
-            return;
-          }
-        } else {
-          setAuthError('Invalid mobile/email or password. Please check your credentials or register an account.');
-        }
-      } catch {
-        setAuthError('Authentication error. Please try again.');
-      } finally {
-        setIsSubmitting(false);
-      }
-    } else {
-      // REGISTER MODE VALIDATION
-      if (!fullName.trim() || fullName.trim().length < 2) {
-        setNameError('Please enter your full name (at least 2 characters).');
-        hasError = true;
-      } else if (fullName.trim().length > 30) {
-        setNameError('Full name cannot exceed 30 characters.');
-        hasError = true;
-      } else if (!/^[a-zA-Z\s\.\-'\u0980-\u09FF]+$/.test(fullName.trim())) {
-        setNameError('Please enter a valid name (letters and spaces only).');
-        hasError = true;
-      }
-
-      if (!phone.trim()) {
-        setPhoneError('Please enter your mobile phone number.');
-        hasError = true;
-      } else if (!validateBdPhone(phone)) {
-        setPhoneError('Please enter a valid 11-digit Bangladeshi mobile number (e.g., 017XXXXXXXX).');
-        hasError = true;
-      }
-
-      if (!password.trim()) {
-        setPasswordError('Please enter a password.');
-        hasError = true;
-      } else if (password.trim().length < 6) {
-        setPasswordError('Password must be at least 6 characters long.');
-        hasError = true;
-      } else if (password.length > 40) {
-        setPasswordError('Password cannot exceed 40 characters.');
-        hasError = true;
-      }
-
-      if (email.trim()) {
-        if (email.trim().toLowerCase() === adminEmail) {
-          setEmailError('Admin email cannot be registered as a customer account.');
-          hasError = true;
-        } else if (email.trim().length > 100) {
-          setEmailError('Email address cannot exceed 100 characters.');
-          hasError = true;
-        } else if (!validateEmail(email)) {
-          setEmailError('Please enter a valid email address (e.g. user@example.com).');
-          hasError = true;
-        }
-      }
-
-      if (!address.trim() || address.trim().length < 5) {
-        setAddressError('Please enter your delivery address (at least 5 characters).');
-        hasError = true;
-      } else if (address.trim().length > 250) {
-        setAddressError('Address cannot exceed 250 characters.');
-        hasError = true;
-      }
-
-      if (hasError) return;
-
-      setIsSubmitting(true);
-      try {
-        const registered = await customerService.register({
-          phone,
-          fullName,
-          password,
-          email: email.trim() || undefined,
-          defaultAddress: address,
-          deliveryZone,
-        });
-        setCustomer(registered);
-        setToastMessage(`Welcome to MELO, ${registered.fullName}!`);
-        if (redirectUrl) {
-          router.push(redirectUrl);
-          return;
-        }
-      } catch {
-        setAuthError('Registration error. Please check your details and try again.');
-      } finally {
-        setIsSubmitting(false);
-      }
-    }
+  const handleAuthenticated = (signedIn: CustomerProfile, mode: AuthMode) => {
+    setCustomer(signedIn);
+    setToastMessage(
+      mode === 'login' ? `Welcome back, ${signedIn.fullName}!` : `Welcome to MELO, ${signedIn.fullName}!`
+    );
+    if (redirectUrl) router.push(redirectUrl);
   };
 
   const handleLogout = () => {
@@ -334,454 +159,231 @@ function AccountContent() {
     }
   };
 
+  const initials =
+    customer?.fullName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0])
+      .join('')
+      .toUpperCase() || 'M';
+  const activeCount = orders.filter((o) => o.status !== 'delivered' && o.status !== 'cancelled').length;
+  const deliveredCount = orders.filter((o) => o.status === 'delivered').length;
+
+  const lookupForm = (
+    <form onSubmit={(e) => void handleQuickLookup(e)} className="flex gap-2">
+      <div className="relative min-w-0 flex-1">
+        <label htmlFor="order-lookup" className="sr-only">
+          {t.account.trackSearchPlaceholder}
+        </label>
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-subtle" />
+        <input
+          id="order-lookup"
+          type="text"
+          placeholder={t.account.trackSearchPlaceholder}
+          value={lookupOrderNo}
+          onChange={(e) => setLookupOrderNo(e.target.value)}
+          className={fieldInputClass(false, 'pl-9 font-mono uppercase placeholder:font-sans placeholder:normal-case')}
+        />
+      </div>
+      <button type="submit" className="boutique-btn-primary shrink-0 cursor-pointer px-4 sm:px-5">
+        {t.account.trackButton}
+      </button>
+    </form>
+  );
+
+  const lookupFeedback = (
+    <>
+      {lookupError && (
+        <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <span>{lookupError}</span>
+        </div>
+      )}
+      {lookupResults.length > 0 && (
+        <div className="space-y-4">
+          <p className="text-sm font-medium text-ink">
+            Found {lookupResults.length} matching order{lookupResults.length > 1 ? 's' : ''}
+          </p>
+          {lookupResults.map((order) => (
+            <OrderTrackingDisplayCard
+              key={order.id}
+              order={order}
+              editingTrx={editingOrderTrx[order.id] || ''}
+              onChangeTrx={(val) => setEditingOrderTrx({ ...editingOrderTrx, [order.id]: val })}
+              onSaveTrx={() => void handleSaveOrderTrx(order.id)}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
+
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 md:py-16">
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 md:py-14 lg:px-8">
       <Link
         href="/shop"
-        className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-muted hover:text-ink mb-6"
+        className="mb-5 inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted transition hover:text-ink"
       >
-        <ArrowLeft className="w-3.5 h-3.5" />
+        <ArrowLeft className="h-4 w-4" />
         <span>{t.checkout.continueShopping}</span>
       </Link>
 
       {toastMessage && (
-        <div className="mb-6 flex items-center gap-2 border border-accent bg-white px-4 py-3 text-xs font-medium text-ink shadow-sm">
-          <CheckCircle2 className="w-4 h-4 text-accent-strong" />
+        <div
+          role="status"
+          className="mb-5 flex items-center gap-2.5 rounded-lg border border-accent-soft bg-white px-4 py-3 text-sm font-medium text-ink shadow-sm"
+        >
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-accent-strong" />
           <span>{toastMessage}</span>
         </div>
       )}
 
       {redirectUrl && customer && (
-        <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border border-accent bg-canvas p-4 text-xs">
+        <div className="mb-5 flex flex-col gap-3 rounded-lg border border-accent-soft bg-accent-soft/30 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-accent-strong shrink-0" />
-            <span className="text-ink font-medium">
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-accent-strong" />
+            <span className="font-medium text-ink">
               You are signed in as <strong>{customer.fullName}</strong>. Ready to proceed?
             </span>
           </div>
-          <Link
-            href={redirectUrl}
-            className="inline-flex items-center justify-center rounded bg-brand px-4 py-2 text-[11px] font-semibold text-white uppercase tracking-wider hover:bg-accent-strong transition shrink-0"
-          >
-            Return to Checkout →
+          <Link href={redirectUrl} className="boutique-btn-primary inline-flex shrink-0 items-center justify-center px-4 py-2.5">
+            Return to checkout →
           </Link>
         </div>
       )}
 
       {!customer ? (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-          {/* Left Column: Customer Login / Registration Card */}
-          <div className="lg:col-span-7 border border-line bg-white p-8 shadow-sm">
-            <div className="border-b border-line pb-4 mb-6">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-accent-strong block">
-                {t.account.portalTitle}
-              </span>
-              <h1 className="font-serif-display text-3xl font-medium text-ink mt-1">
-                {authMode === 'login' ? t.account.signInTitle : t.account.registerTitle}
-              </h1>
-              <p className="text-xs text-ink-muted mt-1">
-                {t.account.portalSubtitle}
-              </p>
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+          {/* Sign in / create account */}
+          <section className="rounded-xl border border-line bg-white p-5 shadow-sm sm:p-8 lg:col-span-7">
+            <p className="eyebrow">{t.account.portalTitle}</p>
+            <h1 className="mt-2 font-serif-display text-2xl font-medium text-ink sm:text-3xl">
+              {authMode === 'login' ? t.account.signInTitle : t.account.registerTitle}
+            </h1>
+            <p className="mt-1.5 text-sm text-ink-muted">{t.account.portalSubtitle}</p>
+
+            <div className="mt-6">
+              <CustomerAuthForm
+                idPrefix="account"
+                mode={authMode}
+                onModeChange={setAuthMode}
+                onAuthenticated={handleAuthenticated}
+              />
             </div>
+          </section>
 
-            {/* Login / Register Toggle Tabs */}
-            <div className="inline-flex border border-line p-1 bg-canvas mb-6">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('login');
-                  clearValidationErrors();
-                }}
-                className={`px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider cursor-pointer ${
-                  authMode === 'login'
-                    ? 'bg-brand text-canvas'
-                    : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                {t.account.signIn}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthMode('register');
-                  clearValidationErrors();
-                }}
-                className={`px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wider cursor-pointer ${
-                  authMode === 'register'
-                    ? 'bg-brand text-canvas'
-                    : 'text-ink-muted hover:text-ink'
-                }`}
-              >
-                {t.account.register}
-              </button>
-            </div>
-
-            {authError && (
-              <div className="mb-6 flex items-center gap-2 border border-rose-300 bg-rose-50/80 p-3 text-xs text-rose-800 rounded-md">
-                <AlertCircle className="w-4 h-4 text-rose-600 flex-shrink-0" />
-                <span>{authError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleAuthSubmit} className="space-y-4">
-              {authMode === 'register' && (
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
-                      {t.account.fullName} <span className="text-rose-600">*</span>
-                    </label>
-                    <span className="text-[10px] text-ink-muted font-mono">
-                      {fullName.length}/30
-                    </span>
-                  </div>
-                  <input
-                    type="text"
-                    required
-                    maxLength={30}
-                    value={fullName}
-                    onChange={(e) => {
-                      setFullName(e.target.value);
-                      if (nameError) setNameError(null);
-                    }}
-                    placeholder={t.account.fullNamePlaceholder}
-                    className={`w-full border px-3.5 py-2.5 text-xs text-ink focus:outline-none ${
-                      nameError
-                        ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                        : 'border-line-strong bg-white focus:border-accent'
-                    }`}
-                  />
-                  {nameError && (
-                    <p className="mt-1.5 text-[11px] font-medium text-rose-600 flex items-center gap-1">
-                      <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>{nameError}</span>
-                    </p>
-                  )}
-                </div>
-              )}
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
-                    {authMode === 'login' ? 'Mobile Number or Email Address' : t.account.mobileNumber}{' '}
-                    <span className="text-rose-600">*</span>
-                  </label>
-                  <span className="text-[10px] text-ink-muted font-mono">
-                    {authMode === 'login' ? `${phone.length}/30` : `${phone.length}/11 digits`}
-                  </span>
-                </div>
-                <input
-                  type={authMode === 'login' ? 'text' : 'tel'}
-                  required
-                  maxLength={authMode === 'login' ? 30 : 14}
-                  value={phone}
-                  onChange={(e) => {
-                    const val = authMode === 'login'
-                      ? e.target.value.trim()
-                      : sanitizePhoneNumber(e.target.value);
-                    setPhone(val);
-                    if (phoneError) setPhoneError(null);
-                  }}
-                  placeholder={
-                    authMode === 'login'
-                      ? '017XXXXXXXX or user@example.com'
-                      : t.account.mobilePlaceholder
-                  }
-                  className={`w-full border px-3.5 py-2.5 text-xs text-ink ${
-                    authMode === 'login' && !phone.includes('@') ? 'font-mono' : ''
-                  } focus:outline-none ${
-                    phoneError
-                      ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                      : 'border-line-strong bg-white focus:border-accent'
-                  }`}
-                />
-                {phoneError ? (
-                  <p className="mt-1.5 text-[11px] font-medium text-rose-600 flex items-center gap-1">
-                    <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                    <span>{phoneError}</span>
-                  </p>
-                ) : (
-                  <p className="mt-1 text-[10px] text-ink-subtle">
-                    {authMode === 'login'
-                      ? 'Enter your registered mobile phone number or email address'
-                      : 'Standard 11-digit mobile number (e.g., 017XXXXXXXX)'}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
-                    {t.account.password} <span className="text-rose-600">*</span>
-                  </label>
-                  <span className="text-[10px] text-ink-muted font-mono">
-                    {password.length}/40
-                  </span>
-                </div>
-                <input
-                  type="password"
-                  required
-                  maxLength={40}
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (passwordError) setPasswordError(null);
-                  }}
-                  placeholder={t.account.passwordPlaceholder}
-                  className={`w-full border px-3.5 py-2.5 text-xs text-ink focus:outline-none ${
-                    passwordError
-                      ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                      : 'border-line-strong bg-white focus:border-accent'
-                  }`}
-                />
-                {passwordError ? (
-                  <p className="mt-1.5 text-[11px] font-medium text-rose-600 flex items-center gap-1">
-                    <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                    <span>{passwordError}</span>
-                  </p>
-                ) : authMode === 'register' ? (
-                  <p className="mt-1 text-[10px] text-ink-subtle">
-                    Minimum 6 characters
-                  </p>
-                ) : null}
-              </div>
-
-              {authMode === 'register' && (
-                <>
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
-                        {t.account.email} <span className="text-ink-subtle font-normal lowercase">(optional — for digital invoices)</span>
-                      </label>
-                      <span className="text-[10px] text-ink-muted font-mono">
-                        {email.length}/100
-                      </span>
-                    </div>
-                    <input
-                      type="email"
-                      maxLength={100}
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        if (emailError) setEmailError(null);
-                      }}
-                      placeholder={t.account.emailPlaceholder}
-                      className={`w-full border px-3.5 py-2.5 text-xs text-ink focus:outline-none ${
-                        emailError
-                          ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                          : 'border-line-strong bg-white focus:border-accent'
-                      }`}
-                    />
-                    {emailError && (
-                      <p className="mt-1.5 text-[11px] font-medium text-rose-600 flex items-center gap-1">
-                        <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>{emailError}</span>
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink">
-                        {t.account.defaultAddress} <span className="text-rose-600">*</span>
-                      </label>
-                      <span className="text-[10px] text-ink-muted font-mono">
-                        {address.length}/250
-                      </span>
-                    </div>
-                    <textarea
-                      required
-                      rows={2}
-                      maxLength={250}
-                      value={address}
-                      onChange={(e) => {
-                        setAddress(e.target.value);
-                        if (addressError) setAddressError(null);
-                      }}
-                      placeholder={t.account.addressPlaceholder}
-                      className={`w-full border px-3.5 py-2.5 text-xs text-ink focus:outline-none ${
-                        addressError
-                          ? 'border-rose-400 bg-rose-50/30 focus:border-rose-600'
-                          : 'border-line-strong bg-white focus:border-accent'
-                      }`}
-                    />
-                    {addressError && (
-                      <p className="mt-1.5 text-[11px] font-medium text-rose-600 flex items-center gap-1">
-                        <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>{addressError}</span>
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-wider text-ink mb-1.5">
-                      {t.account.deliveryLocation}
-                    </label>
-                    <select
-                      value={deliveryZone}
-                      onChange={(e) => setDeliveryZone(e.target.value as DeliveryZone)}
-                      className="w-full border border-line-strong bg-white px-3.5 py-2.5 text-xs font-medium text-ink focus:outline-none focus:border-accent"
-                    >
-                      <option value="inside_dhaka">{t.account.insideDhaka} (৳60)</option>
-                      <option value="outside_dhaka">{t.account.outsideDhaka} (৳120)</option>
-                    </select>
-                  </div>
-                </>
-              )}
-
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full boutique-btn-primary py-3.5 text-xs uppercase tracking-wider mt-2 cursor-pointer disabled:opacity-50"
-              >
-                {isSubmitting
-                  ? t.checkout.processing
-                  : authMode === 'login'
-                  ? t.account.signIn
-                  : t.account.register}
-              </button>
-            </form>
-          </div>
-
-          {/* Right Column: Instant Order Tracking Lookup (Guest or by Ref/Phone) */}
-          <div className="lg:col-span-5 border border-line bg-white p-7 space-y-6 shadow-sm">
+          {/* Order tracking without signing in */}
+          <section className="space-y-5 rounded-xl border border-line bg-white p-5 shadow-sm sm:p-7 lg:col-span-5">
             <div>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-strong block">
-                {t.account.trackQuickTitle}
-              </span>
-              <h2 className="font-serif-display text-2xl font-medium text-ink mt-1">
-                {t.account.trackButton}
-              </h2>
-              <p className="text-xs text-ink-muted mt-1">
-                {t.account.trackQuickSubtitle}
-              </p>
+              <p className="eyebrow">{t.account.trackQuickTitle}</p>
+              <h2 className="mt-2 font-serif-display text-2xl font-medium text-ink">{t.account.trackButton}</h2>
+              <p className="mt-1.5 text-sm text-ink-muted">{t.account.trackQuickSubtitle}</p>
             </div>
-
-            <form onSubmit={handleQuickLookup} className="flex gap-2">
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  placeholder={t.account.trackSearchPlaceholder}
-                  value={lookupOrderNo}
-                  onChange={(e) => setLookupOrderNo(e.target.value)}
-                  className="w-full border border-line-strong bg-canvas/50 pl-9 pr-3 py-2.5 text-xs font-mono uppercase text-ink focus:bg-white focus:outline-none focus:border-accent"
-                />
-                <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-3" />
-              </div>
-              <button type="submit" className="boutique-btn-primary px-5 py-2.5 cursor-pointer">
-                {t.account.trackButton}
-              </button>
-            </form>
-
-            {lookupError && (
-              <div className="border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                <span>{lookupError}</span>
-              </div>
-            )}
-
-            {lookupResults.length > 0 && (
-              <div className="space-y-4 pt-2">
-                <div className="text-xs font-semibold text-ink">
-                  Found {lookupResults.length} matching order{lookupResults.length > 1 ? 's' : ''}:
-                </div>
-                {lookupResults.map((order) => (
-                  <OrderTrackingDisplayCard
-                    key={order.id}
-                    order={order}
-                    editingTrx={editingOrderTrx[order.id] || ''}
-                    onChangeTrx={(val) =>
-                      setEditingOrderTrx({ ...editingOrderTrx, [order.id]: val })
-                    }
-                    onSaveTrx={() => void handleSaveOrderTrx(order.id)}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
+            {lookupForm}
+            {lookupFeedback}
+          </section>
         </div>
       ) : (
-        /* Authenticated Customer Dashboard */
-        <div className="space-y-8">
-          {/* Top Customer Profile Banner */}
-          <div className="border border-line bg-white p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-4">
-              <div className="flex h-12 w-12 items-center justify-center border border-accent bg-canvas text-accent-strong">
-                <User className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className="font-serif-display text-2xl sm:text-3xl font-medium text-ink">
+        /* Signed-in customer */
+        <div className="space-y-6 md:space-y-8">
+          {/* Profile */}
+          <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+            <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-7">
+              <div className="flex min-w-0 items-start gap-4">
+                <div
+                  aria-hidden="true"
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent-soft font-serif-display text-xl font-semibold text-accent-deep"
+                >
+                  {initials}
+                </div>
+                <div className="min-w-0">
+                  <p className="eyebrow">My account</p>
+                  <h1 className="mt-1 font-serif-display text-2xl font-medium leading-tight text-ink sm:text-3xl">
                     {customer.fullName}
                   </h1>
-                  <span className="border border-accent-soft bg-canvas px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-strong">
-                    Verified Member
+                  <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                    <BadgeCheck className="h-3.5 w-3.5" />
+                    Verified member
                   </span>
                 </div>
-                <p className="text-xs text-ink-muted mt-0.5">
-                  Phone: <strong className="text-ink">{customer.phone}</strong>
-                  {customer.defaultAddress ? ` • ${customer.defaultAddress}` : ''}
-                </p>
               </div>
-            </div>
-
-            <button
-              onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 border border-line bg-white px-4 py-2 text-[11px] font-semibold uppercase tracking-wider text-ink-muted hover:border-red-400 hover:text-red-700 transition cursor-pointer self-start sm:self-auto"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>{t.account.signOut}</span>
-            </button>
-          </div>
-
-          {/* Quick Order Lookup while Logged In */}
-          <div className="border border-line bg-white p-6 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <h3 className="font-serif-display text-lg font-semibold text-ink">
-                {t.account.trackQuickTitle}
-              </h3>
-              <span className="text-xs text-ink-muted">
-                {t.account.trackQuickSubtitle}
-              </span>
-            </div>
-            <form onSubmit={handleQuickLookup} className="flex gap-2 max-w-md">
-              <div className="relative flex-1">
-                <input
-                  type="text"
-                  placeholder={t.account.trackSearchPlaceholder}
-                  value={lookupOrderNo}
-                  onChange={(e) => setLookupOrderNo(e.target.value)}
-                  className="w-full border border-line-strong bg-canvas/50 pl-9 pr-3 py-2 text-xs font-mono uppercase text-ink focus:bg-white focus:outline-none focus:border-accent"
-                />
-                <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-2.5" />
-              </div>
-              <button type="submit" className="boutique-btn-primary px-4 py-2 text-xs cursor-pointer">
-                {t.account.trackButton}
+              <button
+                onClick={handleLogout}
+                className="boutique-btn-outline inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 self-stretch px-4 py-2.5 sm:self-start"
+              >
+                <LogOut className="h-4 w-4" />
+                <span>{t.account.signOut}</span>
               </button>
-            </form>
-          </div>
+            </div>
 
-          {/* Customer Orders List */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="font-serif-display text-2xl font-medium text-ink">
-                {t.account.myOrders} ({orders.length})
-              </h2>
-              <span className="text-xs text-ink-muted">
-                Synced with your mobile number {customer.phone}
-              </span>
+            <dl className="grid gap-3 border-t border-line px-5 py-4 text-sm sm:grid-cols-2 sm:px-7">
+              <div className="flex items-start gap-2.5">
+                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
+                <div>
+                  <dt className="text-xs text-ink-subtle">Mobile</dt>
+                  <dd className="font-medium text-ink">{customer.phone}</dd>
+                </div>
+              </div>
+              {customer.defaultAddress && (
+                <div className="flex items-start gap-2.5">
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
+                  <div className="min-w-0">
+                    <dt className="text-xs text-ink-subtle">Default address</dt>
+                    <dd className="font-medium text-ink">{customer.defaultAddress}</dd>
+                  </div>
+                </div>
+              )}
+            </dl>
+
+            <div className="grid grid-cols-3 divide-x divide-line border-t border-line bg-muted/40">
+              {[
+                { label: 'Orders', value: orders.length },
+                { label: 'In progress', value: activeCount },
+                { label: 'Delivered', value: deliveredCount },
+              ].map((stat) => (
+                <div key={stat.label} className="px-3 py-3.5 text-center sm:py-4">
+                  <div className="font-serif-display text-2xl font-semibold text-ink">{stat.value}</div>
+                  <div className="mt-0.5 text-xs text-ink-muted">{stat.label}</div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Quick order lookup */}
+          <section className="space-y-4 rounded-xl border border-line bg-white p-5 shadow-sm sm:p-6">
+            <div>
+              <h2 className="font-serif-display text-xl font-medium text-ink">{t.account.trackQuickTitle}</h2>
+              <p className="mt-1 text-sm text-ink-muted">{t.account.trackQuickSubtitle}</p>
+            </div>
+            <div className="max-w-lg">{lookupForm}</div>
+            {lookupFeedback}
+          </section>
+
+          {/* Orders */}
+          <section className="space-y-4">
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h2 className="font-serif-display text-2xl font-medium text-ink sm:text-3xl">{t.account.myOrders}</h2>
+                <span className="rounded-full bg-muted px-2.5 py-0.5 text-sm font-semibold text-ink-muted">
+                  {orders.length}
+                </span>
+              </div>
+              <p className="mt-1 text-sm text-ink-muted">Orders placed with {customer.phone}</p>
             </div>
 
             {orders.length === 0 ? (
-              <div className="border border-line bg-white p-12 text-center">
-                <Package className="w-10 h-10 text-accent mx-auto mb-3 stroke-[1.5]" />
-                <h3 className="font-serif-display text-2xl font-medium text-ink">
-                  No Orders Placed Yet for {customer.phone}
-                </h3>
-                <p className="text-xs text-ink-muted mt-1 max-w-md mx-auto">
-                  When you check out on MELO using <strong className="text-ink">{customer.phone}</strong>, your deliveries, bKash verification, and courier consignment details will appear here automatically.
+              <div className="rounded-xl border border-dashed border-line-strong bg-white px-6 py-12 text-center">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft/50">
+                  <Package className="h-6 w-6 text-accent-strong" />
+                </div>
+                <h3 className="font-serif-display text-xl font-medium text-ink">No orders yet</h3>
+                <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-muted">
+                  When you check out using <strong className="text-ink">{customer.phone}</strong>, your deliveries,
+                  bKash verification and courier details will appear here.
                 </p>
-                <Link href="/shop" className="inline-block mt-5 boutique-btn-primary px-6 py-3">
-                  Explore Collection
+                <Link href="/shop" className="boutique-btn-primary mt-6 inline-flex px-6 py-3">
+                  Explore the collection
                 </Link>
               </div>
             ) : (
@@ -790,22 +392,49 @@ function AccountContent() {
                   key={order.id}
                   order={order}
                   editingTrx={editingOrderTrx[order.id] || ''}
-                  onChangeTrx={(val) =>
-                    setEditingOrderTrx({ ...editingOrderTrx, [order.id]: val })
-                  }
+                  onChangeTrx={(val) => setEditingOrderTrx({ ...editingOrderTrx, [order.id]: val })}
                   onSaveTrx={() => void handleSaveOrderTrx(order.id)}
                 />
               ))
             )}
-          </div>
+          </section>
         </div>
       )}
     </div>
   );
 }
 
+const STATUS_STYLES: Record<Order['status'], { pill: string; ring: string; icon: React.ReactNode }> = {
+  pending: {
+    pill: 'bg-amber-50 text-amber-800 ring-amber-200',
+    ring: 'ring-amber-400/40',
+    icon: <Clock className="h-3.5 w-3.5" />,
+  },
+  confirmed: {
+    pill: 'bg-sky-50 text-sky-800 ring-sky-200',
+    ring: 'ring-sky-400/40',
+    icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+  },
+  dispatched: {
+    pill: 'bg-indigo-50 text-indigo-800 ring-indigo-200',
+    ring: 'ring-indigo-400/40',
+    icon: <Truck className="h-3.5 w-3.5" />,
+  },
+  delivered: {
+    pill: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+    ring: 'ring-emerald-400/40',
+    icon: <CheckCircle2 className="h-3.5 w-3.5" />,
+  },
+  cancelled: {
+    pill: 'bg-rose-50 text-rose-800 ring-rose-200',
+    ring: 'ring-rose-400/40',
+    icon: <XCircle className="h-3.5 w-3.5" />,
+  },
+};
+
 /**
- * Reusable Customer Order & Tracking Card with Visual Stepper & Courier Links
+ * Order card with a progress tracker, courier link and bKash TrxID form.
+ * Used for the signed-in order list and for order lookups.
  */
 function OrderTrackingDisplayCard({
   order,
@@ -825,275 +454,230 @@ function OrderTrackingDisplayCard({
     { key: 'dispatched', label: t.account.statusDispatched },
     { key: 'delivered', label: t.account.statusDelivered },
   ];
-
-  const getStepIndex = (status: string) => {
-    switch (status) {
-      case 'pending':
-        return 0;
-      case 'confirmed':
-        return 1;
-      case 'dispatched':
-        return 2;
-      case 'delivered':
-        return 3;
-      case 'cancelled':
-        return -1;
-      default:
-        return 0;
-    }
+  const statusLabel: Record<Order['status'], string> = {
+    pending: t.account.statusPending,
+    confirmed: t.account.statusConfirmed,
+    dispatched: t.account.statusDispatched,
+    delivered: t.account.statusDelivered,
+    cancelled: t.account.statusCancelled,
   };
 
-  const currentStep = getStepIndex(order.status);
+  const currentStep = steps.findIndex((s) => s.key === order.status);
+  const style = STATUS_STYLES[order.status] ?? STATUS_STYLES.pending;
+  const trxInputId = `trx-${order.id}`;
+  // A TrxID can be added or corrected until the payment is verified; not on cancelled orders.
+  const canEditTrx = order.status !== 'cancelled' && order.paymentStatus !== 'verified';
 
   return (
-    <div className="border border-line bg-white p-6 space-y-5 shadow-sm">
-      {/* 1. Order Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="font-mono text-base font-bold text-ink">
-              {order.orderNumber}
-            </span>
-            <span className="border border-accent-soft bg-canvas px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent-strong">
-              {order.paymentMethod.toUpperCase()}
+    <article className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+      {/* Header */}
+      <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 border-b border-line px-4 py-4 sm:px-6">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-mono text-sm font-semibold text-ink sm:text-base">{order.orderNumber}</span>
+            <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
+              {order.paymentMethod === 'cod' ? 'COD' : order.paymentMethod === 'bkash' ? 'bKash' : 'Card'}
             </span>
             {order.customer.orderSource && order.customer.orderSource !== 'website' && (
-              <span className="border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-800">
+              <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold capitalize text-emerald-800">
                 {order.customer.orderSource}
               </span>
             )}
           </div>
-          <div className="text-[11px] text-ink-muted mt-0.5" suppressHydrationWarning>
-            Placed on {new Date(order.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+          <div className="mt-1 text-xs text-ink-muted" suppressHydrationWarning>
+            Placed{' '}
+            {new Date(order.createdAt).toLocaleDateString([], {
+              month: 'short',
+              day: 'numeric',
+              year: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
           </div>
         </div>
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${style.pill}`}
+        >
+          {style.icon}
+          <span>{statusLabel[order.status] ?? t.account.statusPending}</span>
+        </span>
+      </header>
 
-        <div className="flex items-center gap-3">
-          <div className="text-right">
-            <div className="text-[10px] uppercase tracking-wider text-ink-muted">
-              {t.checkout.totalAmount}
-            </div>
-            <div className="font-serif-display text-xl font-bold text-ink">
-              {formatBDT(order.total)}
-            </div>
-          </div>
-
-          <div
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold uppercase tracking-wider rounded-md border ${
-              order.status === 'delivered'
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
-                : order.status === 'dispatched'
-                ? 'bg-indigo-50 text-indigo-800 border-indigo-300'
-                : order.status === 'confirmed'
-                ? 'bg-sky-50 text-sky-800 border-sky-300'
-                : order.status === 'cancelled'
-                ? 'bg-rose-50 text-rose-800 border-rose-300'
-                : 'bg-amber-50 text-amber-800 border-amber-300'
-            }`}
-          >
-            {order.status === 'delivered' ? (
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-            ) : order.status === 'dispatched' ? (
-              <Truck className="w-3.5 h-3.5 text-indigo-600" />
-            ) : order.status === 'confirmed' ? (
-              <CheckCircle2 className="w-3.5 h-3.5 text-sky-600" />
-            ) : order.status === 'cancelled' ? (
-              <XCircle className="w-3.5 h-3.5 text-rose-600" />
-            ) : (
-              <Clock className="w-3.5 h-3.5 text-amber-600" />
-            )}
-            <span>
-              {order.status === 'delivered'
-                ? t.account.statusDelivered
-                : order.status === 'dispatched'
-                ? t.account.statusDispatched
-                : order.status === 'confirmed'
-                ? t.account.statusConfirmed
-                : order.status === 'cancelled'
-                ? t.account.statusCancelled
-                : t.account.statusPending}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Visual 4-Step Fulfillment Stepper */}
-      {order.status !== 'cancelled' ? (
-        <div className="py-2">
-          <div className="grid grid-cols-4 gap-2 relative">
+      <div className="space-y-5 px-4 py-5 sm:px-6">
+        {/* Progress */}
+        {order.status !== 'cancelled' ? (
+          <ol className="grid grid-cols-4" aria-label="Order progress">
             {steps.map((st, idx) => {
               const isPassed = idx <= currentStep;
               const isCurrent = idx === currentStep;
-              const currentRingColor =
-                order.status === 'delivered'
-                  ? 'ring-2 ring-emerald-500'
-                  : order.status === 'dispatched'
-                  ? 'ring-2 ring-indigo-500'
-                  : order.status === 'confirmed'
-                  ? 'ring-2 ring-sky-500'
-                  : 'ring-2 ring-amber-500';
-
               return (
-                <div key={st.key} className="flex flex-col items-center text-center">
-                  <div
-                    className={`h-7 w-7 rounded-full flex items-center justify-center text-xs font-bold border transition ${
-                      isPassed
-                        ? 'bg-brand text-canvas border-brand'
-                        : 'bg-white text-ink-subtle border-line'
-                    } ${isCurrent ? currentRingColor : ''}`}
-                  >
-                    {isPassed ? '✓' : idx + 1}
-                  </div>
+                <li key={st.key} className="relative flex flex-col items-center text-center">
+                  {idx > 0 && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute right-1/2 top-3.5 h-0.5 w-full -translate-y-1/2 ${
+                        isPassed ? 'bg-brand' : 'bg-line'
+                      }`}
+                    />
+                  )}
                   <span
-                    className={`mt-1.5 text-[10px] font-semibold tracking-tight ${
-                      isPassed ? 'text-ink' : 'text-ink-subtle'
+                    className={`relative z-10 flex h-7 w-7 items-center justify-center rounded-full border text-xs font-bold ${
+                      isPassed ? 'border-brand bg-brand text-canvas' : 'border-line-strong bg-white text-ink-subtle'
+                    } ${isCurrent ? `ring-4 ${style.ring}` : ''}`}
+                    aria-current={isCurrent ? 'step' : undefined}
+                  >
+                    {isPassed ? <Check className="h-3.5 w-3.5" /> : idx + 1}
+                  </span>
+                  <span
+                    className={`mt-2 px-0.5 text-[11px] leading-tight sm:text-xs ${
+                      isPassed ? 'font-semibold text-ink' : 'text-ink-subtle'
                     }`}
                   >
                     {st.label}
                   </span>
-                </div>
+                </li>
               );
             })}
+          </ol>
+        ) : (
+          <div className="flex items-start gap-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">
+            <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>This order was cancelled. Please contact our support team if you have any questions.</span>
           </div>
-        </div>
-      ) : (
-        <div className="p-3 border border-red-200 bg-red-50 text-xs text-red-800 font-semibold">
-          This order was cancelled. Please contact our support team if you have any questions.
-        </div>
-      )}
+        )}
 
-      {/* 3. Live Courier Tracking Banner (Pathao / Steadfast / etc.) */}
-      {(order.trackingNumber || order.courierName) && (
-        <div className="border border-accent bg-canvas p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-          <div>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-accent-strong">
-              Courier Consignment Details
-            </div>
-            <div className="font-semibold text-sm text-ink mt-0.5">
-              Shipped via <span className="text-accent-strong font-bold">{order.courierName || 'Partner Courier'}</span>
-            </div>
-            <div className="font-mono text-xs font-bold text-ink mt-0.5">
-              Consignment ID: {order.trackingNumber || 'Available upon pickup'}
-            </div>
-            {order.estimatedDelivery && (
-              <div className="text-[11px] text-ink-muted mt-0.5">
-                Estimated Delivery: <strong className="text-ink">{order.estimatedDelivery}</strong>
+        {/* Courier */}
+        {(order.trackingNumber || order.courierName) && (
+          <div className="flex flex-col gap-3 rounded-lg border border-accent-soft bg-accent-soft/25 p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-accent-strong">
+                <Truck className="h-4 w-4" />
               </div>
+              <div className="min-w-0">
+                <div className="font-semibold text-ink">
+                  Shipped with <span className="text-accent-deep">{order.courierName || 'our courier partner'}</span>
+                </div>
+                <div className="mt-0.5 break-all font-mono text-xs text-ink-muted">
+                  Consignment: {order.trackingNumber || 'available after pickup'}
+                </div>
+                {order.estimatedDelivery && (
+                  <div className="mt-0.5 text-xs text-ink-muted">
+                    Estimated delivery: <strong className="text-ink">{order.estimatedDelivery}</strong>
+                  </div>
+                )}
+              </div>
+            </div>
+            {order.courierTrackingUrl && (
+              <a
+                href={order.courierTrackingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="boutique-btn-outline inline-flex shrink-0 items-center justify-center gap-1.5 px-4 py-2"
+              >
+                <span>Track parcel</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
             )}
           </div>
+        )}
 
-          {order.courierTrackingUrl && (
-            <a
-              href={order.courierTrackingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 boutique-btn-primary px-4 py-2 text-xs uppercase tracking-wider self-start sm:self-auto"
-            >
-              <span>Track on Courier Site</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          )}
-        </div>
-      )}
-
-      {/* 4. Customer Delivery Address & Zone Info */}
-      <div className="text-xs text-ink-muted border-t border-line pt-3 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
-          <MapPin className="w-3.5 h-3.5 text-accent-strong" />
-          <span>
-            Deliver to: <strong className="text-ink">{order.customer.fullName}</strong> • {order.customer.address} (
-            {order.customer.deliveryZone === 'inside_dhaka' ? 'Inside Dhaka ৳60' : 'Outside Dhaka ৳120'})
-          </span>
-        </div>
-        <div className="flex items-center gap-1">
-          <Phone className="w-3 h-3 text-accent-strong" />
-          <span>{order.customer.phone}</span>
-        </div>
-      </div>
-
-      {/* 5. Products in this Order */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 border-t border-line pt-3">
-        {order.items.map((item, idx) => (
-          <div
-            key={idx}
-            className="flex items-center gap-3 border border-line bg-canvas/50 p-2.5"
-          >
-            <div className="relative h-12 w-10 flex-shrink-0 overflow-hidden bg-muted">
-              <SafeImage
-                src={item.product.imageUrl}
-                alt={item.product.name}
-                fill
-                sizes="40px"
-                className="object-cover"
-              />
-            </div>
-            <div className="min-w-0 flex-1 text-xs">
-              <div className="font-medium text-ink truncate">{item.product.name}</div>
-              <div className="text-[11px] text-ink-muted">
-                Qty: {item.quantity} × {formatBDT(item.product.priceBDT)}
+        {/* Items */}
+        <ul className="divide-y divide-line rounded-lg border border-line">
+          {order.items.map((item, idx) => (
+            <li key={`${item.product.id}-${idx}`} className="flex items-center gap-3 p-3">
+              <div className="relative h-14 w-12 shrink-0 overflow-hidden rounded-md bg-muted">
+                <SafeImage src={item.product.imageUrl} alt={item.product.name} fill sizes="48px" className="object-cover" />
               </div>
+              <div className="min-w-0 flex-1">
+                <div className="line-clamp-1 text-sm font-medium text-ink first-letter:uppercase">{item.product.name}</div>
+                <div className="text-xs text-ink-muted">
+                  {item.quantity} × {formatBDT(item.product.priceBDT)}
+                </div>
+              </div>
+              <div className="shrink-0 text-sm font-semibold text-ink">
+                {formatBDT(item.product.priceBDT * item.quantity)}
+              </div>
+            </li>
+          ))}
+          <li className="flex items-center justify-between bg-muted/40 px-3 py-2.5">
+            <span className="text-sm text-ink-muted">{t.checkout.totalAmount}</span>
+            <span className="font-serif-display text-lg font-semibold text-ink">{formatBDT(order.total)}</span>
+          </li>
+        </ul>
+
+        {/* Delivery */}
+        <div className="flex items-start gap-2.5 text-sm text-ink-muted">
+          <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
+          <div className="min-w-0">
+            <span className="font-medium text-ink">{order.customer.fullName}</span>
+            <span className="mx-1.5 text-line-strong">·</span>
+            <span>{order.customer.phone}</span>
+            <div>
+              {order.customer.address}{' '}
+              <span className="text-ink-subtle">
+                ({order.customer.deliveryZone === 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'})
+              </span>
             </div>
           </div>
-        ))}
+        </div>
       </div>
 
-      {/* 6. bKash TrxID & Payment Status Bar */}
-      <div className="border-t border-line pt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="font-semibold text-ink">Payment:</span>
+      {/* Payment */}
+      <footer className="flex flex-col gap-3 border-t border-line bg-muted/30 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider ${
+            className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${
               order.paymentStatus === 'verified'
-                ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                ? 'bg-emerald-50 text-emerald-800 ring-emerald-200'
                 : order.paymentStatus === 'failed'
-                ? 'bg-red-50 text-red-800 border border-red-200'
-                : 'bg-amber-50 text-amber-800 border border-amber-200'
+                ? 'bg-rose-50 text-rose-800 ring-rose-200'
+                : 'bg-amber-50 text-amber-800 ring-amber-200'
             }`}
           >
-            {order.paymentStatus === 'verified' ? (
-              <>
-                <CheckCircle2 className="w-3 h-3" />
-                <span>Payment Verified ✓</span>
-              </>
-            ) : (
-              <>
-                <Clock className="w-3 h-3" />
-                <span>
-                  {order.paymentMethod === 'cod'
-                    ? 'Cash on Delivery (Pay upon Receipt)'
-                    : 'Pending bKash TrxID Verification'}
-                </span>
-              </>
-            )}
+            {order.paymentStatus === 'verified' ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
+            <span>
+              {order.paymentStatus === 'verified'
+                ? 'Payment verified'
+                : order.paymentMethod === 'cod'
+                ? 'Pay on delivery'
+                : 'Waiting for bKash check'}
+            </span>
           </span>
-
           {order.trxId && (
-            <span className="border border-pink-200 bg-pink-50 px-2.5 py-1 font-mono text-xs font-bold text-pink-900 break-all max-w-xs" title={order.trxId}>
-              TrxID: {order.trxId}
+            <span
+              className="max-w-full break-all rounded-full bg-pink-50 px-2.5 py-1 font-mono text-xs font-semibold text-pink-800 ring-1 ring-inset ring-pink-200"
+              title={order.trxId}
+            >
+              TrxID {order.trxId}
             </span>
           )}
         </div>
 
-        {/* Input to submit or update bKash TrxID */}
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            maxLength={15}
-            placeholder={order.trxId ? 'Update bKash TrxID' : 'Add bKash TrxID'}
-            value={editingTrx}
-            onChange={(e) => onChangeTrx(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 15))}
-            className="border border-line-strong bg-canvas/60 px-2.5 py-1.5 text-xs font-mono uppercase text-ink focus:bg-white focus:outline-none focus:border-accent w-44"
-          />
-          <button
-            type="button"
-            onClick={onSaveTrx}
-            disabled={!editingTrx.trim()}
-            className="boutique-btn-outline px-3 py-1.5 text-[10px] disabled:opacity-40 cursor-pointer"
-          >
-            Save TrxID
-          </button>
-        </div>
-      </div>
-    </div>
+        {canEditTrx && (
+          <div className="flex gap-2 sm:w-auto">
+            <label htmlFor={trxInputId} className="sr-only">
+              bKash TrxID
+            </label>
+            <input
+              id={trxInputId}
+              type="text"
+              maxLength={15}
+              placeholder={order.trxId ? 'Update bKash TrxID' : 'Add bKash TrxID'}
+              value={editingTrx}
+              onChange={(e) => onChangeTrx(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 15))}
+              className={fieldInputClass(false, 'min-w-0 flex-1 py-2 font-mono uppercase placeholder:font-sans placeholder:normal-case sm:w-48 sm:flex-none')}
+            />
+            <button
+              type="button"
+              onClick={onSaveTrx}
+              disabled={!editingTrx.trim()}
+              className="boutique-btn-outline shrink-0 cursor-pointer px-4 py-2 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              Save
+            </button>
+          </div>
+        )}
+      </footer>
+    </article>
   );
 }

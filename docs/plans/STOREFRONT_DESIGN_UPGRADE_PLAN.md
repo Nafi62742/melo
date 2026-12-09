@@ -1,7 +1,7 @@
 # MELO — Storefront Design Upgrade Plan
 
 > [!NOTE]
-> **Status (2026-12-08): in progress.** Done: font fix (finding A), Phase 1 (colour tokens with a palette per category), the header and footer design, and the Phase 2 visual refresh of the home, shop and product pages (see decisions 2–3). Still open: Phase 0 fixes, the new tagline, Phases 3–4.
+> **Status (2026-12-09): in progress.** Done: font fix (finding A), Phase 1 (colour tokens with a palette per category), the header and footer design, and the Phase 2 visual refresh of the home, shop, product, checkout and account pages (see decisions 2–3). Checkout and account were redone mobile first on 2026-12-09: rounded panels and inputs, normal-case labels, shared form pieces in `src/shared/form-field/`, and on phones a total bar at the top of checkout that jumps to the order summary. Still open: Phase 0 fixes, the new tagline, Phases 3–4.
 > It lines the storefront up with the rebrand that is already partly shipped (commit `197ba8d`: new icon, banner, `site.webmanifest` and page metadata) and with [SOCIAL_MEDIA_UPGRADE_PLAN.md](./SOCIAL_MEDIA_UPGRADE_PLAN.md).
 > The admin is out of scope: it already uses the slate palette in `admin.palette.ts`.
 

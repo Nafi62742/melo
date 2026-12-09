@@ -2,8 +2,21 @@ import { CustomerProfile } from '../models/customer.model';
 import { DeliveryZone, OrderCustomerInfo } from '../models/order.model';
 import { customerRepository } from '../repositories/customer.repository';
 import { adminRepository } from '../repositories/admin.repository';
+import {
+  hasErrors,
+  normalizeBdPhone,
+  normalizeEmail,
+  validateLogin,
+  validateRegistration,
+} from '../utils/customer-validation.util';
+import { hashLocalPassword, verifyLocalPassword } from '../utils/local-password.util';
 
 export const CUSTOMER_AUTH_CHANGED_EVENT = 'melo_customer_auth_changed';
+
+/** Outcome of sign-in or registration. `fieldErrors` keys match the form fields. */
+export type AuthResult =
+  | { ok: true; customer: CustomerProfile }
+  | { ok: false; error?: string; fieldErrors?: Partial<Record<string, string>> };
 
 /**
  * CustomerService — Domain service for customer registration, login, and profile management.
@@ -31,6 +44,11 @@ class CustomerService {
     }
   }
 
+  /**
+   * Creates an account. The server validates every field, hashes the password and refuses
+   * to take over an existing account. Without a database (local development) the account
+   * is kept in this browser with a hashed password.
+   */
   async register(params: {
     phone: string;
     fullName: string;
@@ -38,76 +56,83 @@ class CustomerService {
     email?: string;
     defaultAddress: string;
     deliveryZone?: DeliveryZone;
-  }): Promise<CustomerProfile> {
-    const cleanPhone = params.phone.trim().replace(/\s+/g, '');
+  }): Promise<AuthResult> {
+    const adminEmail = adminRepository.getDefaultAdminEmail().toLowerCase();
+    if (params.email && normalizeEmail(params.email) === adminEmail) {
+      return { ok: false, fieldErrors: { email: 'This email cannot be used for a customer account.' } };
+    }
+
+    const deliveryZone = params.deliveryZone || 'inside_dhaka';
+    const result = await customerRepository.registerViaApi({
+      fullName: params.fullName,
+      phone: params.phone,
+      password: params.password,
+      email: params.email,
+      address: params.defaultAddress,
+      deliveryZone,
+    });
+    if (result.status === 'ok') return this.signedIn(result.customer);
+    if (result.status === 'error') return { ok: false, error: result.error, fieldErrors: result.errors };
+
+    // Local mode: same rules as the server, account stored in this browser only.
+    const fieldErrors = validateRegistration({ ...params, address: params.defaultAddress });
+    if (hasErrors(fieldErrors)) return { ok: false, fieldErrors };
+    const phone = normalizeBdPhone(params.phone) as string;
+    const email = params.email?.trim() ? normalizeEmail(params.email) : undefined;
+    const existing = customerRepository.loadAllLocal();
+    if (existing.some((c) => c.phone === phone && c.passwordHash)) {
+      return { ok: false, fieldErrors: { phone: 'An account with this mobile number already exists. Please sign in instead.' } };
+    }
+    if (email && existing.some((c) => c.email === email && c.phone !== phone)) {
+      return { ok: false, fieldErrors: { email: 'This email is already used by another account.' } };
+    }
     const profile: CustomerProfile = {
       id: `cust-${Date.now()}`,
-      phone: cleanPhone,
-      email: params.email?.trim() || undefined,
-      fullName: params.fullName.trim(),
+      phone,
+      email,
+      fullName: params.fullName.trim().replace(/\s+/g, ' '),
       defaultAddress: params.defaultAddress.trim(),
-      deliveryZone: params.deliveryZone || 'inside_dhaka',
+      deliveryZone,
       savedTrxIds: [],
       createdAt: new Date().toISOString(),
     };
-
-    customerRepository.saveLocalCustomer({ ...profile, password: params.password.trim() });
-    const remote = await customerRepository.upsertInDb(profile, params.password.trim());
-    const finalProfile = remote || profile;
-    this.setCurrentCustomer(finalProfile);
-    return finalProfile;
+    customerRepository.saveLocalCustomer({ ...profile, passwordHash: await hashLocalPassword(params.password) });
+    return this.signedIn(profile);
   }
 
-  async login(identifier: string, password: string): Promise<CustomerProfile | null> {
-    const rawId = identifier.trim();
-    const cleanPass = password.trim();
-    const isEmail = rawId.includes('@');
-    const cleanId = isEmail ? rawId.toLowerCase() : rawId.replace(/\s+/g, '');
-
-    // Prevent logging in with the store admin email on the customer portal
-    if (cleanId === adminRepository.getDefaultAdminEmail().toLowerCase()) {
-      return null;
+  /** Signs in with a mobile number or email. The password is checked on the server. */
+  async login(identifier: string, password: string): Promise<AuthResult> {
+    const id = identifier.trim();
+    if (normalizeEmail(id) === adminRepository.getDefaultAdminEmail().toLowerCase()) {
+      return { ok: false, fieldErrors: { identifier: 'The admin email cannot be used here. Please use /admin.' } };
     }
 
-    // 1. Check Supabase public.customers table via CustomerRepository
-    const remote = await customerRepository.findByCredentialsInDb(cleanId, cleanPass);
-    if (remote) {
-      customerRepository.saveLocalCustomer({ ...remote, password: cleanPass });
-      this.setCurrentCustomer(remote);
-      return remote;
+    const result = await customerRepository.loginViaApi(id, password);
+    if (result.status === 'ok') {
+      customerRepository.saveLocalCustomer(result.customer);
+      return this.signedIn(result.customer);
     }
+    if (result.status === 'error') return { ok: false, error: result.error, fieldErrors: result.errors };
 
-    // 2. Fallback to demo customer (01700000000 or customer@melo.com / melo1234)
-    if ((cleanId === '01700000000' || cleanId === 'customer@melo.com') && cleanPass === 'melo1234') {
-      const demo: CustomerProfile = {
-        id: 'cust-demo',
-        phone: '01700000000',
-        email: 'customer@melo.com',
-        fullName: 'Nusrat Jahan',
-        defaultAddress: 'House 14, Road 27, Dhanmondi, Dhaka',
-        deliveryZone: 'inside_dhaka',
-        savedTrxIds: ['BKJ82910XY'],
-        createdAt: new Date().toISOString(),
-      };
-      this.setCurrentCustomer(demo);
-      return demo;
-    }
-
-    // 3. Fallback to local customer records
-    const local = customerRepository
+    // Local mode: check the hashed password saved in this browser.
+    const fieldErrors = validateLogin({ identifier: id, password });
+    if (hasErrors(fieldErrors)) return { ok: false, fieldErrors };
+    const email = id.includes('@') ? normalizeEmail(id) : null;
+    const phone = email ? null : normalizeBdPhone(id);
+    const record = customerRepository
       .loadAllLocal()
-      .find((c) => {
-        const matchesId = isEmail
-          ? c.email && c.email.toLowerCase() === cleanId
-          : c.phone === cleanId;
-        return matchesId && c.password === cleanPass;
-      });
-    if (local) {
-      this.setCurrentCustomer(local);
-      return local;
+      .find((c) => (email ? c.email?.toLowerCase() === email : c.phone === phone));
+    if (record && (await verifyLocalPassword(password, record.passwordHash))) {
+      const { passwordHash: _hash, ...profile } = record;
+      void _hash;
+      return this.signedIn(profile);
     }
+    return { ok: false, error: 'Incorrect mobile number, email or password.' };
+  }
 
-    return null;
+  private signedIn(customer: CustomerProfile): AuthResult {
+    this.setCurrentCustomer(customer);
+    return { ok: true, customer };
   }
 
   async addTrxIdToCustomer(phone: string, trxId: string): Promise<void> {

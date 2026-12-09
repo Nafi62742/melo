@@ -1,0 +1,124 @@
+import type { CustomerProfile } from '@/core/models/customer.model';
+import type { DeliveryZone } from '@/core/models/order.model';
+import {
+  type FieldErrors,
+  type LoginField,
+  type RegistrationField,
+  hasErrors,
+  normalizeBdPhone,
+  normalizeEmail,
+  validateLogin,
+  validateRegistration,
+} from '@/core/utils/customer-validation.util';
+import { hashPassword, verifyPassword } from './passwords';
+import {
+  findCustomerByEmail,
+  findCustomerByPhone,
+  insertCustomer,
+  isCustomerStoreConfigured,
+  toProfile,
+  updateCustomer,
+} from './customer-store';
+
+/**
+ * Customer sign-in and registration, run on the server by `/api/customer/login` and
+ * `/api/customer/register`. Passwords are hashed here and never returned.
+ */
+
+export type AuthOutcome<F extends string> =
+  | { status: 'ok'; customer: CustomerProfile }
+  | { status: 'offline' }
+  | { status: 'invalid'; errors: FieldErrors<F> }
+  | { status: 'conflict'; errors: FieldErrors<F> }
+  | { status: 'unauthorized' };
+
+// Shared demo account for checking the storefront. It signs in even when the database has
+// no row for it; when the row exists, the normal password check below is used instead.
+const DEMO_PHONE = '01700000000';
+const DEMO_EMAIL = 'customer@melo.com';
+const DEMO_PASSWORD = 'melo1234';
+const DEMO_PROFILE: CustomerProfile = {
+  id: 'cust-demo',
+  phone: DEMO_PHONE,
+  email: DEMO_EMAIL,
+  fullName: 'Demo Customer',
+  defaultAddress: 'Demo address, Dhaka',
+  deliveryZone: 'inside_dhaka',
+  savedTrxIds: [],
+  createdAt: '2026-01-01T00:00:00.000Z',
+};
+
+const isDemoLogin = (phone: string | null, email: string | null, password: string) =>
+  (phone === DEMO_PHONE || email === DEMO_EMAIL) && password === DEMO_PASSWORD;
+
+const zoneOf = (value: unknown): DeliveryZone => (value === 'outside_dhaka' ? 'outside_dhaka' : 'inside_dhaka');
+
+export async function loginCustomer(identifier: string, password: string): Promise<AuthOutcome<LoginField>> {
+  const errors = validateLogin({ identifier, password });
+  if (hasErrors(errors)) return { status: 'invalid', errors };
+
+  const id = identifier.trim();
+  const email = id.includes('@') ? normalizeEmail(id) : null;
+  const phone = email ? null : normalizeBdPhone(id);
+
+  if (!isCustomerStoreConfigured()) {
+    return isDemoLogin(phone, email, password) ? { status: 'ok', customer: DEMO_PROFILE } : { status: 'offline' };
+  }
+
+  const row = email ? await findCustomerByEmail(email) : phone ? await findCustomerByPhone(phone) : null;
+  if (!row) {
+    return isDemoLogin(phone, email, password) ? { status: 'ok', customer: DEMO_PROFILE } : { status: 'unauthorized' };
+  }
+
+  const check = await verifyPassword(password, row.password);
+  if (!check.ok) return { status: 'unauthorized' };
+
+  // Replace an old plain-text password with a hash as soon as it has been confirmed.
+  const current = check.needsRehash ? await updateCustomer(row.id, { password: await hashPassword(password) }) : row;
+  return { status: 'ok', customer: toProfile(current) };
+}
+
+export interface RegistrationRequest {
+  fullName: string;
+  phone: string;
+  password: string;
+  email?: string;
+  address: string;
+  deliveryZone?: string;
+}
+
+export async function registerCustomer(input: RegistrationRequest): Promise<AuthOutcome<RegistrationField>> {
+  const errors = validateRegistration(input);
+  if (hasErrors(errors)) return { status: 'invalid', errors };
+  if (!isCustomerStoreConfigured()) return { status: 'offline' };
+
+  const phone = normalizeBdPhone(input.phone) as string;
+  const email = input.email?.trim() ? normalizeEmail(input.email) : null;
+  const values = {
+    full_name: input.fullName.trim().replace(/\s+/g, ' '),
+    email,
+    default_address: input.address.trim(),
+    delivery_zone: zoneOf(input.deliveryZone),
+    password: await hashPassword(input.password),
+  };
+
+  const byPhone = await findCustomerByPhone(phone);
+  // A row with a password is a real account: registering again must not take it over.
+  // A row without one was created from a guest order, so the customer can claim it.
+  if (byPhone?.password) {
+    return {
+      status: 'conflict',
+      errors: { phone: 'An account with this mobile number already exists. Please sign in instead.' },
+    };
+  }
+
+  if (email) {
+    const byEmail = await findCustomerByEmail(email);
+    if (byEmail && byEmail.id !== byPhone?.id) {
+      return { status: 'conflict', errors: { email: 'This email is already used by another account.' } };
+    }
+  }
+
+  const row = byPhone ? await updateCustomer(byPhone.id, values) : await insertCustomer({ phone, ...values });
+  return { status: 'ok', customer: toProfile(row) };
+}

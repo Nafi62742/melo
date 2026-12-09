@@ -100,15 +100,8 @@ class SupabaseService {
     return storeLinkRepository.deleteFromDb(key);
   }
 
-  async upsertCustomer(
-    customer: CustomerProfile,
-    password?: string
-  ): Promise<CustomerProfile | null> {
-    return customerRepository.upsertInDb(customer, password);
-  }
-
-  async loginCustomer(phone: string, password: string): Promise<CustomerProfile | null> {
-    return customerRepository.findByCredentialsInDb(phone, password);
+  async upsertCustomer(customer: CustomerProfile): Promise<CustomerProfile | null> {
+    return customerRepository.upsertInDb(customer);
   }
 }
 
