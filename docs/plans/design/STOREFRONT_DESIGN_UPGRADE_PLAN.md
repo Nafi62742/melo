@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > **Status (2026-12-09): in progress.** Done: font fix (finding A), Phase 1 (colour tokens with a palette per category), the header and footer design, and the Phase 2 visual refresh of the home, shop, product, checkout and account pages (see decisions 2–3). Checkout and account were redone mobile first on 2026-12-09: rounded panels and inputs, normal-case labels, shared form pieces in `src/shared/form-field/`, and on phones a total bar at the top of checkout that jumps to the order summary. Still open: Phase 0 fixes, the new tagline, Phases 3–4.
-> It lines the storefront up with the rebrand that is already partly shipped (commit `197ba8d`: new icon, banner, `site.webmanifest` and page metadata) and with [SOCIAL_MEDIA_UPGRADE_PLAN.md](./SOCIAL_MEDIA_UPGRADE_PLAN.md).
+> It lines the storefront up with the rebrand that is already partly shipped (commit `197ba8d`: new icon, banner, `site.webmanifest` and page metadata) and with [SOCIAL_MEDIA_UPGRADE_PLAN.md](../marketing/SOCIAL_MEDIA_UPGRADE_PLAN.md).
 > The admin is out of scope: it already uses the slate palette in `admin.palette.ts`.
 
 **Who this is for:** the store owner, who makes the design decisions in section 3, and the developer who builds the phases.
@@ -151,7 +151,7 @@ Decisions 2–4 affect only Phase 2.
 
 Suggested timing: Phases 0–2 before the social rebrand posts go out (SOCIAL plan Phase 1), so the profiles and the site match on day one. Phase 3 before the "Gadgets — Drop 01" announcement.
 
-This plan is independent of [API_LAYER_PLAN.md](./API_LAYER_PLAN.md). Both touch `account.feature.tsx` and `checkout.feature.tsx`, so **don't run Phase 1 (token replacement) and the API work on those two files at the same time**. Finish one, then rebase the other.
+This plan is independent of [API_LAYER_PLAN.md](../backend/API_LAYER_PLAN.md). Both touch `account.feature.tsx` and `checkout.feature.tsx`, so **don't run Phase 1 (token replacement) and the API work on those two files at the same time**. Finish one, then rebase the other.
 
 ## 6. How to check each phase
 
@@ -162,4 +162,4 @@ This plan is independent of [API_LAYER_PLAN.md](./API_LAYER_PLAN.md). Both touch
 
 ## 7. When done
 
-Move this file to `docs/archive/` with a status note. Update `docs/reference/ARCHITECTURE.md` (§8 Shared Components, and a short "Design tokens" note). Mark [`archive/DESIGN_REDESIGN_PLAN.md`](../archive/DESIGN_REDESIGN_PLAN.md) as superseded by this plan.
+Move this file to `docs/archive/` with a status note. Update `docs/reference/ARCHITECTURE.md` (§8 Shared Components, and a short "Design tokens" note). Mark [`archive/DESIGN_REDESIGN_PLAN.md`](../../archive/melo/DESIGN_REDESIGN_PLAN.md) as superseded by this plan.

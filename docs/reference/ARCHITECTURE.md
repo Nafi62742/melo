@@ -307,7 +307,7 @@ Admin colours and the shared button and input classes live in `admin.palette.ts`
 | `store_links` | `sql/01_schema.sql` / `sql/legacy/store_links.sql` | Chat/social URLs |
 | `store_content` | `sql/03_store_content.sql` | Homepage hero JSON (`key = 'home_content'`) |
 
-The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/DATABASE_AND_CHAT_SETUP.md) (and [`supabase/README.md`](../../supabase/README.md)). Proposed security and performance improvements are in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/DATABASE_OPTIMIZATION_PLAN.md). Ready-to-import CSVs live in `supabase/csv/imports/`; raw tracking sheets are in `supabase/csv/source/`.
+The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/infra/DATABASE_AND_CHAT_SETUP.md) (and [`supabase/README.md`](../../supabase/README.md)). Proposed security and performance improvements are in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/backend/DATABASE_OPTIMIZATION_PLAN.md). Ready-to-import CSVs live in `supabase/csv/imports/`; raw tracking sheets are in `supabase/csv/source/`.
 
 ---
 
@@ -364,4 +364,4 @@ These are facts about the current code, listed so they are not missed before sca
 12. **The quick demo customer** (`01700000000` / `melo1234`) is seeded into the database by `customers_and_tracking.sql`.
 13. **The footer advertises Visa / Mastercard** and the default meta description says "Card, bKash & Cash on Delivery", but card payment is hidden at checkout.
 
-Fixes for 1–3 and 9–12 are planned in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/DATABASE_OPTIMIZATION_PLAN.md). The fix for 13 is in Phase 0 of [`plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md`](../plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md).
+Fixes for 1–3 and 9–12 are planned in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/backend/DATABASE_OPTIMIZATION_PLAN.md). The fix for 13 is in Phase 0 of [`plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md`](../plans/design/STOREFRONT_DESIGN_UPGRADE_PLAN.md).

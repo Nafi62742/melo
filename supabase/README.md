@@ -27,4 +27,4 @@ If importing via **Table Editor → Import data** instead of clicking **Sync to 
 1. `csv/imports/supabase_product_types_import.csv` *(must go first — `products.category` references `product_types.slug`)*
 2. `csv/imports/supabase_products_import.csv`
 
-Full guide: [`docs/setup/DATABASE_AND_CHAT_SETUP.md`](../docs/setup/DATABASE_AND_CHAT_SETUP.md).
+Full guide: [`docs/setup/infra/DATABASE_AND_CHAT_SETUP.md`](../docs/setup/infra/DATABASE_AND_CHAT_SETUP.md).

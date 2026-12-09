@@ -1,7 +1,7 @@
 # Angular Standalone Project Blueprint & Reference Guide
 
 > [!WARNING]
-> **Not applicable to MELO.** MELO is a Next.js/React project. This is a generic Angular blueprint carried over from another codebase and kept only for reference. For MELO conventions, see [`ARCHITECTURE.md`](../reference/ARCHITECTURE.md) and [`CLAUDE_INSTRUCTIONS.md`](../ai/CLAUDE_INSTRUCTIONS.md).
+> **Not applicable to MELO.** MELO is a Next.js/React project. This is a generic Angular blueprint carried over from another codebase and kept only for reference. For MELO conventions, see [`ARCHITECTURE.md`](../../reference/ARCHITECTURE.md) and [`CLAUDE_INSTRUCTIONS.md`](../../ai/CLAUDE_INSTRUCTIONS.md).
 
 This document serves as an architectural blueprint and reference guide for bootstrapping and developing new lightweight, highly performant, standalone Angular (v17+) applications. It generalizes the design patterns, Signal-based state management, custom lightweight translation system, and viewport-driven animation systems used in the portfolio codebase.
 

@@ -183,5 +183,5 @@ A weekly Vercel Cron job (`/api/cron/cleanup-reset-tokens`, protected by `CRON_S
   - `SUPABASE_SERVICE_ROLE_KEY` in Vercel (done).
 - **Works best after** the table lock-down in API_LAYER_PLAN step 6. Until then, anyone with the public key can still write `customers.password` directly, which no reset flow can prevent.
 - **Docs to update when built:**
-  - [ARCHITECTURE.md](../reference/ARCHITECTURE.md): routes table, "Customer accounts and passwords", environment variables, database tables.
-  - [DATABASE_AND_CHAT_SETUP.md](../setup/DATABASE_AND_CHAT_SETUP.md): the new SQL file in the run order.
+  - [ARCHITECTURE.md](../../reference/ARCHITECTURE.md): routes table, "Customer accounts and passwords", environment variables, database tables.
+  - [DATABASE_AND_CHAT_SETUP.md](../../setup/infra/DATABASE_AND_CHAT_SETUP.md): the new SQL file in the run order.

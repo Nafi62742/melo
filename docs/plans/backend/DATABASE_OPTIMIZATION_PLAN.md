@@ -28,7 +28,7 @@ Everything else (indexes, pagination, normalising order items, caching storefron
 
 ## 2. How the database is used today
 
-- **Local-first.** Each browser keeps its own copy of products, orders, customers and settings in `localStorage` and pushes changes to Supabase through the PostgREST API (see [ARCHITECTURE.md §4](../reference/ARCHITECTURE.md#4-data-strategy-local-first-with-supabase-sync)).
+- **Local-first.** Each browser keeps its own copy of products, orders, customers and settings in `localStorage` and pushes changes to Supabase through the PostgREST API (see [ARCHITECTURE.md §4](../../reference/ARCHITECTURE.md#4-data-strategy-local-first-with-supabase-sync)).
 - **Anon key for almost everything.** Every repository calls `/rest/v1/...` from the browser with `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Only `POST /api/orders` runs on the server, with `SUPABASE_SERVICE_ROLE_KEY` when it is set.
 - **Tables:** `admins`, `product_types`, `products`, `orders`, `customers`, `store_links`, `store_content`. Products and orders use quoted camelCase columns (`"priceBDT"`); customers and settings use snake_case.
 
@@ -231,7 +231,7 @@ create unique index if not exists idx_orders_trx_id_unique
 2. From then on, every change is a new migration file, reviewed in git and applied with `supabase db push`.
 3. Move seed data (demo customer, default store links, homepage content) into `supabase/seed.sql`. It runs on local and dev databases only, never on production.
 4. Generate TypeScript types with `supabase gen types typescript --linked > src/core/models/database.types.ts`. Map them to the app models so a renamed column fails `tsc` instead of failing silently at runtime.
-5. Keep the old `supabase/*.sql` files under `supabase/legacy/` for reference, and say so in [DATABASE_AND_CHAT_SETUP.md](../setup/DATABASE_AND_CHAT_SETUP.md).
+5. Keep the old `supabase/*.sql` files under `supabase/legacy/` for reference, and say so in [DATABASE_AND_CHAT_SETUP.md](../../setup/infra/DATABASE_AND_CHAT_SETUP.md).
 
 ### 4.2 Constraints the data should never break
 
@@ -406,7 +406,7 @@ The Profit & Analytics page downloads every order and adds them up in the browse
 
 ### 5.7 Naming
 
-- `products."costPriceCNY"` holds a **taka** amount (see Known Issues in [ARCHITECTURE.md §12](../reference/ARCHITECTURE.md#12-known-issues--security-notes)). Rename it to `cost_bdt` when you add generated types (4.1), so the name matches what it stores.
+- `products."costPriceCNY"` holds a **taka** amount (see Known Issues in [ARCHITECTURE.md §12](../../reference/ARCHITECTURE.md#12-known-issues--security-notes)). Rename it to `cost_bdt` when you add generated types (4.1), so the name matches what it stores.
 - Products and orders use quoted camelCase (`"priceBDT"`), while customers use snake_case. Pick snake_case for new columns and tables. The generated types plus a small mapper keep the app's camelCase models.
 
 ---
