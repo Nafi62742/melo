@@ -978,7 +978,7 @@ export function AdminFeature({
     setSyncMessage(
       okProducts
         ? 'All product types, products, and store URLs synced to Supabase database successfully!'
-        : 'Could not sync — run supabase/product_types.sql and supabase/schema.sql in Supabase first.'
+        : 'Could not sync — run supabase/sql/01_schema.sql (and supabase/sql/legacy/product_types.sql on older DBs) in Supabase first.'
     );
     setTimeout(() => setSyncMessage(null), 4000);
   };

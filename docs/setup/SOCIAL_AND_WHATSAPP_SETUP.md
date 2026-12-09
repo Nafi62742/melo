@@ -92,9 +92,9 @@ Go to **Settings → Business Tools → Quick Replies** and create shortcuts so 
 Your storefront's floating bottom-right chat widget (`src/shared/chat-widget/chat-widget.component.tsx`) and **Footer** social buttons (`src/shared/footer/footer.component.tsx`) load their URLs through `storeLinkService`: from Supabase (`public.store_links`) when it is connected, otherwise from the browser cache and the built-in defaults in `src/core/models/store-link.model.ts`.
 
 ### 4.1 One-Time Database Table Setup (Supabase)
-`public.store_links` is already created by [`supabase/schema.sql`](../../supabase/schema.sql). Only if your database was set up before that table existed:
+`public.store_links` is already created by [`supabase/sql/01_schema.sql`](../../supabase/sql/01_schema.sql). Only if your database was set up before that table existed:
 1. Open your **Supabase Dashboard → SQL Editor**.
-2. Copy and run the SQL inside [`supabase/store_links.sql`](../../supabase/store_links.sql).
+2. Copy and run the SQL inside [`supabase/sql/legacy/store_links.sql`](../../supabase/sql/legacy/store_links.sql).
 
 ### 4.2 Updating Links Live from `/admin`
 1. Sign in to **`/admin`** on your website.

@@ -177,7 +177,7 @@ Then run Supabase's **Security Advisor** (Dashboard → Advisors). It should no 
 | Situation | What to do |
 | :--- | :--- |
 | A problem after step 4, before step 6 | Redeploy the previous version in Vercel. The database is unchanged, so the old code works. Caveat: anyone whose password was upgraded to a hash can't sign in on the old code (see 5.3) |
-| A problem after step 6 | Fix forward if you can. To reopen temporarily, re-create the old policies from `supabase/schema.sql` and `supabase/customers_and_tracking.sql`, but that reopens the security hole |
+| A problem after step 6 | Fix forward if you can. To reopen temporarily, re-create the old policies from `supabase/sql/01_schema.sql` and `supabase/sql/02_customers_and_tracking.sql`, but that reopens the security hole |
 
 ## 9. Effort
 

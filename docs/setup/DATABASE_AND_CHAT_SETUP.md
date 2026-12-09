@@ -11,11 +11,11 @@ The store runs without a database (it uses the built-in catalogue plus browser `
 
    | # | File | What it creates |
    | :--- | :--- | :--- |
-   | 1 | [`supabase/schema.sql`](../../supabase/schema.sql) | `admins` (+ default admin), `product_types` (+ 3 seed types), `products`, base `orders`, `store_links` (+ seed links), RLS policies |
-   | 2 | [`supabase/customers_and_tracking.sql`](../../supabase/customers_and_tracking.sql) | `customers` table, tracking/courier columns on `orders`, lookup indexes, a demo customer |
-   | 3 | [`supabase/store_content.sql`](../../supabase/store_content.sql) | `store_content` table with the default homepage hero |
-   | — | [`supabase/product_types.sql`](../../supabase/product_types.sql) | **Only for older databases**: adds `product_types` and swaps the old `products.category` CHECK for a foreign key. Not needed on a fresh project |
-   | — | [`supabase/store_links.sql`](../../supabase/store_links.sql) | **Only if** `store_links` is missing. Already included in `schema.sql` |
+   | 1 | [`supabase/sql/01_schema.sql`](../../supabase/sql/01_schema.sql) | `admins` (+ default admin), `product_types` (+ 3 seed types), `products`, base `orders`, `store_links` (+ seed links), RLS policies |
+   | 2 | [`supabase/sql/02_customers_and_tracking.sql`](../../supabase/sql/02_customers_and_tracking.sql) | `customers` table, tracking/courier columns on `orders`, lookup indexes, a demo customer |
+   | 3 | [`supabase/sql/03_store_content.sql`](../../supabase/sql/03_store_content.sql) | `store_content` table with the default homepage hero |
+   | — | [`supabase/sql/legacy/product_types.sql`](../../supabase/sql/legacy/product_types.sql) | **Only for older databases**: adds `product_types` and swaps the old `products.category` CHECK for a foreign key. Not needed on a fresh project |
+   | — | [`supabase/sql/legacy/store_links.sql`](../../supabase/sql/legacy/store_links.sql) | **Only if** `store_links` is missing. Already included in `01_schema.sql` |
 
    > [!WARNING]
    > `schema.sql` is meant to be run **once**. Its `CREATE POLICY` statements fail if they already exist. The other scripts are safe to re-run.
@@ -31,7 +31,7 @@ The store runs without a database (it uses the built-in catalogue plus browser `
    ```
    Restart `npm run dev` after changing env vars.
 4. **Seed the products.** Sign in at **`/admin`** and click **Sync to DB** in the top bar (it is on every admin page). This pushes all 54 starter products, the product types, and the store links to Supabase.
-   * Alternatively, import [`supabase/csv/supabase_product_types_import.csv`](../../supabase/csv/supabase_product_types_import.csv) and then [`supabase/csv/supabase_products_import.csv`](../../supabase/csv/supabase_products_import.csv) through **Supabase → Table Editor → Import data** (product types first, because of the foreign key).
+   * Alternatively, import [`supabase/csv/imports/supabase_product_types_import.csv`](../../supabase/csv/imports/supabase_product_types_import.csv) and then [`supabase/csv/imports/supabase_products_import.csv`](../../supabase/csv/imports/supabase_products_import.csv) through **Supabase → Table Editor → Import data** (product types first, because of the foreign key).
 5. **Manage products live** with **Add New Piece**, the **Edit** button on any product row, or **Import CSV**.
 
 ---

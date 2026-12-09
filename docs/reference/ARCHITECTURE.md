@@ -299,15 +299,15 @@ Admin colours and the shared button and input classes live in `admin.palette.ts`
 
 | Table | Created by | Purpose |
 | :--- | :--- | :--- |
-| `admins` | `schema.sql` | Admin logins |
-| `product_types` | `schema.sql` / `product_types.sql` | Categories; `products.category` is a foreign key to `product_types.slug` |
-| `products` | `schema.sql` | Catalogue (camelCase quoted columns, e.g. `"priceBDT"`) |
-| `orders` | `schema.sql` (base) + `customers_and_tracking.sql` (tracking columns) | Orders; `customer` and `items` are JSONB |
-| `customers` | `customers_and_tracking.sql` | Customer accounts (snake_case columns) |
-| `store_links` | `schema.sql` / `store_links.sql` | Chat/social URLs |
-| `store_content` | `store_content.sql` | Homepage hero JSON (`key = 'home_content'`) |
+| `admins` | `sql/01_schema.sql` | Admin logins |
+| `product_types` | `sql/01_schema.sql` / `sql/legacy/product_types.sql` | Categories; `products.category` is a foreign key to `product_types.slug` |
+| `products` | `sql/01_schema.sql` | Catalogue (camelCase quoted columns, e.g. `"priceBDT"`) |
+| `orders` | `sql/01_schema.sql` (base) + `sql/02_customers_and_tracking.sql` (tracking columns) | Orders; `customer` and `items` are JSONB |
+| `customers` | `sql/02_customers_and_tracking.sql` | Customer accounts (snake_case columns) |
+| `store_links` | `sql/01_schema.sql` / `sql/legacy/store_links.sql` | Chat/social URLs |
+| `store_content` | `sql/03_store_content.sql` | Homepage hero JSON (`key = 'home_content'`) |
 
-The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/DATABASE_AND_CHAT_SETUP.md). Proposed security and performance improvements are in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/DATABASE_OPTIMIZATION_PLAN.md). CSV files for bulk import are in `supabase/csv/` (the copies at `supabase/*.csv` are identical duplicates).
+The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/DATABASE_AND_CHAT_SETUP.md) (and [`supabase/README.md`](../../supabase/README.md)). Proposed security and performance improvements are in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/DATABASE_OPTIMIZATION_PLAN.md). Ready-to-import CSVs live in `supabase/csv/imports/`; raw tracking sheets are in `supabase/csv/source/`.
 
 ---
 
