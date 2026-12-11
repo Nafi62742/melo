@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Orders & bKash admin tab: status filter tabs, search, bKash collection number form,
+ * manual payment/fulfillment status dropdowns, and an inline courier/tracking assignment modal.
+ */
+
 import React, { useState, useMemo } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Order, OrderStatus, PaymentStatus } from '@/core/models/order.model';
@@ -50,6 +55,7 @@ type OrderSubTab =
   | 'delivered'
   | 'cancelled';
 
+/** Filterable orders fulfillment table with bKash verification and courier tracking controls. */
 export function AdminOrdersTab({
   orders,
   bkashNumber = '',

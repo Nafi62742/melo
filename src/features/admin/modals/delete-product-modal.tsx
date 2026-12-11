@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Confirmation dialog before permanently deleting a product from the catalogue.
+ * Loaded on demand via `next/dynamic` from `admin.feature.tsx`.
+ */
+
 import React from 'react';
 import { Product } from '@/core/models/product.model';
 import { Trash2 } from 'lucide-react';
@@ -11,6 +16,7 @@ interface AdminDeleteProductModalProps {
   onConfirmDelete: (product: Product) => void;
 }
 
+/** Dark confirmation modal showing a product preview before confirming deletion. */
 export function AdminDeleteProductModal({
   product,
   onCancel,

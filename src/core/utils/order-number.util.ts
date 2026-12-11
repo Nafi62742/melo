@@ -23,6 +23,7 @@ function randomIndex(max: number): number {
   return Math.floor(Math.random() * max);
 }
 
+/** Generates a unique-ish human-readable order number (`MELO-YYMMDD-XXXXX`) using Web Crypto when available. */
 export function generateOrderNumber(now: Date = new Date()): string {
   const yy = String(now.getFullYear() % 100).padStart(2, '0');
   const mm = String(now.getMonth() + 1).padStart(2, '0');

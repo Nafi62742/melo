@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Profit & Analytics admin tab: landed inventory cost, expected vs. realized profit,
+ * and per-category breakdown. Treats `costPriceCNY` as BDT (৳) with no currency conversion.
+ */
+
 import React from 'react';
 import { Product } from '@/core/models/product.model';
 import { ProductType } from '@/core/models/product-type.model';
@@ -32,6 +37,7 @@ interface AdminAnalyticsTabProps {
   getUnitLandedCost: (p: Product) => number;
 }
 
+/** Financial overview and category valuation table controlled by timeframe, order scope, and shipping-per-piece. */
 export function AdminAnalyticsTab({
   products,
   productTypes,

@@ -1,7 +1,8 @@
 /**
- * Observes DOM elements with a given selector and adds active class when entering viewport.
- * Adapted from MELO Angular Architecture Blueprint.
+ * Scroll-reveal DOM helper using `IntersectionObserver` for storefront sections.
  */
+
+/** Observes elements matching `selector`, adds `activeClass` once on viewport entry, or returns `null` on SSR. */
 export function initRevealObserver(selector: string = '.reveal', activeClass: string = 'revealed') {
   if (typeof window === 'undefined' || !('IntersectionObserver' in window)) {
     return null;

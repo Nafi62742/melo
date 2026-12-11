@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Storefront site footer mounted in the root layout (hidden on `/admin` routes).
+ * Subscribes to `storeLinkService` and `productTypeService` update events via `useSyncExternalStore`.
+ */
+
 import React, { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -33,6 +38,7 @@ const subscribeTypes = (callback: () => void) => {
   return () => window.removeEventListener(PRODUCT_TYPES_UPDATED_EVENT, callback);
 };
 
+/** Renders service guarantees, brand info, dynamic collection/social links, and payment badges. */
 export function Footer() {
   const pathname = usePathname();
   const { t } = useI18n();

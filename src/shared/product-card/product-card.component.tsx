@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Storefront product grid card used on Home, Catalog, and Product Detail (related pieces).
+ * Applies a category-scoped theme (`data-theme-scope`) and wires stock-capped cart/wishlist actions.
+ */
+
 import React from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
@@ -17,6 +22,7 @@ interface ProductCardProps {
   onQuickView?: (product: Product) => void;
 }
 
+/** Renders a product card with image, status badge, wishlist/quick-view buttons, and inline bag stepper. */
 export function ProductCard({ product, className = '', onQuickView }: ProductCardProps) {
   const { t } = useI18n();
   const { addItem, updateQuantity, getItemQuantity } = useCart();
@@ -35,55 +41,52 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
     addItem(product, 1);
   };
 
+  const discountPercent =
+    product.originalPriceBDT && product.originalPriceBDT > product.priceBDT
+      ? Math.round((1 - product.priceBDT / product.originalPriceBDT) * 100)
+      : 0;
+
+  // One badge at most: sold out, then new, then the ear-clip note
+  const badge = isOutOfStock
+    ? { text: t.common.outOfStock, className: 'bg-night text-canvas' }
+    : product.isNew
+      ? { text: t.common.newBadge, className: 'bg-white text-ink' }
+      : product.category === 'earrings'
+        ? { text: t.productDetail.earClipBadge, className: 'hidden sm:block bg-white/90 text-ink-muted' }
+        : null;
+
+  const iconButton =
+    'flex h-8 w-8 items-center justify-center rounded-full bg-white/95 shadow-sm ring-1 ring-black/5 transition-all cursor-pointer';
+
   return (
     <div
       data-theme-scope={storeThemeForCategory(product.category)}
-      className={`group relative flex flex-col overflow-hidden bg-white border border-line transition-all duration-500 hover:border-accent hover:shadow-[0_18px_38px_-12px_color-mix(in_srgb,var(--store-ink)_10%,transparent)] ${className}`}
+      className={`group relative flex flex-col overflow-hidden rounded-lg border border-line bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_16px_32px_-14px_color-mix(in_srgb,var(--store-ink)_22%,transparent)] ${className}`}
     >
-      {/* Portrait 4:5 Editorial Image Container */}
+      {/* Image (4:5) */}
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted/60">
-        <Link href={`/product/${product.slug}`} className="relative block h-full w-full">
+        <Link href={`/product/${product.slug}`} className="relative block h-full w-full" tabIndex={-1} aria-hidden="true">
           <SafeImage
             src={product.imageUrl}
             alt={product.name}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-            className={`object-cover object-center transition-transform duration-700 ease-out group-hover:scale-108 ${
+            className={`object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105 ${
               isOutOfStock ? 'opacity-60 grayscale-[35%]' : ''
             }`}
           />
         </Link>
 
-        {/* Boutique Minimal Badges */}
-        <div className="absolute top-3 left-3 flex flex-col items-start gap-1.5 z-10 pointer-events-none">
-          {isOutOfStock ? (
-            <span className="bg-red-900/95 border border-red-300/40 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white shadow-xs">
-              {t.common.outOfStock}
-            </span>
-          ) : (
-            <>
-              {product.isNew && (
-                <span className="bg-canvas/95 border border-accent-soft px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-ink shadow-xs">
-                  {t.common.newBadge}
-                </span>
-              )}
-              {/* On mobile a card shows one badge: "New" wins over the ear-clip badge */}
-              {product.category === 'earrings' && (
-                <span
-                  className={`${
-                    product.isNew ? 'hidden lg:inline-block' : ''
-                  } bg-night/85 backdrop-blur-xs px-2.5 py-0.5 text-[9px] font-medium uppercase tracking-[0.16em] text-accent-soft`}
-                >
-                  {t.productDetail.earClipBadge}
-                </span>
-              )}
-            </>
-          )}
-        </div>
+        {badge && (
+          <span
+            className={`pointer-events-none absolute left-2.5 top-2.5 z-10 max-w-[70%] truncate rounded px-2 py-0.5 text-[10px] font-semibold tracking-wide shadow-xs sm:left-3 sm:top-3 sm:text-[11px] ${badge.className}`}
+          >
+            {badge.text}
+          </span>
+        )}
 
-        {/* Top-Right Action Buttons: Wishlist Heart & Quick View Eye */}
-        <div className="absolute top-3 right-3 z-10 flex flex-col items-center gap-1.5">
-          {/* Wishlist Heart Toggle */}
+        {/* Wishlist and quick view */}
+        <div className="absolute right-2.5 top-2.5 z-10 flex flex-col items-center gap-1.5 sm:right-3 sm:top-3">
           <button
             type="button"
             onClick={(e) => {
@@ -96,20 +99,12 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
                 ? `Remove ${product.name} from wishlist`
                 : `Save ${product.name} to wishlist`
             }
-            className={`flex h-8 w-8 items-center justify-center transition-all shadow-xs cursor-pointer ${
-              isFavorite
-                ? 'bg-brand text-canvas'
-                : 'bg-white/90 text-ink-muted hover:text-ink hover:bg-white'
-            }`}
+            aria-pressed={isFavorite}
+            className={`${iconButton} ${isFavorite ? 'text-accent-strong' : 'text-ink-muted hover:text-ink'}`}
           >
-            <Heart
-              className={`w-3.5 h-3.5 transition-colors ${
-                isFavorite ? 'fill-accent text-accent' : ''
-              }`}
-            />
+            <Heart className={`h-3.5 w-3.5 transition-colors ${isFavorite ? 'fill-current' : ''}`} />
           </button>
 
-          {/* Quick View Eye Button */}
           {onQuickView ? (
             <button
               type="button"
@@ -119,38 +114,38 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
                 onQuickView(product);
               }}
               aria-label={`Quick view ${product.name}`}
-              className="flex h-8 w-8 items-center justify-center bg-white/90 text-ink opacity-0 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0 hover:bg-brand hover:text-white shadow-xs cursor-pointer"
+              className={`${iconButton} hidden text-ink opacity-0 translate-y-1 group-hover:translate-y-0 group-hover:opacity-100 hover:bg-brand hover:text-canvas sm:flex`}
             >
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="h-3.5 w-3.5" />
             </button>
           ) : (
             <Link
               href={`/product/${product.slug}`}
               aria-label={`View ${product.name}`}
-              className="flex h-8 w-8 items-center justify-center bg-white/90 text-ink opacity-0 translate-y-1 transition-all duration-300 group-hover:opacity-100 group-hover:translate-y-0 hover:bg-brand hover:text-white shadow-xs"
+              className={`${iconButton} hidden text-ink opacity-0 translate-y-1 group-hover:translate-y-0 group-hover:opacity-100 hover:bg-brand hover:text-canvas sm:flex`}
             >
-              <Eye className="w-3.5 h-3.5" />
+              <Eye className="h-3.5 w-3.5" />
             </Link>
           )}
         </div>
 
-        {/* Slide-Up Editorial Action Bar on Desktop Hover */}
-        <div className="hidden sm:block absolute inset-x-0 bottom-0 p-3 translate-y-full opacity-0 transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100 z-20">
+        {/* Add to bag on hover (desktop) */}
+        <div className="absolute inset-x-0 bottom-0 z-20 hidden translate-y-full p-2.5 opacity-0 transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:block">
           {isOutOfStock ? (
             <button
               type="button"
               disabled
-              className="flex w-full items-center justify-center gap-2 bg-night-raised/90 py-2.5 px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-line-strong cursor-not-allowed"
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-night-raised/90 px-4 py-2.5 text-xs font-semibold text-line-strong cursor-not-allowed"
             >
-              <span>{t.common.outOfStock}</span>
+              {t.common.outOfStock}
             </button>
           ) : isMaxReached ? (
             <button
               type="button"
               disabled
-              className="flex w-full items-center justify-center gap-2 bg-night-raised/95 py-2.5 px-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-accent-soft cursor-not-allowed"
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-night-raised/95 px-4 py-2.5 text-xs font-semibold text-accent-soft cursor-not-allowed"
             >
-              <Lock className="w-3.5 h-3.5" />
+              <Lock className="h-3.5 w-3.5" />
               <span>{t.common.maxLimit}</span>
             </button>
           ) : (
@@ -158,55 +153,50 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
               type="button"
               onClick={handleAdd}
               aria-label={`Add ${product.name} to bag`}
-              className="flex w-full items-center justify-center gap-2 bg-night/95 backdrop-blur-xs py-2.5 px-4 text-[11px] font-semibold uppercase tracking-[0.18em] text-canvas hover:bg-accent-strong transition-colors cursor-pointer"
+              className="flex w-full items-center justify-center gap-2 rounded-md bg-night/95 px-4 py-2.5 text-xs font-semibold text-canvas shadow-lg backdrop-blur-xs transition-colors hover:bg-accent-strong cursor-pointer"
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
+              <ShoppingBag className="h-3.5 w-3.5" />
               <span>{inBagQty > 0 ? `${t.common.inBag} (${inBagQty})` : t.common.addToBag}</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Editorial Product Meta */}
-      <div className="flex flex-1 flex-col justify-between p-3.5 sm:p-4 text-left">
-        <div>
-          <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.18em]">
-            <span className="text-accent-strong">{product.categoryName}</span>
-            {isOutOfStock && (
-              <span className="text-red-700 font-bold">
-                {t.common.outOfStock}
-              </span>
-            )}
+      {/* Details */}
+      <div className="flex flex-1 flex-col justify-between gap-2.5 p-3 sm:p-4">
+        <div className="min-w-0">
+          <div className="mb-1 truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-accent-strong sm:text-[11px]">
+            {product.categoryName}
           </div>
-
           <Link
             href={`/product/${product.slug}`}
-            className="line-clamp-1 font-serif-display text-base sm:text-lg font-medium text-ink hover:text-accent-strong transition-colors"
+            className="line-clamp-2 text-[13px] font-medium leading-snug text-ink transition-colors first-letter:uppercase hover:text-accent-strong sm:text-sm"
             title={product.name}
           >
             {product.name}
           </Link>
         </div>
 
-        {/* Price Row & Interactive Bag / Quantity Controls */}
-        <div className="mt-3 flex items-center justify-between pt-2.5 border-t border-muted gap-2">
-          <div className="flex items-baseline gap-1.5">
-            <span className="text-sm sm:text-base font-semibold text-ink">
-              {formatBDT(product.priceBDT)}
-            </span>
-            {product.originalPriceBDT && product.originalPriceBDT > product.priceBDT && (
-              <span className="text-xs text-ink-subtle line-through">
-                {formatBDT(product.originalPriceBDT)}
+        {/* Price and bag controls */}
+        <div className="flex items-end justify-between gap-2">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-baseline gap-x-1.5">
+              <span className={`text-sm font-bold tabular-nums sm:text-base ${isOutOfStock ? 'text-ink-subtle' : 'text-ink'}`}>
+                {formatBDT(product.priceBDT)}
               </span>
+              {discountPercent > 0 && (
+                <span className="text-[11px] tabular-nums text-ink-subtle line-through">
+                  {formatBDT(product.originalPriceBDT ?? 0)}
+                </span>
+              )}
+            </div>
+            {discountPercent > 0 && !isOutOfStock && (
+              <div className="mt-0.5 text-[11px] font-semibold text-accent-deep">{discountPercent}% off</div>
             )}
           </div>
 
-          {isOutOfStock ? (
-            <span className="border border-red-200 bg-red-50 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-red-800">
-              {t.common.outOfStock}
-            </span>
-          ) : inBagQty > 0 ? (
-            <div className="flex items-center border border-brand bg-canvas">
+          {isOutOfStock ? null : inBagQty > 0 ? (
+            <div className="flex shrink-0 items-center overflow-hidden rounded-md border border-brand bg-canvas">
               <button
                 type="button"
                 onClick={(e) => {
@@ -215,13 +205,11 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
                   updateQuantity(product.id, inBagQty - 1);
                 }}
                 aria-label="Decrease quantity"
-                className="p-1.5 text-ink hover:bg-line transition cursor-pointer"
+                className="p-1.5 text-ink transition hover:bg-line cursor-pointer"
               >
-                <Minus className="w-3 h-3" />
+                <Minus className="h-3 w-3" />
               </button>
-              <span className="px-2 text-xs font-bold text-ink min-w-6 text-center">
-                {inBagQty}
-              </span>
+              <span className="min-w-6 px-1.5 text-center text-xs font-bold tabular-nums text-ink">{inBagQty}</span>
               <button
                 type="button"
                 disabled={isMaxReached}
@@ -235,12 +223,10 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
                 aria-label="Increase quantity"
                 title={isMaxReached ? 'Maximum quantity reached' : 'Increase quantity'}
                 className={`p-1.5 transition ${
-                  isMaxReached
-                    ? 'text-ink-subtle bg-muted cursor-not-allowed opacity-50'
-                    : 'text-ink hover:bg-line cursor-pointer'
+                  isMaxReached ? 'cursor-not-allowed bg-muted text-ink-subtle opacity-50' : 'text-ink hover:bg-line cursor-pointer'
                 }`}
               >
-                <Plus className="w-3 h-3" />
+                <Plus className="h-3 w-3" />
               </button>
             </div>
           ) : (
@@ -248,9 +234,9 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
               type="button"
               onClick={handleAdd}
               aria-label={`Add ${product.name} to cart`}
-              className="flex h-8 w-8 items-center justify-center border border-line bg-canvas text-ink hover:bg-brand hover:text-canvas hover:border-brand active:scale-95 transition-all cursor-pointer"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-canvas text-ink transition-all hover:border-brand hover:bg-brand hover:text-canvas active:scale-95 cursor-pointer"
             >
-              <ShoppingBag className="w-3.5 h-3.5" />
+              <ShoppingBag className="h-3.5 w-3.5" />
             </button>
           )}
         </div>

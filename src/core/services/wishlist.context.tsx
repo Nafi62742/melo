@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * Wishlist React context (`WishlistProvider`, `useWishlist`). Persists product IDs
+ * in `localStorage` (`melo_wishlist`) with hydration-safe initial rendering.
+ */
 import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, useSyncExternalStore } from 'react';
 
 const WISHLIST_STORAGE_KEY = 'melo_wishlist';
@@ -20,6 +24,7 @@ interface WishlistContextType {
 
 const WishlistContext = createContext<WishlistContextType | null>(null);
 
+/** Provides saved wishlist product IDs and drawer state backed by localStorage. */
 export function WishlistProvider({ children }: { children: React.ReactNode }) {
   const [storedWishlistIds, setWishlistIds] = useState<string[]>(() => {
     if (typeof window !== 'undefined') {
@@ -113,6 +118,7 @@ export function WishlistProvider({ children }: { children: React.ReactNode }) {
   return <WishlistContext.Provider value={value}>{children}</WishlistContext.Provider>;
 }
 
+/** Returns the wishlist context; throws if called outside `WishlistProvider`. */
 export function useWishlist() {
   const context = useContext(WishlistContext);
   if (!context) {

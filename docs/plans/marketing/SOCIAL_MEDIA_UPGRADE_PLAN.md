@@ -3,7 +3,7 @@
 > [!NOTE]
 > **Status (2026-12-07): proposed action plan.**
 > Built around MELO's new **Royal Cobalt → Emerald Teal** geometric ribbon identity (`public/melo_icon_1024x1024.png` + `public/melo-banner.png`) and your expansion from **Jewelry** into **Toys & Gadgets**.
-> For initial account creation and website link wiring, see [`setup/SOCIAL_AND_WHATSAPP_SETUP.md`](../setup/SOCIAL_AND_WHATSAPP_SETUP.md).
+> For initial account creation and website link wiring, see [`setup/SOCIAL_AND_WHATSAPP_SETUP.md`](../../setup/channels/SOCIAL_AND_WHATSAPP_SETUP.md).
 
 ---
 
@@ -13,8 +13,8 @@ Keep every social channel visually identical to your website so customers instan
 
 | Element | Asset / Value | Where to Use |
 | :--- | :--- | :--- |
-| **Profile Picture (1:1)** | [`public/melo_icon_1024x1024.png`](../../public/melo_icon_1024x1024.png) | Facebook Page, Instagram, WhatsApp Business, TikTok, Messenger |
-| **Cover / Header Banner** | [`public/melo-banner.webp`](../../public/melo-banner.webp) *(1600×900)* or [`public/melo-banner.png`](../../public/melo-banner.png) *(1200×630)* | Facebook Page Cover, Link Previews (OG), YouTube/TikTok Header |
+| **Profile Picture (1:1)** | [`public/melo_icon_1024x1024.png`](../../../public/melo_icon_1024x1024.png) | Facebook Page, Instagram, WhatsApp Business, TikTok, Messenger |
+| **Cover / Header Banner** | [`public/melo-banner.webp`](../../../public/melo-banner.webp) *(1600×900)* or [`public/melo-banner.png`](../../../public/melo-banner.png) *(1200×630)* | Facebook Page Cover, Link Previews (OG), YouTube/TikTok Header |
 | **Primary Brand Colors** | Royal Cobalt `#1E3A8A` → Bright Blue `#1D63D6` → Emerald Teal `#0D9488` | Story highlights, Canva templates, price tags, Reel captions |
 | **Neutrals** | Deep Slate `#0F172A` (text) • Pure White `#FFFFFF` / Cool Ivory `#F8FAFC` (backgrounds) | Clean product backgrounds, carousel slides, quote cards |
 | **Brand Voice** | Modern, friendly, trustworthy, bilingual (English + crisp Bangla/Banglish for Dhaka shoppers) | Captions, Reels voiceovers, DM replies |

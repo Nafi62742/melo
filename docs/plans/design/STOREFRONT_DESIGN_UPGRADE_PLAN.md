@@ -1,8 +1,8 @@
 # MELO — Storefront Design Upgrade Plan
 
 > [!NOTE]
-> **Status (2026-12-07): in progress.** Done: font fix (finding A) and Phase 1, the colour tokens with a palette per category. Everything else is still proposed.
-> It lines the storefront up with the rebrand that is already partly shipped (commit `197ba8d`: new icon, banner, `site.webmanifest` and page metadata) and with [SOCIAL_MEDIA_UPGRADE_PLAN.md](./SOCIAL_MEDIA_UPGRADE_PLAN.md).
+> **Status (2026-12-09): in progress.** Done: font fix (finding A), Phase 1 (colour tokens with a palette per category), the header and footer design, and the Phase 2 visual refresh of the home, shop, product, checkout and account pages (see decisions 2–3). Checkout and account were redone mobile first on 2026-12-09: rounded panels and inputs, normal-case labels, shared form pieces in `src/shared/form-field/`, and on phones a total bar at the top of checkout that jumps to the order summary. Still open: Phase 0 fixes, the new tagline, Phases 3–4.
+> It lines the storefront up with the rebrand that is already partly shipped (commit `197ba8d`: new icon, banner, `site.webmanifest` and page metadata) and with [SOCIAL_MEDIA_UPGRADE_PLAN.md](../marketing/SOCIAL_MEDIA_UPGRADE_PLAN.md).
 > The admin is out of scope: it already uses the slate palette in `admin.palette.ts`.
 
 **Who this is for:** the store owner, who makes the design decisions in section 3, and the developer who builds the phases.
@@ -58,8 +58,8 @@ So a visitor who taps a cobalt-and-emerald Facebook post lands on a gold-and-esp
 | # | Decision | Recommended | Alternatives |
 | :--- | :--- | :--- | :--- |
 | 1 | **Palette** | **Decided (2026-12-07): a palette per category.** Jewelry keeps ivory, espresso and gold. Gadgets use cool white and Royal Cobalt. Toys use soft mint and Emerald Teal. The home page and "All pieces" use the jewelry palette. Built in Phase 1. The gadgets and toys colours are first drafts that can be tuned in `globals.css` | — |
-| 2 | **Typography** | **One geometric sans for everything** (Plus Jakarta Sans, already in the project). Headings 600–700, close to the banner wordmark. Drop Cormorant Garamond | Keep the serif only on jewellery collection pages. More work, and the two halves of the store feel like different shops |
-| 3 | **Shapes** | Replace the arch frames and square buttons with **12 px rounded corners**, matching the rounded feet of the "M". Optionally, one diagonal "ribbon" cut on the hero image, echoing the logo | Keep the arches: they say "jewellery boutique", not "gadgets" |
+| 2 | **Typography** | **Decided (2026-12-08):** the owner left the choice open. Headings now use **Fraunces** (a modern serif, readable on phones, suits jewellery, gadgets and toys); text stays Plus Jakarta Sans. Cormorant Garamond was removed | — |
+| 3 | **Shapes** | **Decided (2026-12-08): slightly rounded, not too much.** 6 px buttons, inputs and chips; 8 px cards; 12 px large images and panels. The arch frames are gone | — |
 | 4 | **Navbar tagline** | "Jewelry • Gadgets • Curated Finds", the same as the banner | Drop the tagline and use the icon plus wordmark only |
 
 Decisions 2–4 affect only Phase 2.
@@ -151,7 +151,7 @@ Decisions 2–4 affect only Phase 2.
 
 Suggested timing: Phases 0–2 before the social rebrand posts go out (SOCIAL plan Phase 1), so the profiles and the site match on day one. Phase 3 before the "Gadgets — Drop 01" announcement.
 
-This plan is independent of [API_LAYER_PLAN.md](./API_LAYER_PLAN.md). Both touch `account.feature.tsx` and `checkout.feature.tsx`, so **don't run Phase 1 (token replacement) and the API work on those two files at the same time**. Finish one, then rebase the other.
+This plan is independent of [API_LAYER_PLAN.md](../backend/API_LAYER_PLAN.md). Both touch `account.feature.tsx` and `checkout.feature.tsx`, so **don't run Phase 1 (token replacement) and the API work on those two files at the same time**. Finish one, then rebase the other.
 
 ## 6. How to check each phase
 
@@ -162,4 +162,4 @@ This plan is independent of [API_LAYER_PLAN.md](./API_LAYER_PLAN.md). Both touch
 
 ## 7. When done
 
-Move this file to `docs/archive/` with a status note. Update `docs/reference/ARCHITECTURE.md` (§8 Shared Components, and a short "Design tokens" note). Mark [`archive/DESIGN_REDESIGN_PLAN.md`](../archive/DESIGN_REDESIGN_PLAN.md) as superseded by this plan.
+Move this file to `docs/archive/` with a status note. Update `docs/reference/ARCHITECTURE.md` (§8 Shared Components, and a short "Design tokens" note). Mark [`archive/DESIGN_REDESIGN_PLAN.md`](../../archive/melo/DESIGN_REDESIGN_PLAN.md) as superseded by this plan.

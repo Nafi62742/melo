@@ -1,3 +1,8 @@
+/**
+ * Store-link repository: persists chat and social URLs in `public.store_links` and `localStorage`,
+ * broadcasting `STORE_LINKS_UPDATED_EVENT` on local saves.
+ */
+
 import { StoreLink, StoreLinkCategory } from '../models/store-link.model';
 import { supabaseClient } from './supabase.client';
 
@@ -18,6 +23,7 @@ interface StoreLinkRow {
  * persistence for storefront chat and social links.
  */
 export class StoreLinkRepository {
+  /** Reads cached store links from `localStorage`, returning `null` if empty or unavailable. */
   loadLocal(): StoreLink[] | null {
     if (typeof window === 'undefined') return null;
     try {
@@ -34,6 +40,7 @@ export class StoreLinkRepository {
     return null;
   }
 
+  /** Writes store links to `localStorage` and dispatches `STORE_LINKS_UPDATED_EVENT`. */
   saveLocal(links: StoreLink[]): void {
     if (typeof window === 'undefined') return;
     try {
@@ -44,6 +51,7 @@ export class StoreLinkRepository {
     }
   }
 
+  /** Fetches all store links from Supabase ordered by `key`, or `null` if unavailable. */
   async fetchAllFromDb(): Promise<StoreLink[] | null> {
     if (!supabaseClient.isConfigured()) return null;
     try {
@@ -69,6 +77,7 @@ export class StoreLinkRepository {
     }
   }
 
+  /** Upserts a single store link by `key` in Supabase. */
   async upsertInDb(link: StoreLink): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     try {
@@ -93,6 +102,7 @@ export class StoreLinkRepository {
     }
   }
 
+  /** Batch-upserts store links by `key` in Supabase. */
   async upsertBatchInDb(links: StoreLink[]): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     try {
@@ -117,6 +127,7 @@ export class StoreLinkRepository {
     }
   }
 
+  /** Deletes a store link row by `key` from Supabase. */
   async deleteFromDb(key: string): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     try {

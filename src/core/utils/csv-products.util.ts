@@ -1,13 +1,20 @@
+/**
+ * RFC-4180 CSV parser, exporter, and differential product importer used by the
+ * admin catalogue toolbar. Supports both admin CSVs and "Hippo tracker" sheets.
+ */
 import { Product } from '../models/product.model';
 import { ProductType } from '../models/product-type.model';
 import { slugify } from './slug.util';
 
+/** Summary of a differential CSV import against the existing product catalogue. */
 export interface CsvImportDiffResult {
   mergedProducts: Product[];
+  /** Only products that were added or had at least one field changed. */
   changedProducts: Product[];
   updatedCount: number;
   addedCount: number;
   unchangedCount: number;
+  /** Category slugs skipped because they do not exist in `product_types`. */
   skippedTypes: string[];
 }
 

@@ -1,3 +1,8 @@
+/**
+ * Order repository: persists orders and the bKash collection number in `localStorage` and `public.orders`.
+ * New order inserts prefer `/api/orders` and fall back to direct Supabase PostgREST calls.
+ */
+
 import { Order, OrderStatus, PaymentStatus } from '../models/order.model';
 import { supabaseClient } from './supabase.client';
 
@@ -5,6 +10,7 @@ const ORDERS_STORAGE_KEY = 'melo_orders';
 const BKASH_NUMBER_KEY = 'melo_bkash_number';
 const DEFAULT_BKASH_NUMBER = process.env.NEXT_PUBLIC_BKASH_NUMBER || '01760887297';
 
+/** Returns true when `val` matches the standard 36-character UUID format. */
 export const isValidUuid = (val?: string | null): boolean =>
   Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
 
@@ -15,6 +21,7 @@ export const isValidUuid = (val?: string | null): boolean =>
 export class OrderRepository {
   private memoryOrders: Order[] = [];
 
+  /** Reads cached orders from `localStorage`, falling back to an in-memory copy on SSR. */
   loadLocal(): Order[] {
     if (typeof window === 'undefined') return this.memoryOrders;
     try {
@@ -28,6 +35,7 @@ export class OrderRepository {
     return this.memoryOrders;
   }
 
+  /** Updates the in-memory copy and writes orders to `localStorage`. */
   saveLocal(orders: Order[]): void {
     this.memoryOrders = orders;
     if (typeof window === 'undefined') return;
@@ -38,6 +46,7 @@ export class OrderRepository {
     }
   }
 
+  /** Returns the admin-configured bKash number from `localStorage`, or `NEXT_PUBLIC_BKASH_NUMBER`. */
   getBkashNumber(): string {
     if (typeof window === 'undefined') return DEFAULT_BKASH_NUMBER;
     try {
@@ -47,6 +56,7 @@ export class OrderRepository {
     }
   }
 
+  /** Saves the bKash collection number in `localStorage` (falls back to default if blank). */
   setBkashNumber(phone: string): void {
     if (typeof window === 'undefined') return;
     try {
@@ -56,6 +66,7 @@ export class OrderRepository {
     }
   }
 
+  /** Fetches all orders from Supabase (`public.orders`) newest first, or `null` if unavailable. */
   async fetchAllFromDb(): Promise<Order[] | null> {
     if (!supabaseClient.isConfigured()) return null;
     try {
@@ -73,6 +84,7 @@ export class OrderRepository {
     }
   }
 
+  /** Persists a new order via `/api/orders`, falling back to direct Supabase insert (full then base schema). */
   async insertInDb(order: Order): Promise<boolean> {
     // 1. Try our dedicated /api/orders server route first (runs server-side with direct env access)
     if (typeof window !== 'undefined') {
@@ -163,6 +175,7 @@ export class OrderRepository {
     }
   }
 
+  /** Links a valid UUID customer record to an existing order row in Supabase. */
   async updateCustomerIdInDb(orderId: string, customerId: string): Promise<boolean> {
     if (!supabaseClient.isConfigured() || !isValidUuid(customerId)) return false;
     try {
@@ -180,6 +193,7 @@ export class OrderRepository {
     }
   }
 
+  /** Patches order status in Supabase and stamps `dispatchedAt` or `deliveredAt` when applicable. */
   async updateStatusInDb(orderId: string, status: OrderStatus): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     try {
@@ -204,6 +218,7 @@ export class OrderRepository {
     }
   }
 
+  /** Patches courier tracking fields in Supabase and stamps `dispatchedAt` if status is `'dispatched'`. */
   async updateTrackingInDb(
     orderId: string,
     tracking: {
@@ -241,6 +256,7 @@ export class OrderRepository {
     }
   }
 
+  /** Patches `paymentStatus` on an order row in Supabase. */
   async updatePaymentStatusInDb(orderId: string, paymentStatus: PaymentStatus): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     try {
@@ -258,6 +274,7 @@ export class OrderRepository {
     }
   }
 
+  /** Patches `trxId` (and optional `bkashSenderNumber`) on an order row in Supabase. */
   async updateTrxIdInDb(
     orderId: string,
     trxId: string,

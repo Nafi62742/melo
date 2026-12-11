@@ -1,3 +1,6 @@
+/**
+ * Offline seed product types (earrings, rings, bracelets) used before Supabase `product_types` or `localStorage` overrides load.
+ */
 import { ProductType } from '../models/product-type.model';
 
 export const DEFAULT_PRODUCT_TYPES: ProductType[] = [

@@ -1,3 +1,6 @@
+/**
+ * Barrel re-export for data-access repositories (Supabase PostgREST client and `localStorage` persistence).
+ */
 export * from './supabase.client';
 export * from './product.repository';
 export * from './product-type.repository';

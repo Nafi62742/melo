@@ -1,3 +1,5 @@
+/** Unit tests for `ProductRepository` partial PATCH and compare-and-set stock writes. */
+
 import type { ProductRepository } from './product.repository';
 
 type FetchMock = jest.Mock<Promise<Response>, [string, RequestInit?]>;

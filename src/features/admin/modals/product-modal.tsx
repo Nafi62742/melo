@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Create/edit product modal with details, pricing, visibility toggles, and cover/gallery photo management.
+ * Supports locking either stock or pricing fields depending on which Products sub-page opened it.
+ */
+
 import React, { useState } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { ProductType } from '@/core/models/product-type.model';
@@ -77,12 +82,16 @@ function ToggleCard({
   );
 }
 
+/** Controlled form state for creating or editing a catalogue product. */
 export interface ProductFormState {
   id?: string;
   name: string;
   category: string;
+  /** Selling price in BDT (৳). */
   priceBDT: number;
+  /** Optional crossed-out list price in BDT (৳); 0 hides the discount. */
   originalPriceBDT: number;
+  /** Legacy field name — stores per-piece landed cost in BDT (৳) for analytics. */
   costPriceCNY: number;
   stock: number;
   imageUrl: string;
@@ -110,6 +119,7 @@ interface AdminProductModalProps {
 
 const LOCKED_INPUT = 'cursor-not-allowed bg-slate-100! text-slate-500! shadow-none! focus:ring-0! focus:border-slate-200!';
 
+/** Two-column product editor dialog with optional field locking (`lock="stock" | "pricing"`). */
 export function AdminProductModal({
   isOpen,
   editingId,

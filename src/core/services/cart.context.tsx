@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * Shopping bag React context (`CartProvider`, `useCart`). Persists items in
+ * `localStorage` (`melo_cart`), caps quantities at stock, and computes delivery fees.
+ */
 import React, { createContext, useContext, useState, useEffect, useSyncExternalStore, ReactNode } from 'react';
 import { CartItem } from '../models/cart.model';
 import { Product } from '../models/product.model';
@@ -45,6 +49,7 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 const EMPTY_CART: CartItem[] = [];
 const emptySubscribe = () => () => {};
 
+/** Provides bag state, delivery fee rules (৳60/৳120, free ≥ ৳1,500), and catalogue sync. */
 export function CartProvider({ children }: { children: ReactNode }) {
   const [storedItems, setItems] = useState<CartItem[]>(() => {
     if (typeof window !== 'undefined') {
@@ -210,6 +215,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Returns the shopping bag context; throws if called outside `CartProvider`. */
 export function useCart() {
   const context = useContext(CartContext);
   if (!context) {

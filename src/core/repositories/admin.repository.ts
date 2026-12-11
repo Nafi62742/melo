@@ -1,9 +1,15 @@
+/**
+ * Admin authentication repository: verifies logins through `POST /api/admin/login` (checked on the
+ * server against `public.admins`) and stores the client-side session flag in `sessionStorage` and `localStorage`.
+ */
+
 import { supabaseClient } from './supabase.client';
 
 export const ADMIN_AUTH_CHANGED_EVENT = 'melo-admin-auth-changed';
 const ADMIN_SESSION_KEY = 'melo_admin_authenticated';
+// Shown in the admin top bar and blocked from customer sign-up. Not a secret: no admin
+// password lives in browser code; `/api/admin/login` checks it on the server.
 const DEFAULT_ADMIN_EMAIL = 'melo@gmail.com';
-const DEFAULT_ADMIN_PASS = 'hippo#aurora';
 
 /**
  * AdminRepository — Handles all database (`public.admins`), database health checks,
@@ -14,6 +20,7 @@ export class AdminRepository {
     return DEFAULT_ADMIN_EMAIL;
   }
 
+  /** Checks `sessionStorage` and `localStorage` for the admin session flag. */
   isSessionAuthenticated(): boolean {
     if (typeof window === 'undefined') return false;
     try {
@@ -26,6 +33,7 @@ export class AdminRepository {
     }
   }
 
+  /** Persists or clears the admin session flag in browser storage and dispatches `ADMIN_AUTH_CHANGED_EVENT`. */
   setSessionAuthenticated(authenticated: boolean): void {
     if (typeof window === 'undefined') return;
     try {
@@ -50,40 +58,19 @@ export class AdminRepository {
     return supabaseClient.checkConnection();
   }
 
-  async verifyCredentialsInDb(email: string, password: string): Promise<boolean> {
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanPass = password.trim();
-
-    if (
-      cleanEmail === DEFAULT_ADMIN_EMAIL &&
-      (password === DEFAULT_ADMIN_PASS || cleanPass === DEFAULT_ADMIN_PASS)
-    ) {
-      return true;
+  /** Asks `POST /api/admin/login` to check the credentials on the server; false on any failure. */
+  async verifyCredentials(email: string, password: string): Promise<boolean> {
+    try {
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+        cache: 'no-store',
+      });
+      return res.ok;
+    } catch {
+      return false;
     }
-
-    if (supabaseClient.isConfigured()) {
-      try {
-        const res = await fetch(
-          `${supabaseClient.baseUrl}/rest/v1/admins?email=eq.${encodeURIComponent(
-            cleanEmail
-          )}&password=eq.${encodeURIComponent(cleanPass)}&select=id,email,role`,
-          {
-            headers: supabaseClient.getHeaders(),
-            cache: 'no-store',
-          }
-        );
-        if (res.ok) {
-          const rows = (await res.json()) as Array<{ id: string; email: string }>;
-          if (Array.isArray(rows) && rows.length > 0) {
-            return true;
-          }
-        }
-      } catch {
-        // Fallback if network/DB is unreachable
-      }
-    }
-
-    return false;
   }
 }
 

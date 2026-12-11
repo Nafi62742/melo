@@ -27,7 +27,7 @@ npm run deploy:prod    # Deploy to live production URL
 ```
 
 ### Publish Changes to Live Website (Vercel `live` branch)
-Work happens on `dev` → merged into `main` → merged into `live` (only `live` deploys). See [`VERCEL_DEPLOYMENT.md`](../setup/VERCEL_DEPLOYMENT.md).
+Work happens on `dev` → merged into `main` → merged into `live` (only `live` deploys). See [`VERCEL_DEPLOYMENT.md`](../setup/infra/VERCEL_DEPLOYMENT.md).
 ```bash
 git checkout live
 git merge main

@@ -1,3 +1,6 @@
+/**
+ * Default chat and social links seeded from `NEXT_PUBLIC_*` env vars before Supabase `store_links` or `localStorage` overrides load.
+ */
 import { StoreLink } from '../models/store-link.model';
 
 export const DEFAULT_STORE_LINKS: StoreLink[] = [

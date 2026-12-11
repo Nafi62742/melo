@@ -1,6 +1,8 @@
 /**
- * Generates URL-friendly slugs from strings
+ * URL slug helpers for product names and product types.
  */
+
+/** Converts arbitrary text into a lowercase hyphenated URL slug. */
 export function slugify(text: string): string {
   return text
     .toString()
@@ -13,5 +15,6 @@ export function slugify(text: string): string {
     .replace(/-+$/, '');
 }
 
+/** Alias for `slugify`. */
 export const generateSlug = slugify;
 

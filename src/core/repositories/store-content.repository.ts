@@ -1,3 +1,8 @@
+/**
+ * Store-content repository: persists editable homepage hero and banner JSON (`key = 'home_content'`)
+ * in `public.store_content` and `localStorage`, broadcasting `STORE_CONTENT_UPDATED_EVENT` on local saves.
+ */
+
 import { StoreContent } from '../models/store-content.model';
 import { supabaseClient } from './supabase.client';
 
@@ -9,6 +14,7 @@ export const STORE_CONTENT_UPDATED_EVENT = 'melo-store-content-updated';
  * persistence for storefront customizable text, hero showcase, and banner copy.
  */
 export class StoreContentRepository {
+  /** Reads cached store content from `localStorage`, returning `null` if missing or invalid. */
   loadLocal(): StoreContent | null {
     if (typeof window === 'undefined') return null;
     try {
@@ -25,6 +31,7 @@ export class StoreContentRepository {
     return null;
   }
 
+  /** Writes store content to `localStorage` and dispatches `STORE_CONTENT_UPDATED_EVENT`. */
   saveLocal(content: StoreContent): void {
     if (typeof window === 'undefined') return;
     try {
@@ -35,6 +42,7 @@ export class StoreContentRepository {
     }
   }
 
+  /** Fetches the `home_content` JSON row from Supabase, or `null` if missing/unavailable. */
   async fetchFromDb(): Promise<StoreContent | null> {
     if (!supabaseClient.isConfigured()) return null;
     try {
@@ -56,6 +64,7 @@ export class StoreContentRepository {
     }
   }
 
+  /** Upserts the `home_content` JSON row in Supabase. */
   async saveToDb(content: StoreContent): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     try {

@@ -1,7 +1,7 @@
 # MELO — Server API Layer Plan (closing the open database)
 
 > [!NOTE]
-> **Status (2026-12-06): planned, not started.** No code or database changes have been made for this yet.
+> **Status (2026-12-09): started.** Done: `POST /api/customer/register` and `POST /api/customer/login` with server-side password hashing (decision "Password hashing": **hash now**). They use scrypt from Node's built-in `crypto` instead of `bcryptjs`, so no new package was needed (`src/core/server/passwords.ts`). There is no session cookie yet: the signed-in profile is still kept in `localStorage`. **2026-12-12:** `POST /api/admin/login` is done (`src/core/server/admin-auth.ts`, section 5.4): the password is checked on the server and the fallback credentials are gone from the browser bundle. Unlike 5.4, the fallback is accepted only when no database is configured, so a changed table password fully retires it. `supabase/sql/04_lock_admins.sql` locks the `admins` table only (run it after this deploy). Not started: session cookies, `/api/admin/logout` and `/session`, `/api/customer/me`, orders and TrxID routes, the other admin routes, and the lock-down SQL for the remaining tables.
 > This is the detailed version of Phase 1 in [DATABASE_OPTIMIZATION_PLAN.md](./DATABASE_OPTIMIZATION_PLAN.md) (sections 3.1–3.4).
 
 **Who this is for:** whoever builds and deploys this change, and the store owner, who has to do a few steps in Supabase and Vercel.
@@ -177,7 +177,7 @@ Then run Supabase's **Security Advisor** (Dashboard → Advisors). It should no 
 | Situation | What to do |
 | :--- | :--- |
 | A problem after step 4, before step 6 | Redeploy the previous version in Vercel. The database is unchanged, so the old code works. Caveat: anyone whose password was upgraded to a hash can't sign in on the old code (see 5.3) |
-| A problem after step 6 | Fix forward if you can. To reopen temporarily, re-create the old policies from `supabase/schema.sql` and `supabase/customers_and_tracking.sql`, but that reopens the security hole |
+| A problem after step 6 | Fix forward if you can. To reopen temporarily, re-create the old policies from `supabase/sql/01_schema.sql` and `supabase/sql/02_customers_and_tracking.sql`, but that reopens the security hole |
 
 ## 9. Effort
 

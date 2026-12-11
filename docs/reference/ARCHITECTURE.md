@@ -13,7 +13,8 @@ _Last reviewed against the code: 2026-12-06._
 | Framework | **Next.js 16.4** (App Router, Turbopack) + **React 19.3** |
 | Language | TypeScript 5 (strict, no `any`) |
 | Styling | Tailwind CSS v4 (via `@tailwindcss/turbopack` loader in [`next.config.ts`](../../next.config.ts)) + custom utilities in [`globals.css`](../../src/app/globals.css) |
-| Fonts | `Cormorant Garamond` (`--font-serif`) + `Plus Jakarta Sans` (`--font-sans`), loaded in [`layout.tsx`](../../src/app/layout.tsx) |
+| Fonts | `Fraunces` for headings (`--font-serif`, used by `.font-serif-display`) + `Plus Jakarta Sans` for text (`--font-sans`), loaded in [`layout.tsx`](../../src/app/layout.tsx) |
+| Shapes | Small corners only: 6px buttons, inputs and chips (`rounded-md`), 8px cards (`rounded-lg`), 12px large images and panels (`rounded-xl`). Buttons use `.boutique-btn-primary` / `.boutique-btn-outline` (normal case); section labels use `.eyebrow` |
 | Icons | `lucide-react` |
 | Database | Supabase (PostgreSQL), called directly over the **PostgREST REST API** with `fetch` — there is no `@supabase/supabase-js` dependency |
 | Email | `nodemailer` over Gmail SMTP (off by default) |
@@ -74,10 +75,13 @@ src/app  ──mounts──▶  src/features  ──uses──▶  src/shared
 | `/shop` | [`app/shop/page.tsx`](../../src/app/shop/page.tsx) | `CatalogFeature` | Supports `?category=<slug>` filtering |
 | `/product/[slug]` | [`app/product/[slug]/page.tsx`](../../src/app/product/[slug]/page.tsx) | `ProductDetailFeature` | Server component: tries Supabase first, then falls back to the local catalogue. `generateStaticParams` pre-renders every slug |
 | `/checkout` | [`app/checkout/page.tsx`](../../src/app/checkout/page.tsx) | `CheckoutFeature` | |
-| `/account` | [`app/account/page.tsx`](../../src/app/account/page.tsx) | `AccountFeature` | Customer login/register + order tracking |
+| `/account` | [`app/account/page.tsx`](../../src/app/account/page.tsx) | `AccountFeature` | Customer login/register + order tracking. Signed in: profile card (initials, mobile, address, order counts), order lookup, and "My orders". Each order card shows a 4-step tracker, courier link, items with total, and a bKash TrxID box that is hidden once payment is verified or the order is cancelled |
 | `/admin` | [`app/admin/page.tsx`](../../src/app/admin/page.tsx) | `AdminClient` → `AdminFeature` | Opens on **Catalogue → Products → Stock** |
 | `/admin/orders` | [`app/admin/orders/page.tsx`](../../src/app/admin/orders/page.tsx) | `AdminClient initialSection="orders"` | Opens on **Orders & bKash** |
 | `POST /api/orders` | [`app/api/orders/route.ts`](../../src/app/api/orders/route.ts) | — | Server-side order insert into Supabase |
+| `POST /api/customer/register` | [`app/api/customer/register/route.ts`](../../src/app/api/customer/register/route.ts) | — | Validates every field, hashes the password, refuses to take over an existing account. Returns the profile without the password |
+| `POST /api/customer/login` | [`app/api/customer/login/route.ts`](../../src/app/api/customer/login/route.ts) | — | Phone or email + password, checked on the server. Upgrades an old plain-text password to a hash on success |
+| `POST /api/admin/login` | [`app/api/admin/login/route.ts`](../../src/app/api/admin/login/route.ts) | — | Admin email + password, checked on the server against `public.admins` (`core/server/admin-auth.ts`). Upgrades an old plain-text password to a hash on success. The built-in `melo@gmail.com` login works only when no database is configured |
 | `POST /api/send-invoice` | [`app/api/send-invoice/route.ts`](../../src/app/api/send-invoice/route.ts) | — | Gmail invoice email (inactive unless enabled) |
 
 The root layout wraps every page in `I18nProvider → CartProvider → WishlistProvider` and mounts `Navbar`, `Footer`, `CartDrawer`, `WishlistDrawer`, `ChatWidget`, and Vercel `Analytics`.
@@ -164,7 +168,7 @@ Key enums:
 | `productService` | Catalogue queries (by slug/category/featured/new/search), stock changes, CRUD, CSV import diff, DB sync |
 | `productTypeService` | Product type CRUD + sync |
 | `orderService` | Save orders, track by phone / order number / tracking number / TrxID, update status, payment status, tracking and TrxID |
-| `customerService` | Register/login (phone or email + password), auto-create customers from orders, saved TrxIDs |
+| `customerService` | Register/login through `/api/customer/*` (returns `AuthResult`: the customer, or field errors), auto-create customers from orders, saved TrxIDs |
 | `storeLinkService` | WhatsApp/Messenger/social URLs; normalises `017…` numbers into `https://wa.me/88017…` |
 | `storeContentService` | Editable hero content for the homepage |
 | `adminService` | Admin login/logout, DB health check, push/pull all data |
@@ -205,7 +209,17 @@ Key enums:
 5. `POST /api/send-invoice` in the background.
 6. Show the confirmation screen and clear the cart.
 
-The **Fast Demo Sign In** button on the checkout sign-in card is shown only when `NODE_ENV !== 'production'`.
+The **Demo sign in** button on the checkout sign-in card is shown only when `NODE_ENV !== 'production'`.
+
+### Customer accounts and passwords
+
+- **One form, one set of rules.** The account page and checkout both use `CustomerAuthForm` (`src/shared/customer-auth-form/`). The rules live in `core/utils/customer-validation.util.ts` and run in the form (when a field loses focus and on submit) and again in the API routes. Name 2–30 letters; mobile a valid Bangladeshi number, stored as `01XXXXXXXXX` (`+880…` is accepted); email optional, stored in lowercase; address 10–250 characters; new passwords 8–64 characters with a letter and a number. Sign-in does not apply the new-password rules, so older accounts still work.
+- **Hashing.** `core/server/passwords.ts` hashes with scrypt (Node's built-in `crypto`, salted, format `scrypt$N$r$p$salt$hash`). Accounts created before this store plain text; the first successful sign-in replaces it with a hash, so nobody has to reset a password.
+- **The browser never sends or reads `customers.password`.** `customer.repository.ts` selects named columns only, and its profile upsert (used for order stats and saved TrxIDs) leaves the password column out. Plain-text passwords saved in the browser by older versions are removed on the first page load.
+- **Registering never takes over an account.** A phone number that already has a password gets "already exists, please sign in". A phone number from a guest order (no password yet) can be claimed. An email already used by another account is refused.
+- **Demo account:** `customer@melo.com` (or `01700000000`) / `melo1234`. Checked in `core/server/customer-auth.ts`. If the database has that row, its normal password check is used; otherwise a built-in demo profile signs in.
+- **Without a database** (local development) the routes answer `{ offline: true }` and the account is kept in the browser with a PBKDF2 hash (`core/utils/local-password.util.ts`).
+- The routes use `SUPABASE_SERVICE_ROLE_KEY`, falling back to the public key while the table policies are still open.
 
 ### `/api/orders`
 Uses `SUPABASE_SERVICE_ROLE_KEY` if set (falls back to the anon key). Trims every text field to a length limit, then tries a **full payload** (tracking columns from `customers_and_tracking.sql`). If that fails it retries with the **base payload** (columns from `schema.sql` only). With no Supabase env vars it returns `{ success: true, offline: true }`.
@@ -214,7 +228,7 @@ Uses `SUPABASE_SERVICE_ROLE_KEY` if set (falls back to the anon key). Trims ever
 
 ## 7. Admin Dashboard (`src/features/admin/`)
 
-Login is checked against the hardcoded default admin first, then against `public.admins` in Supabase. The session is a browser storage flag.
+Login goes through `POST /api/admin/login`, which reads `public.admins` on the server with `SUPABASE_SERVICE_ROLE_KEY` and checks the password with scrypt. No admin password is in the browser bundle. The session is still a browser storage flag (see §12 item 1).
 
 The dashboard is client-only (`app/admin/admin-client.tsx` loads it with `ssr: false`) and is wrapped in `AdminShell` (`components/admin-shell.tsx`):
 - A grouped sidebar on the left with a coloured icon for each page.
@@ -266,6 +280,7 @@ Admin colours and the shared button and input classes live in `admin.palette.ts`
 | `navbar`, `footer`, `cart-drawer`, `wishlist-drawer`, `chat-widget` | Root layout |
 | `product-card` | Home, catalog, product detail |
 | `quick-view-modal` | Home, catalog |
+| `form-field` | Checkout and account. `fieldInputClass(hasError)`, `FieldLabel` (drops a trailing `*` from translated labels and adds its own), `FieldMessage` (error or hint), `SegmentedTabs` (sign in / create account) and `ChoiceCard` (delivery zone). Inputs use 16px text on phones so iOS does not zoom in when a field is tapped |
 | `safe-image` | **Every product image.** Drop-in wrapper for `next/image` that shows `public/images/fallback-product.svg` when the URL is empty or fails to load |
 | `floating-chat`, `hero-slideshow` | **Not currently imported anywhere** (kept for reuse) |
 
@@ -285,15 +300,15 @@ Admin colours and the shared button and input classes live in `admin.palette.ts`
 
 | Table | Created by | Purpose |
 | :--- | :--- | :--- |
-| `admins` | `schema.sql` | Admin logins |
-| `product_types` | `schema.sql` / `product_types.sql` | Categories; `products.category` is a foreign key to `product_types.slug` |
-| `products` | `schema.sql` | Catalogue (camelCase quoted columns, e.g. `"priceBDT"`) |
-| `orders` | `schema.sql` (base) + `customers_and_tracking.sql` (tracking columns) | Orders; `customer` and `items` are JSONB |
-| `customers` | `customers_and_tracking.sql` | Customer accounts (snake_case columns) |
-| `store_links` | `schema.sql` / `store_links.sql` | Chat/social URLs |
-| `store_content` | `store_content.sql` | Homepage hero JSON (`key = 'home_content'`) |
+| `admins` | `sql/01_schema.sql` | Admin logins |
+| `product_types` | `sql/01_schema.sql` / `sql/legacy/product_types.sql` | Categories; `products.category` is a foreign key to `product_types.slug` |
+| `products` | `sql/01_schema.sql` | Catalogue (camelCase quoted columns, e.g. `"priceBDT"`) |
+| `orders` | `sql/01_schema.sql` (base) + `sql/02_customers_and_tracking.sql` (tracking columns) | Orders; `customer` and `items` are JSONB |
+| `customers` | `sql/02_customers_and_tracking.sql` | Customer accounts (snake_case columns) |
+| `store_links` | `sql/01_schema.sql` / `sql/legacy/store_links.sql` | Chat/social URLs |
+| `store_content` | `sql/03_store_content.sql` | Homepage hero JSON (`key = 'home_content'`) |
 
-The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/DATABASE_AND_CHAT_SETUP.md). Proposed security and performance improvements are in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/DATABASE_OPTIMIZATION_PLAN.md). CSV files for bulk import are in `supabase/csv/` (the copies at `supabase/*.csv` are identical duplicates).
+The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/infra/DATABASE_AND_CHAT_SETUP.md) (and [`supabase/README.md`](../../supabase/README.md)). Proposed security and performance improvements are in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/backend/DATABASE_OPTIMIZATION_PLAN.md). Ready-to-import CSVs live in `supabase/csv/imports/`; raw tracking sheets are in `supabase/csv/source/`.
 
 ---
 
@@ -304,7 +319,7 @@ The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/DATABASE_AND_CHAT_SE
 | `NEXT_PUBLIC_SUPABASE_URL` | client + server | for DB | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client + server | for DB | Supabase anon key |
 | `SUPABASE_URL` | server | optional | Overrides the URL in `/api/orders` |
-| `SUPABASE_SERVICE_ROLE_KEY` | server | optional | Used by `/api/orders` instead of the anon key. **Never prefix with `NEXT_PUBLIC_`** |
+| `SUPABASE_SERVICE_ROLE_KEY` | server | optional (required for admin sign-in once `04_lock_admins.sql` is run) | Used by `/api/orders`, `/api/customer/*` and `/api/admin/login` instead of the anon key. **Never prefix with `NEXT_PUBLIC_`** |
 | `NEXT_PUBLIC_SITE_URL` | client + server | optional | `metadataBase` for OG tags (default `https://melo-bd.vercel.app`) |
 | `NEXT_PUBLIC_BKASH_NUMBER` | client | optional | Default bKash collection number |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | client | optional | Default WhatsApp link (`88017…`) |
@@ -336,9 +351,9 @@ Run only the file you are working on (`npx jest <path>`). There are no component
 
 These are facts about the current code, listed so they are not missed before scaling up:
 
-1. **Admin auth is client-side only.** The default admin email and password are hardcoded in `admin.repository.ts` and seeded in `schema.sql`, and the session is a `localStorage` flag. Anyone who reads the JS bundle can sign in. Change the credentials and move auth to the server (e.g. Supabase Auth) before relying on it.
-2. **RLS policies are fully open.** Every table uses `USING (true) WITH CHECK (true)`, so anyone with the public anon key can read and write products, orders, customers, store links, and **read `public.admins`**.
-3. **Passwords are stored in plain text** in `admins.password` and `customers.password`.
+1. **The admin session is a browser flag.** The password is now checked on the server (`/api/admin/login`) and is no longer in the JS bundle, but the signed-in state is a `localStorage` flag, so anyone can set it and open the dashboard UI. Because the other tables are still open (item 2), that UI can write. Session cookies and admin routes are the next step in the API layer plan. The seeded password `hippo#aurora` is public in git: change it in the `admins` table.
+2. **RLS policies are fully open.** Every table uses `USING (true) WITH CHECK (true)`, so anyone with the public anon key can read and write products, orders, customers and store links. `public.admins` is the exception once `supabase/sql/04_lock_admins.sql` has been run: it then has no policies and is readable only with the service-role key.
+3. **Admin passwords are hashed at the next sign-in.** Seeded or hand-entered admin passwords start as plain text and are replaced with a scrypt hash the first time that admin signs in through `/api/admin/login`. Customer passwords are now hashed on the server (see "Customer accounts and passwords" in §6); old plain-text ones are replaced at the next sign-in. Until the table policies are locked (item 2), anyone with the public key can still read the hashes or write to `customers.password` directly.
 4. **Stock is checked in the browser**, so two customers can still buy the last unit at the same time. Checkout reloads price and stock from the database just before ordering, and stock is lowered with a compare-and-set (see "Product writes" in §4), so stock changes are no longer lost and stock never goes below 0. The order itself is still saved even if the last unit went to someone else. The full fix is the `place_order` function in the database plan.
 5. `images.unoptimized: true` in `next.config.ts` means the `formats` (AVIF/WebP) setting has no effect; product images are already pre-converted WebP files.
 6. **`costPriceCNY` is used as taka.** Profit & Analytics computes `priceBDT − (costPriceCNY + shipping per piece)` with no currency conversion, so the field effectively holds the per-piece cost in BDT despite its name.
@@ -350,4 +365,4 @@ These are facts about the current code, listed so they are not missed before sca
 12. **The quick demo customer** (`01700000000` / `melo1234`) is seeded into the database by `customers_and_tracking.sql`.
 13. **The footer advertises Visa / Mastercard** and the default meta description says "Card, bKash & Cash on Delivery", but card payment is hidden at checkout.
 
-Fixes for 1–3 and 9–12 are planned in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/DATABASE_OPTIMIZATION_PLAN.md). The fix for 13 is in Phase 0 of [`plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md`](../plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md).
+Fixes for 1–3 and 9–12 are planned in [`plans/DATABASE_OPTIMIZATION_PLAN.md`](../plans/backend/DATABASE_OPTIMIZATION_PLAN.md). The fix for 13 is in Phase 0 of [`plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md`](../plans/design/STOREFRONT_DESIGN_UPGRADE_PLAN.md).

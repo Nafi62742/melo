@@ -1,5 +1,11 @@
+/**
+ * Storefront chat and social link model plus fallback defaults read from `NEXT_PUBLIC_*` env vars.
+ */
+
+/** Grouping for storefront links (`chat` concierge widgets vs `social` / `other` footer links). */
 export type StoreLinkCategory = 'chat' | 'social' | 'other';
 
+/** Configurable external link managed in admin Chat & URLs and synced to Supabase `store_links`. */
 export interface StoreLink {
   key: string;
   label: string;
@@ -9,6 +15,7 @@ export interface StoreLink {
   updatedAt?: string;
 }
 
+/** Fallback chat and social links used before DB or localStorage overrides are loaded. */
 export const DEFAULT_STORE_LINKS: StoreLink[] = [
   {
     key: 'whatsapp',

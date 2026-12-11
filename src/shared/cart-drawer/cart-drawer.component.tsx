@@ -1,5 +1,11 @@
 'use client';
 
+/**
+ * Slide-over shopping bag drawer mounted in the root layout.
+ * Reads bag state and delivery-zone fees from `CartProvider`, enforces per-item stock caps,
+ * and shows free-delivery progress on mobile.
+ */
+
 import React from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
@@ -8,6 +14,7 @@ import { useI18n } from '@/core/i18n/i18n.context';
 import { formatBDT } from '@/core/utils/currency.util';
 import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag, Truck } from 'lucide-react';
 
+/** Renders the slide-over cart drawer with quantity controls, delivery zone toggle, and checkout link. */
 export function CartDrawer() {
   const {
     items,

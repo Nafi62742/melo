@@ -1,5 +1,8 @@
+/** Admin route layout (`/admin/*`): applies the neutral slate `.admin-theme` wrapper. */
+
 import React from 'react';
 
+/** Wraps admin pages in the `.admin-theme` slate container. */
 export default function AdminLayout({
   children,
 }: {

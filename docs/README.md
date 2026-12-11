@@ -4,11 +4,18 @@ Start with **[reference/ARCHITECTURE.md](./reference/ARCHITECTURE.md)** for how 
 
 ```
 docs/
-├── reference/   How the code works today (kept in sync with the code)
-├── setup/       Step-by-step guides for services and deployment
-├── plans/       Proposed work that has not been done yet
-├── archive/     Older planning documents, kept as a record
-└── ai/          Instructions for AI coding assistants
+├── reference/        # How the code works today (kept in sync with the code)
+├── setup/            # Step-by-step guides for services and deployment
+│   ├── infra/        # Database & Vercel deployment
+│   └── channels/     # Gmail invoices & social / WhatsApp
+├── plans/            # Proposed or in-progress work
+│   ├── backend/      # Security, API layer, DB optimization & password reset
+│   ├── design/       # Storefront rebrand & UI upgrade
+│   └── marketing/    # Social media rebrand & growth
+├── archive/          # Older documents kept as a record
+│   ├── melo/         # Historical MELO plans
+│   └── external/     # Non-MELO reference blueprints
+└── ai/               # Instructions for AI coding assistants
 ```
 
 ## Reference
@@ -20,21 +27,36 @@ docs/
 
 ## Setup guides
 
+### Infrastructure (`setup/infra/`)
 | Doc | What it covers |
 | :--- | :--- |
-| [`setup/DATABASE_AND_CHAT_SETUP.md`](./setup/DATABASE_AND_CHAT_SETUP.md) | Supabase project, SQL run order, admin login, manual bKash workflow, chat widget |
-| [`setup/GMAIL_INVOICE_SETUP.md`](./setup/GMAIL_INVOICE_SETUP.md) | Turning on email invoices via Gmail SMTP |
-| [`setup/VERCEL_DEPLOYMENT.md`](./setup/VERCEL_DEPLOYMENT.md) | Deploying from the `live` branch, env vars, custom domain |
-| [`setup/SOCIAL_AND_WHATSAPP_SETUP.md`](./setup/SOCIAL_AND_WHATSAPP_SETUP.md) | Facebook, Instagram, WhatsApp Business, store links, manual social orders |
+| [`setup/infra/DATABASE_AND_CHAT_SETUP.md`](./setup/infra/DATABASE_AND_CHAT_SETUP.md) | Supabase project, SQL run order, admin login, manual bKash workflow, chat widget |
+| [`setup/infra/VERCEL_DEPLOYMENT.md`](./setup/infra/VERCEL_DEPLOYMENT.md) | Deploying from the `live` branch, env vars, custom domain |
 
-## Plans (not yet implemented)
-
+### Channels (`setup/channels/`)
 | Doc | What it covers |
 | :--- | :--- |
-| [`plans/DATABASE_OPTIMIZATION_PLAN.md`](./plans/DATABASE_OPTIMIZATION_PLAN.md) | Security (RLS, passwords, private order tracking), transactional order placement, migrations, indexes, pagination, caching, backups — with a phased rollout |
-| [`plans/API_LAYER_PLAN.md`](./plans/API_LAYER_PLAN.md) | Detailed plan for Phase 1: server API routes, signed-cookie sessions, hashed passwords, then locking the database. Lists every route, the owner's steps and how to verify |
-| [`plans/SOCIAL_MEDIA_UPGRADE_PLAN.md`](./plans/SOCIAL_MEDIA_UPGRADE_PLAN.md) | Rebranding & upgrading Facebook, Instagram, WhatsApp Business, and TikTok with the new Cobalt → Emerald identity and multi-category (jewelry, toys & gadgets) strategy |
-| [`plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md`](./plans/STOREFRONT_DESIGN_UPGRADE_PLAN.md) | Bringing the storefront in line with the Cobalt → Emerald rebrand: audit findings, colour tokens with a palette per category (done), misleading card-payment badges, rebrand, multi-category navigation and conversion polish |
+| [`setup/channels/GMAIL_INVOICE_SETUP.md`](./setup/channels/GMAIL_INVOICE_SETUP.md) | Turning on email invoices via Gmail SMTP |
+| [`setup/channels/SOCIAL_AND_WHATSAPP_SETUP.md`](./setup/channels/SOCIAL_AND_WHATSAPP_SETUP.md) | Facebook, Instagram, WhatsApp Business, store links, manual social orders |
+
+## Plans (proposed or in progress)
+
+### Backend & Security (`plans/backend/`)
+| Doc | What it covers |
+| :--- | :--- |
+| [`plans/backend/DATABASE_OPTIMIZATION_PLAN.md`](./plans/backend/DATABASE_OPTIMIZATION_PLAN.md) | Security (RLS, passwords, private order tracking), transactional order placement, migrations, indexes, pagination, caching, backups — with a phased rollout |
+| [`plans/backend/API_LAYER_PLAN.md`](./plans/backend/API_LAYER_PLAN.md) | Detailed plan for Phase 1: server API routes, signed-cookie sessions, hashed passwords, then locking the database. Lists every route, the owner's steps and how to verify |
+| [`plans/backend/PASSWORD_RESET_PLAN.md`](./plans/backend/PASSWORD_RESET_PLAN.md) | Customer password reset by email: one-time 30-minute links, a hashed-token table, Gmail now and a transactional provider later, WhatsApp help for accounts without email, abuse limits |
+
+### Design (`plans/design/`)
+| Doc | What it covers |
+| :--- | :--- |
+| [`plans/design/STOREFRONT_DESIGN_UPGRADE_PLAN.md`](./plans/design/STOREFRONT_DESIGN_UPGRADE_PLAN.md) | Bringing the storefront in line with the Cobalt → Emerald rebrand: audit findings, colour tokens with a palette per category (done), misleading card-payment badges, rebrand, multi-category navigation and conversion polish |
+
+### Marketing (`plans/marketing/`)
+| Doc | What it covers |
+| :--- | :--- |
+| [`plans/marketing/SOCIAL_MEDIA_UPGRADE_PLAN.md`](./plans/marketing/SOCIAL_MEDIA_UPGRADE_PLAN.md) | Rebranding & upgrading Facebook, Instagram, WhatsApp Business, and TikTok with the new Cobalt → Emerald identity and multi-category (jewelry, toys & gadgets) strategy |
 
 ## Archive (historical)
 
@@ -42,10 +64,10 @@ Written before or during the build. Each starts with a status note saying what w
 
 | Doc | Status |
 | :--- | :--- |
-| [`archive/MELO_Website_Development_Plan.md`](./archive/MELO_Website_Development_Plan.md) | Original product plan. MVP built, but on Next.js rather than the suggested React + Vite |
-| [`archive/DESIGN_REDESIGN_PLAN.md`](./archive/DESIGN_REDESIGN_PLAN.md) | Editorial gold-and-ivory redesign. Implemented; to be replaced by the storefront upgrade plan |
-| [`archive/FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md`](./archive/FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md) | Invoice plan. Built with Gmail SMTP instead of the Resend option it recommends |
-| [`archive/ANGULAR_PROJECT_GUIDELINES.md`](./archive/ANGULAR_PROJECT_GUIDELINES.md) | Generic Angular blueprint from another project. **Does not apply to MELO** |
+| [`archive/melo/MELO_Website_Development_Plan.md`](./archive/melo/MELO_Website_Development_Plan.md) | Original product plan. MVP built, but on Next.js rather than the suggested React + Vite |
+| [`archive/melo/DESIGN_REDESIGN_PLAN.md`](./archive/melo/DESIGN_REDESIGN_PLAN.md) | Editorial gold-and-ivory redesign. Implemented; to be replaced by the storefront upgrade plan |
+| [`archive/melo/FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md`](./archive/melo/FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md) | Invoice plan. Built with Gmail SMTP instead of the Resend option it recommends |
+| [`archive/external/ANGULAR_PROJECT_GUIDELINES.md`](./archive/external/ANGULAR_PROJECT_GUIDELINES.md) | Generic Angular blueprint from another project. **Does not apply to MELO** |
 
 ## AI assistants
 
@@ -57,5 +79,5 @@ Written before or during the build. Each starts with a status note saying what w
 ## Where to put a new doc
 
 - Describes how the code works now → `reference/`
-- Tells someone how to set up or configure something → `setup/`
-- Proposes work → `plans/`. When the work is done, fold the facts into `reference/` and move the plan to `archive/` with a status note at the top.
+- Tells someone how to set up or configure something → `setup/infra/` or `setup/channels/`
+- Proposes work → `plans/backend/`, `plans/design/`, or `plans/marketing/`. When the work is done, fold the facts into `reference/` and move the plan to `archive/melo/` with a status note at the top.
