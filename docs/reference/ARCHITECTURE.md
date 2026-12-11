@@ -81,7 +81,11 @@ src/app  ──mounts──▶  src/features  ──uses──▶  src/shared
 | `POST /api/orders` | [`app/api/orders/route.ts`](../../src/app/api/orders/route.ts) | — | Server-side order insert into Supabase |
 | `POST /api/customer/register` | [`app/api/customer/register/route.ts`](../../src/app/api/customer/register/route.ts) | — | Validates every field, hashes the password, refuses to take over an existing account. Returns the profile without the password |
 | `POST /api/customer/login` | [`app/api/customer/login/route.ts`](../../src/app/api/customer/login/route.ts) | — | Phone or email + password, checked on the server. Upgrades an old plain-text password to a hash on success |
-| `POST /api/admin/login` | [`app/api/admin/login/route.ts`](../../src/app/api/admin/login/route.ts) | — | Admin email + password, checked on the server against `public.admins` (`core/server/admin-auth.ts`). Upgrades an old plain-text password to a hash on success. The built-in `melo@gmail.com` login works only when no database is configured |
+| `POST /api/admin/login` | [`app/api/admin/login/route.ts`](../../src/app/api/admin/login/route.ts) | — | Admin email + password, checked on the server against `public.admins` (`core/server/admin-auth.ts`). Upgrades an old plain-text password to a hash on success. The built-in `melo@gmail.com` login works only when no database is configured. On success sets the httpOnly `melo_admin_session` cookie and clears any customer session |
+| `POST /api/admin/logout` | [`app/api/admin/logout/route.ts`](../../src/app/api/admin/logout/route.ts) | — | Expires the admin cookie |
+| `GET /api/admin/session` | [`app/api/admin/session/route.ts`](../../src/app/api/admin/session/route.ts) | admin cookie | `{ admin: { email } }` or 401. The dashboard asks this on load |
+| `POST /api/customer/logout` | [`app/api/customer/logout/route.ts`](../../src/app/api/customer/logout/route.ts) | — | Expires the customer cookie |
+| `GET /api/customer/me` | [`app/api/customer/me/route.ts`](../../src/app/api/customer/me/route.ts) | customer cookie | The signed-in customer's profile (never the password), or 401 |
 | `POST /api/send-invoice` | [`app/api/send-invoice/route.ts`](../../src/app/api/send-invoice/route.ts) | — | Gmail invoice email (inactive unless enabled) |
 
 The root layout wraps every page in `I18nProvider → CartProvider → WishlistProvider` and mounts `Navbar`, `Footer`, `CartDrawer`, `WishlistDrawer`, `ChatWidget`, and Vercel `Analytics`.
@@ -134,7 +138,7 @@ If a write fails, it is queued in `localStorage` (`melo_product_sync_queue`, mer
 | `melo_store_links` | `storeLinkRepository` | Chat/social URLs |
 | `melo_store_content_v1` | `storeContentRepository` | Homepage hero content |
 | `melo_customers_list`, `melo_current_customer` | `customerRepository` | Customer profiles + signed-in customer |
-| `melo_admin_authenticated` | `adminRepository` | Admin session flag (also in `sessionStorage`) |
+| `melo_admin_authenticated` | `adminRepository` | Hint for drawing the admin UI (also in `sessionStorage`). Not trusted: the dashboard checks the `melo_admin_session` cookie with `/api/admin/session` on load |
 | `melo_cart`, `melo_wishlist` | `CartProvider`, `WishlistProvider` | Bag and wishlist |
 | `melo_lang` | `I18nProvider` | `en` or `bn` |
 | `melo_business_sourcing`, `_expenses`, `_tasks`, `_notes` | Admin **Operations** page | Local-only, never synced |
@@ -228,7 +232,7 @@ Uses `SUPABASE_SERVICE_ROLE_KEY` if set (falls back to the anon key). Trims ever
 
 ## 7. Admin Dashboard (`src/features/admin/`)
 
-Login goes through `POST /api/admin/login`, which reads `public.admins` on the server with `SUPABASE_SERVICE_ROLE_KEY` and checks the password with scrypt. No admin password is in the browser bundle. The session is still a browser storage flag (see §12 item 1).
+Login goes through `POST /api/admin/login`, which reads `public.admins` on the server with `SUPABASE_SERVICE_ROLE_KEY` and checks the password with scrypt. No admin password is in the browser bundle. Sign-in sets a signed, httpOnly `melo_admin_session` cookie (`core/server/session.ts`, HMAC-SHA256 with `SESSION_SECRET`, 7 days). On load the dashboard calls `GET /api/admin/session` and signs out if the cookie is missing or invalid; signing out calls `POST /api/admin/logout`. Customer sign-in and registration set `melo_customer_session` the same way. Admin and customer sessions clear each other. Routes protect themselves with `requireAdmin()` / `requireCustomer()` from `core/server/guards.ts`.
 
 The dashboard is client-only (`app/admin/admin-client.tsx` loads it with `ssr: false`) and is wrapped in `AdminShell` (`components/admin-shell.tsx`):
 - A grouped sidebar on the left with a coloured icon for each page.
@@ -320,6 +324,7 @@ The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/infra/DATABASE_AND_C
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client + server | for DB | Supabase anon key |
 | `SUPABASE_URL` | server | optional | Overrides the URL in `/api/orders` |
 | `SUPABASE_SERVICE_ROLE_KEY` | server | optional (required for admin sign-in once `04_lock_admins.sql` is run) | Used by `/api/orders`, `/api/customer/*` and `/api/admin/login` instead of the anon key. **Never prefix with `NEXT_PUBLIC_`** |
+| `SESSION_SECRET` | server | required in production for admin sign-in | Signs the session cookies. At least 16 characters (`openssl rand -base64 32`). Without it, production refuses admin sign-in; local development uses a built-in development secret. **Never prefix with `NEXT_PUBLIC_`** |
 | `NEXT_PUBLIC_SITE_URL` | client + server | optional | `metadataBase` for OG tags (default `https://melo-bd.vercel.app`) |
 | `NEXT_PUBLIC_BKASH_NUMBER` | client | optional | Default bKash collection number |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | client | optional | Default WhatsApp link (`88017…`) |
@@ -351,7 +356,7 @@ Run only the file you are working on (`npx jest <path>`). There are no component
 
 These are facts about the current code, listed so they are not missed before scaling up:
 
-1. **The admin session is a browser flag.** The password is now checked on the server (`/api/admin/login`) and is no longer in the JS bundle, but the signed-in state is a `localStorage` flag, so anyone can set it and open the dashboard UI. Because the other tables are still open (item 2), that UI can write. Session cookies and admin routes are the next step in the API layer plan. The seeded password `hippo#aurora` is public in git: change it in the `admins` table.
+1. **Admin writes are not yet behind the session cookie.** Admin sign-in now sets a signed httpOnly cookie, and the dashboard checks it with the server on load. But the dashboard still writes to Supabase directly with the public key, and the other tables are still open (item 2), so the cookie does not yet protect any data. The admin routes in the API layer plan (each using `requireAdmin()`) are the next step. The seeded password `hippo#aurora` is public in git: change it in the `admins` table.
 2. **RLS policies are fully open.** Every table uses `USING (true) WITH CHECK (true)`, so anyone with the public anon key can read and write products, orders, customers and store links. `public.admins` is the exception once `supabase/sql/04_lock_admins.sql` has been run: it then has no policies and is readable only with the service-role key.
 3. **Admin passwords are hashed at the next sign-in.** Seeded or hand-entered admin passwords start as plain text and are replaced with a scrypt hash the first time that admin signs in through `/api/admin/login`. Customer passwords are now hashed on the server (see "Customer accounts and passwords" in §6); old plain-text ones are replaced at the next sign-in. Until the table policies are locked (item 2), anyone with the public key can still read the hashes or write to `customers.password` directly.
 4. **Stock is checked in the browser**, so two customers can still buy the last unit at the same time. Checkout reloads price and stock from the database just before ordering, and stock is lowered with a compare-and-set (see "Product writes" in §4), so stock changes are no longer lost and stock never goes below 0. The order itself is still saved even if the last unit went to someone else. The full fix is the `place_order` function in the database plan.

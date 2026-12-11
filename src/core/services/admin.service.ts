@@ -47,8 +47,21 @@ class AdminService {
     return isValid;
   }
 
+  /** Signs out here and expires the session cookie on the server. */
   logout(): void {
     this.setAuthenticated(false);
+    void adminRepository.logoutOnServer();
+  }
+
+  /**
+   * Checks the session cookie with the server and brings the local flag in line with it.
+   * Returns whether the admin is signed in. When the server can't be reached, the local flag is kept.
+   */
+  async verifySession(): Promise<boolean> {
+    const server = await adminRepository.fetchServerSession();
+    if (server === null) return this.isAuthenticated();
+    if (server !== this.isAuthenticated()) this.setAuthenticated(server);
+    return server;
   }
 
   isDatabaseConfigured(): boolean {

@@ -30,6 +30,10 @@ The store runs without a database (it uses the built-in catalogue plus browser `
    # Admin sign-in needs it once the admins table is locked.
    # Never prefix this with NEXT_PUBLIC_ and never commit it.
    SUPABASE_SERVICE_ROLE_KEY=
+
+   # Server-only: signs the admin and customer session cookies (openssl rand -base64 32).
+   # Required in production; local development works without it.
+   SESSION_SECRET=
    ```
    Restart `npm run dev` after changing env vars.
 4. **Seed the products.** Sign in at **`/admin`** and click **Sync to DB** in the top bar (it is on every admin page). This pushes all 54 starter products, the product types, and the store links to Supabase.
@@ -40,7 +44,7 @@ The store runs without a database (it uses the built-in catalogue plus browser `
 
 ## 2. Admin Login (`/admin`)
 
-`/admin` is a public URL protected by a login screen in [`AdminLogin`](../../../src/features/admin/components/admin-login.tsx). The password is checked on the server by `POST /api/admin/login` against `public.admins`. The default administrator is seeded by `01_schema.sql`:
+`/admin` is a public URL protected by a login screen in [`AdminLogin`](../../../src/features/admin/components/admin-login.tsx). The password is checked on the server by `POST /api/admin/login` against `public.admins`, which then sets a signed, httpOnly session cookie (needs `SESSION_SECRET` in production). The default administrator is seeded by `01_schema.sql`:
 
 * **Admin ID (Email):** `melo@gmail.com`
 * **Password:** `hippo#aurora`

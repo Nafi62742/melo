@@ -5,6 +5,7 @@
  */
 
 import { hashPassword, verifyPassword } from './passwords';
+import { isSupabaseServerConfigured, supabaseRequest as request } from './supabase-admin';
 
 interface AdminRow {
   id: string;
@@ -28,30 +29,6 @@ const PASSWORD_MAX = 200;
 // is checked, so changing the password there is enough to retire this one.
 const OFFLINE_ADMIN_EMAIL = 'melo@gmail.com';
 const OFFLINE_ADMIN_PASSWORD = 'hippo#aurora';
-
-function config(): { url: string; key: string } | null {
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-  // After the admins table is locked, only the service-role key can read it. The public key
-  // then gets no rows back, which signs nobody in (it never falls back to the offline login).
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-  return url && key ? { url, key } : null;
-}
-
-async function request(path: string, init: RequestInit = {}): Promise<Response> {
-  const cfg = config();
-  if (!cfg) throw new Error('Admin store is not configured');
-  return fetch(`${cfg.url}/rest/v1/${path}`, {
-    ...init,
-    cache: 'no-store',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: cfg.key,
-      Authorization: `Bearer ${cfg.key}`,
-      Prefer: 'return=representation',
-      ...init.headers,
-    },
-  });
-}
 
 async function findAdminByEmail(email: string): Promise<AdminRow | null> {
   const res = await request(`admins?email=eq.${encodeURIComponent(email)}&select=id,email,password,role&limit=1`);
@@ -80,7 +57,7 @@ export async function loginAdmin(rawEmail: string, rawPassword: string): Promise
     return { status: 'invalid' };
   }
 
-  if (!config()) {
+  if (!isSupabaseServerConfigured()) {
     const ok = email === OFFLINE_ADMIN_EMAIL && password === OFFLINE_ADMIN_PASSWORD;
     return ok ? { status: 'ok', admin: { email, role: 'superadmin' } } : { status: 'unauthorized' };
   }

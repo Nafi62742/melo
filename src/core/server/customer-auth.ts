@@ -18,6 +18,7 @@ import {
 import { hashPassword, verifyPassword } from './passwords';
 import {
   findCustomerByEmail,
+  findCustomerById,
   findCustomerByPhone,
   insertCustomer,
   isCustomerStoreConfigured,
@@ -125,4 +126,21 @@ export async function registerCustomer(input: RegistrationRequest): Promise<Auth
 
   const row = byPhone ? await updateCustomer(byPhone.id, values) : await insertCustomer({ phone, ...values });
   return { status: 'ok', customer: toProfile(row) };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Loads the profile for a customer session (`session.sub`), for `GET /api/customer/me`.
+ * Returns null when the account no longer exists. Throws when the database cannot be reached.
+ */
+export async function getCustomerProfile(id: string): Promise<CustomerProfile | null> {
+  if (id === DEMO_PROFILE.id) {
+    if (!isCustomerStoreConfigured()) return DEMO_PROFILE;
+    const row = await findCustomerByPhone(DEMO_PHONE);
+    return row ? toProfile(row) : DEMO_PROFILE;
+  }
+  if (!UUID.test(id) || !isCustomerStoreConfigured()) return null;
+  const row = await findCustomerById(id);
+  return row ? toProfile(row) : null;
 }

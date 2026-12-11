@@ -101,6 +101,15 @@ export class CustomerRepository {
     return postAuth('/api/customer/login', { identifier, password });
   }
 
+  /** Expires the customer session cookie through `POST /api/customer/logout`. Errors are ignored. */
+  async logoutOnServer(): Promise<void> {
+    try {
+      await fetch('/api/customer/logout', { method: 'POST', cache: 'no-store' });
+    } catch {
+      // The cookie expires on its own.
+    }
+  }
+
   /** Registers via `POST /api/customer/register`; returns `'offline'` when Supabase is unconfigured. */
   registerViaApi(params: {
     fullName: string;

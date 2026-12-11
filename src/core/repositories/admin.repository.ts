@@ -1,6 +1,8 @@
 /**
  * Admin authentication repository: verifies logins through `POST /api/admin/login` (checked on the
- * server against `public.admins`) and stores the client-side session flag in `sessionStorage` and `localStorage`.
+ * server against `public.admins`), which sets the httpOnly `melo_admin_session` cookie. The flag in
+ * `sessionStorage`/`localStorage` is only a hint for drawing the UI quickly; `GET /api/admin/session`
+ * decides whether the admin is really signed in.
  */
 
 import { supabaseClient } from './supabase.client';
@@ -70,6 +72,26 @@ export class AdminRepository {
       return res.ok;
     } catch {
       return false;
+    }
+  }
+
+  /** Asks `GET /api/admin/session` whether the admin cookie is valid; null when the server can't be reached. */
+  async fetchServerSession(): Promise<boolean | null> {
+    try {
+      const res = await fetch('/api/admin/session', { cache: 'no-store' });
+      if (res.ok) return true;
+      return res.status === 401 ? false : null;
+    } catch {
+      return null;
+    }
+  }
+
+  /** Expires the admin cookie through `POST /api/admin/logout`. Errors are ignored. */
+  async logoutOnServer(): Promise<void> {
+    try {
+      await fetch('/api/admin/logout', { method: 'POST', cache: 'no-store' });
+    } catch {
+      // The cookie expires on its own.
     }
   }
 }

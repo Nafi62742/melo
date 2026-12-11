@@ -464,6 +464,17 @@ export function AdminFeature({
   const criticalAlertCount =
     hangingOrders.length + pendingOrdersList.length + pendingBkashChecksList.length + (soldOutCount > 0 ? 1 : 0);
 
+  // The httpOnly session cookie decides who is signed in; the browser flag only draws the first frame.
+  useEffect(() => {
+    let cancelled = false;
+    void adminService.verifySession().then((ok) => {
+      if (!cancelled) setIsAuthenticated(ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     if (!isAuthenticated) return;
     void adminService.syncAllFromDatabase().then((synced) => {

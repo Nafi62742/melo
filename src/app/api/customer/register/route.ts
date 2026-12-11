@@ -1,9 +1,10 @@
 /**
  * Customer registration API route (`POST /api/customer/register`, Node runtime).
- * Delegates to `registerCustomer` and returns 201 `{ customer }`, `{ offline: true }`, or 400/409/503 errors.
+ * Delegates to `registerCustomer` and returns 201 `{ customer }` (setting the `melo_customer_session` cookie), `{ offline: true }`, or 400/409/503 errors.
  */
 
 import { NextResponse } from 'next/server';
+import { signedInResponse } from '@/core/server/customer-session';
 import { registerCustomer } from '@/core/server/customer-auth';
 
 export const runtime = 'nodejs';
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
     });
     switch (result.status) {
       case 'ok':
-        return NextResponse.json({ customer: result.customer }, { status: 201 });
+        return signedInResponse(result.customer, { status: 201 });
       case 'offline':
         return NextResponse.json({ offline: true });
       case 'invalid':

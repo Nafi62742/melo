@@ -160,8 +160,10 @@ class CustomerService {
     }
   }
 
+  /** Signs out here and expires the session cookie on the server. */
   logout(): void {
     this.setCurrentCustomer(null);
+    void customerRepository.logoutOnServer();
   }
 
   /** Updates an existing customer's order stats or creates a guest profile; upserts to Supabase in the background. */
