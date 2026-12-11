@@ -38,9 +38,9 @@ class AdminService {
     adminRepository.setSessionAuthenticated(authenticated);
   }
 
-  /** Verifies credentials against default admin or Supabase `admins` and starts a session. */
+  /** Verifies credentials on the server (`/api/admin/login`) and starts a session. */
   async login(email: string, password: string): Promise<boolean> {
-    const isValid = await adminRepository.verifyCredentialsInDb(email, password);
+    const isValid = await adminRepository.verifyCredentials(email, password);
     if (isValid) {
       this.setAuthenticated(true);
     }

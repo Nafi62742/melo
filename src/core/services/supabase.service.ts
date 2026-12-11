@@ -29,7 +29,7 @@ class SupabaseService {
   }
 
   async verifyAdminCredentials(email: string, password: string): Promise<boolean> {
-    return adminRepository.verifyCredentialsInDb(email, password);
+    return adminRepository.verifyCredentials(email, password);
   }
 
   async fetchProductTypes(): Promise<ProductType[] | null> {

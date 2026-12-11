@@ -14,6 +14,7 @@ The store runs without a database (it uses the built-in catalogue plus browser `
    | 1 | [`supabase/sql/01_schema.sql`](../../../supabase/sql/01_schema.sql) | `admins` (+ default admin), `product_types` (+ 3 seed types), `products`, base `orders`, `store_links` (+ seed links), RLS policies |
    | 2 | [`supabase/sql/02_customers_and_tracking.sql`](../../../supabase/sql/02_customers_and_tracking.sql) | `customers` table, tracking/courier columns on `orders`, lookup indexes, a demo customer |
    | 3 | [`supabase/sql/03_store_content.sql`](../../../supabase/sql/03_store_content.sql) | `store_content` table with the default homepage hero |
+   | 4 | [`supabase/sql/04_lock_admins.sql`](../../../supabase/sql/04_lock_admins.sql) | Removes public access to `admins`. Needed on databases created before this change; safe to re-run. Requires `SUPABASE_SERVICE_ROLE_KEY` on the server for admin sign-in |
    | — | [`supabase/sql/legacy/product_types.sql`](../../../supabase/sql/legacy/product_types.sql) | **Only for older databases**: adds `product_types` and swaps the old `products.category` CHECK for a foreign key. Not needed on a fresh project |
    | — | [`supabase/sql/legacy/store_links.sql`](../../../supabase/sql/legacy/store_links.sql) | **Only if** `store_links` is missing. Already included in `01_schema.sql` |
 
@@ -25,7 +26,8 @@ The store runs without a database (it uses the built-in catalogue plus browser `
    NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
-   # Optional, server-only: lets /api/orders write with elevated rights.
+   # Server-only: used by /api/orders, /api/customer/* and /api/admin/login.
+   # Admin sign-in needs it once the admins table is locked.
    # Never prefix this with NEXT_PUBLIC_ and never commit it.
    SUPABASE_SERVICE_ROLE_KEY=
    ```
@@ -38,15 +40,15 @@ The store runs without a database (it uses the built-in catalogue plus browser `
 
 ## 2. Admin Login (`/admin`)
 
-`/admin` is a public URL protected by a login screen in [`AdminLogin`](../../../src/features/admin/components/admin-login.tsx). The default administrator is seeded by `schema.sql` and also hardcoded in [`admin.repository.ts`](../../../src/core/repositories/admin.repository.ts):
+`/admin` is a public URL protected by a login screen in [`AdminLogin`](../../../src/features/admin/components/admin-login.tsx). The password is checked on the server by `POST /api/admin/login` against `public.admins`. The default administrator is seeded by `01_schema.sql`:
 
 * **Admin ID (Email):** `melo@gmail.com`
 * **Password:** `hippo#aurora`
 
-Extra admins can be added as rows in `public.admins`.
+Extra admins can be added as rows in `public.admins` (type the password as plain text; it is replaced with a hash at that admin's first sign-in).
 
 > [!CAUTION]
-> These credentials ship inside the public JavaScript bundle, and the login is checked in the browser only. Treat the admin panel as **not secure** until auth moves server-side. Also note that the current RLS policies let anyone with the anon key read `public.admins`. Details are in [`ARCHITECTURE.md` → Known Issues](../../reference/ARCHITECTURE.md#12-known-issues--security-notes).
+> This default password is public in the repository: **change it** in **Table Editor → `admins`** right after setup. With no database configured (local development only), the server accepts this default login so the panel can be opened offline. The signed-in state is still a browser flag, so treat the admin panel as **not fully secure** until session cookies land. Details are in [`ARCHITECTURE.md` → Known Issues](../../reference/ARCHITECTURE.md#12-known-issues--security-notes).
 
 ---
 
