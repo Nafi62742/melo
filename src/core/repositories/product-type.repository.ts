@@ -1,3 +1,8 @@
+/**
+ * Product-type repository: persists category definitions in `public.product_types` and `localStorage`,
+ * broadcasting `PRODUCT_TYPES_UPDATED_EVENT` on local saves.
+ */
+
 import { ProductType } from '../models/product-type.model';
 import { supabaseClient } from './supabase.client';
 
@@ -16,6 +21,7 @@ interface ProductTypeRow {
  * persistence for product categories/types.
  */
 export class ProductTypeRepository {
+  /** Reads cached product types from `localStorage`, returning `null` if empty or unavailable. */
   loadLocal(): ProductType[] | null {
     if (typeof window === 'undefined') return null;
     try {
@@ -32,6 +38,7 @@ export class ProductTypeRepository {
     return null;
   }
 
+  /** Writes product types to `localStorage` and dispatches `PRODUCT_TYPES_UPDATED_EVENT`. */
   saveLocal(productTypes: ProductType[]): void {
     if (typeof window === 'undefined') return;
     try {
@@ -42,6 +49,7 @@ export class ProductTypeRepository {
     }
   }
 
+  /** Fetches all product types from Supabase ordered by `created_at`, or `null` if unavailable. */
   async fetchAllFromDb(): Promise<ProductType[] | null> {
     if (!supabaseClient.isConfigured()) return null;
     try {
@@ -65,6 +73,7 @@ export class ProductTypeRepository {
     }
   }
 
+  /** Upserts a single product type by `slug` in Supabase. */
   async upsertInDb(productType: ProductType): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     try {
@@ -86,6 +95,7 @@ export class ProductTypeRepository {
     }
   }
 
+  /** Batch-upserts product types by `slug` in Supabase. */
   async upsertBatchInDb(productTypes: ProductType[]): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     try {
@@ -107,6 +117,7 @@ export class ProductTypeRepository {
     }
   }
 
+  /** Deletes a product type row by `slug` from Supabase. */
   async deleteFromDb(slug: string): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     try {

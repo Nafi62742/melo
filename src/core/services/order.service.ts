@@ -1,3 +1,7 @@
+/**
+ * Order domain service: local-first order creation, tracking lookup, and status/payment
+ * updates with background Supabase sync via `orderRepository`.
+ */
 import { Order, OrderStatus, PaymentStatus } from '../models/order.model';
 import { orderRepository, isValidUuid } from '../repositories/order.repository';
 import { customerService } from './customer.service';
@@ -12,6 +16,7 @@ class OrderService {
     return orderRepository.loadLocal();
   }
 
+  /** Fetches all orders from Supabase and updates localStorage; falls back to local cache. */
   async syncFromDatabase(): Promise<Order[]> {
     const remote = await orderRepository.fetchAllFromDb();
     if (remote && Array.isArray(remote)) {
@@ -23,6 +28,7 @@ class OrderService {
     return this.getOrders();
   }
 
+  /** Finds an order by exact id, order number, or tracking number (case-insensitive). */
   getOrderById(id: string): Order | undefined {
     const orders = this.getOrders();
     const clean = id.trim().toLowerCase();
@@ -44,6 +50,7 @@ class OrderService {
     );
   }
 
+  /** Looks up orders by phone number, exact id/order/tracking number, or partial match including TrxID. */
   trackOrders(query: string): Order[] {
     const q = query.trim();
     if (!q) return [];
@@ -70,6 +77,7 @@ class OrderService {
     );
   }
 
+  /** Saves an order locally, inserts into Supabase in the background, and auto-links the customer record. */
   saveOrder(order: Order): Order {
     const normalizedPhone = order.customer.phone.trim();
     const currentCustomer = customerService.getCurrentCustomer();
@@ -104,6 +112,7 @@ class OrderService {
     return normalizedOrder;
   }
 
+  /** Updates courier tracking fields locally (stamping `dispatchedAt` on dispatch) and syncs to Supabase in the background. */
   updateOrderTracking(
     orderId: string,
     trackingData: {
@@ -140,6 +149,7 @@ class OrderService {
     return true;
   }
 
+  /** Uppercases and saves a bKash TrxID locally, then updates Supabase in the background. */
   updateOrderTrxId(orderId: string, trxId: string, bkashSenderNumber?: string): boolean {
     const orders = this.getOrders();
     const index = orders.findIndex((o) => o.id === orderId);
@@ -158,6 +168,7 @@ class OrderService {
     return true;
   }
 
+  /** Updates order status locally and syncs to Supabase in the background. */
   updateOrderStatus(orderId: string, status: OrderStatus): boolean {
     const orders = this.getOrders();
     const index = orders.findIndex((o) => o.id === orderId);
@@ -169,6 +180,7 @@ class OrderService {
     return true;
   }
 
+  /** Updates payment status locally and syncs to Supabase in the background. */
   updatePaymentStatus(orderId: string, paymentStatus: PaymentStatus): boolean {
     const orders = this.getOrders();
     const index = orders.findIndex((o) => o.id === orderId);
@@ -189,4 +201,5 @@ class OrderService {
   }
 }
 
+/** Singleton order domain service. */
 export const orderService = new OrderService();

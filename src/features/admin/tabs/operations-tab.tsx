@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Operations admin tab with four sub-tabs: supplier sourcing, overhead expenses, tasks, and notes.
+ * Persisted in `localStorage` only (`melo_business_*` keys) and never synced to Supabase.
+ */
+
 import React, { useState, useEffect } from 'react';
 import {
   Package,
@@ -14,29 +19,37 @@ import {
 import { useI18n } from '@/core/i18n/i18n.context';
 import { adminTheme } from '../admin.palette';
 
+/** Tracked supplier/product sourcing entry saved in `localStorage`. */
 export interface SourcingItem {
   id: string;
   name: string;
   category: 'gadgets' | 'toys' | 'jewellery' | 'packaging';
   supplier: string;
   sourceUrl?: string;
+  /** Supplier unit price in CNY (¥). */
   unitCostCNY: number;
+  /** Estimated landed cost per unit in BDT (৳). */
   estLandedBDT: number;
+  /** Minimum order quantity (pieces). */
   moq: number;
   status: 'researching' | 'sample_ordered' | 'bulk_ordered' | 'in_transit' | 'received';
   trackingNumber?: string;
   notes?: string;
 }
 
+/** Business overhead expense record saved in `localStorage`. */
 export interface BusinessExpense {
   id: string;
   title: string;
   category: 'packaging' | 'courier_deposit' | 'marketing' | 'logistics' | 'other';
+  /** Expense amount in BDT (৳). */
   amountBDT: number;
+  /** ISO date string (`YYYY-MM-DD`). */
   date: string;
   notes?: string;
 }
 
+/** Checklist item for internal operations tasks saved in `localStorage`. */
 export interface BusinessTask {
   id: string;
   title: string;
@@ -155,6 +168,7 @@ const DEFAULT_NOTES = `MELO BUSINESS STRATEGY & OPERATIONS NOTES
    - Shenzhen Electronics Agent: sales@yishengtech.cn
    - Local Packaging Vendor: 01711-XXXXXX (Old Dhaka)`;
 
+/** Local-only operations workspace managing sourcing, expenses, tasks, and strategy notes. */
 export function AdminOperationsTab() {
   const { t } = useI18n();
   const [subTab, setSubTab] = useState<'sourcing' | 'expenses' | 'tasks' | 'notes'>('sourcing');

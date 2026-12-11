@@ -1,5 +1,11 @@
 'use client';
 
+/**
+ * Root client-only admin dashboard mounted by `app/admin/admin-client.tsx` (`ssr: false`).
+ * Coordinates auth, Supabase pull/push sync, failed-write retries, notices, CSV import/export,
+ * manual orders, and code-split tabs/modals.
+ */
+
 import React, { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { adminService } from '@/core/services/admin.service';
@@ -114,6 +120,7 @@ const INITIAL_FORM: ProductFormState = {
   isNew: true,
 };
 
+/** Main `/admin` dashboard container; `initialSection` selects the starting sidebar area (default `'store'` → Stock). */
 export function AdminFeature({
   initialSection = 'store',
 }: {
@@ -470,6 +477,7 @@ export function AdminFeature({
     });
   }, [isAuthenticated]);
 
+  // ---------- Auth & Order Handlers ----------
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsCheckingAuth(true);
@@ -708,6 +716,7 @@ export function AdminFeature({
     setTimeout(() => setSyncMessage(null), 5000);
   };
 
+  // ---------- Product, CSV & Store Link Handlers ----------
   const openAddModal = () => {
     setEditingId(null);
     setForm({
@@ -969,7 +978,7 @@ export function AdminFeature({
     setSyncMessage(
       okProducts
         ? 'All product types, products, and store URLs synced to Supabase database successfully!'
-        : 'Could not sync — run supabase/product_types.sql and supabase/schema.sql in Supabase first.'
+        : 'Could not sync — run supabase/sql/01_schema.sql (and supabase/sql/legacy/product_types.sql on older DBs) in Supabase first.'
     );
     setTimeout(() => setSyncMessage(null), 4000);
   };

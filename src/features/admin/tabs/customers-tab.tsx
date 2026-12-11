@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Customer directory admin tab merging registered accounts and guest orders by phone number.
+ * Supports search, WhatsApp/call quick actions, and an expandable drawer with order history and saved TrxIDs.
+ */
+
 import React, { useState, useMemo } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Order } from '@/core/models/order.model';
@@ -40,6 +45,7 @@ interface EnrichedCustomer {
   customerOrders: Order[];
 }
 
+/** Searchable customer table with expandable profile details and per-customer order history. */
 export function AdminCustomersTab({
   orders,
   customers = [],

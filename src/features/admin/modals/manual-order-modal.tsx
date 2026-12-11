@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Three-step modal for recording manual WhatsApp/Messenger orders (customer, delivery/payment, pieces).
+ * Renders as a bottom sheet on phones with a sticky running total footer; locks body scroll while open.
+ */
+
 import React, { useEffect, useMemo, useState } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Product } from '@/core/models/product.model';
@@ -197,6 +202,7 @@ function QtyStepper({
   );
 }
 
+/** Controlled manual-order dialog with returning-customer autofill, searchable piece picker, and live totals. */
 export function AdminManualOrderModal({
   isOpen,
   onClose,

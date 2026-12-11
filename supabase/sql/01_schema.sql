@@ -12,11 +12,12 @@ CREATE TABLE IF NOT EXISTS public.admins (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Seed default Admin ID & Password
+-- Seed default Admin ID & Password. Change the password straight after setup: this one is
+-- public in the repository. It is replaced with a hash at the first sign-in.
+-- DO NOTHING, so re-running this file never resets a changed password.
 INSERT INTO public.admins (email, password, role)
 VALUES ('melo@gmail.com', 'hippo#aurora', 'superadmin')
-ON CONFLICT (email) DO UPDATE
-SET password = EXCLUDED.password;
+ON CONFLICT (email) DO NOTHING;
 
 -- 2. Product Types Table (new product categories must be added here first)
 CREATE TABLE IF NOT EXISTS public.product_types (
@@ -80,7 +81,8 @@ ALTER TABLE public.product_types ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Allow admin login verification" ON public.admins FOR SELECT USING (true);
+-- No policies on public.admins: only the server (service-role key, /api/admin/login) can read it.
+REVOKE ALL ON public.admins FROM anon, authenticated;
 
 CREATE POLICY "Public can read product types" ON public.product_types FOR SELECT USING (true);
 CREATE POLICY "Admin can manage product types" ON public.product_types FOR ALL USING (true) WITH CHECK (true);

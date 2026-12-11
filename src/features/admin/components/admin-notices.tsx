@@ -1,8 +1,14 @@
 'use client';
 
+/**
+ * Notification bell and dropdown popover for the admin top bar.
+ * Displays actionable order, payment, overdue shipment, stock, and DB alerts.
+ */
+
 import React from 'react';
 import { AlertTriangle, Bell, CheckCircle, ChevronRight, Clock, ShoppingBag, X } from 'lucide-react';
 
+/** Single actionable alert rendered inside the admin notifications popover. */
 export type AdminNoticeItem = {
   id: string;
   category: 'hanging' | 'pending' | 'alert';

@@ -1,3 +1,7 @@
+/**
+ * Legacy facade over the domain repositories (`src/core/repositories/`).
+ * Prefer calling domain services or repositories directly in new code.
+ */
 import { Product } from '../models/product.model';
 import { ProductType } from '../models/product-type.model';
 import { Order, OrderStatus, PaymentStatus } from '../models/order.model';
@@ -25,7 +29,7 @@ class SupabaseService {
   }
 
   async verifyAdminCredentials(email: string, password: string): Promise<boolean> {
-    return adminRepository.verifyCredentialsInDb(email, password);
+    return adminRepository.verifyCredentials(email, password);
   }
 
   async fetchProductTypes(): Promise<ProductType[] | null> {
@@ -100,16 +104,10 @@ class SupabaseService {
     return storeLinkRepository.deleteFromDb(key);
   }
 
-  async upsertCustomer(
-    customer: CustomerProfile,
-    password?: string
-  ): Promise<CustomerProfile | null> {
-    return customerRepository.upsertInDb(customer, password);
-  }
-
-  async loginCustomer(phone: string, password: string): Promise<CustomerProfile | null> {
-    return customerRepository.findByCredentialsInDb(phone, password);
+  async upsertCustomer(customer: CustomerProfile): Promise<CustomerProfile | null> {
+    return customerRepository.upsertInDb(customer);
   }
 }
 
+/** Singleton legacy Supabase facade. */
 export const supabaseService = new SupabaseService();

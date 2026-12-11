@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Homepage & Hero admin tab for editing showcase pieces, headline copy, CTAs, trust metrics,
+ * and announcement ticker via `storeContentService`. Preview sections intentionally use the storefront palette.
+ */
+
 import React, { useState, useMemo } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import Link from 'next/link';
@@ -25,6 +30,7 @@ interface AdminHomepageTabProps {
   onNotify: (msg: string) => void;
 }
 
+/** Form and live previews for updating or resetting the homepage hero configuration. */
 export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) {
   const { t } = useI18n();
   const [storeContent, setStoreContent] = useState<StoreContent>(() =>

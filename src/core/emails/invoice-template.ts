@@ -1,9 +1,11 @@
+/**
+ * HTML email invoice renderer consumed by `POST /api/send-invoice` (Gmail SMTP, disabled unless `ENABLE_EMAIL_INVOICES=true`).
+ * Note: support links in the template are hardcoded rather than read from `store_links`.
+ */
 import { Order } from '../models/order.model';
 import { formatBDT } from '../utils/currency.util';
 
-/**
- * Generates a luxury, mobile-responsive HTML invoice for MELO customers.
- */
+/** Builds a mobile-responsive inline-styled HTML invoice email for a placed order. */
 export function generateInvoiceHtml(order: Order): string {
   const itemsRows = order.items
     .map(

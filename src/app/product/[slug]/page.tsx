@@ -1,3 +1,8 @@
+/**
+ * Product detail route (`/product/[slug]`): server component that fetches the product from Supabase
+ * first (ISR 60s) and falls back to the offline seed catalogue before rendering `ProductDetailFeature`.
+ */
+
 import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { productRepository } from '@/core/repositories/product.repository';
@@ -16,6 +21,7 @@ async function getProductBySlug(slug: string) {
   return productService.getProductBySlug(slug) || null;
 }
 
+/** Pre-generates static route params from Supabase product slugs, falling back to local seed data. */
 export async function generateStaticParams() {
   const remoteSlugs = await productRepository.fetchAllSlugsFromDb();
   if (remoteSlugs.length > 0) {
@@ -24,6 +30,7 @@ export async function generateStaticParams() {
   return productService.getAllProducts().map((p) => ({ slug: p.slug }));
 }
 
+/** Builds per-product page title and description metadata from the resolved product. */
 export async function generateMetadata({ params }: ProductPageProps) {
   const { slug } = await params;
   const product = await getProductBySlug(slug);
@@ -49,6 +56,7 @@ async function ProductPageContent({ params }: ProductPageProps) {
   return <ProductDetailFeature product={product} />;
 }
 
+/** Renders the product detail page inside a Suspense boundary, or triggers `notFound()` if missing. */
 export default function ProductPage({ params }: ProductPageProps) {
   return (
     <Suspense

@@ -1,3 +1,6 @@
+/**
+ * Offline seed catalogue (54 products) used for SSR, hydration safety, and fallback when Supabase is unconfigured.
+ */
 import { Product } from "../models/product.model";
 
 export const INITIAL_PRODUCTS: Product[] = [

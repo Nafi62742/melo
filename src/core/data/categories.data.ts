@@ -1,3 +1,6 @@
+/**
+ * Offline seed metadata for the three storefront category cards, used on SSR and initial load.
+ */
 import { Category } from '../models/category.model';
 
 export const INITIAL_CATEGORIES: Category[] = [

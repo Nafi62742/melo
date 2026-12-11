@@ -1,3 +1,6 @@
+/**
+ * Barrel re-export for domain services and client React contexts (`wishlist.context` is imported directly).
+ */
 export * from './admin.service';
 export * from './cart.context';
 export * from './customer.service';

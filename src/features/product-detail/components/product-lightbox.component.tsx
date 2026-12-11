@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Fullscreen portal image viewer with 2.2x cursor/touch pan-zoom, thumbnail strip, and keyboard navigation.
+ * Used by `ProductDetailFeature` when enlarging gallery images; locks body scroll while open.
+ */
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { SafeImage, FALLBACK_IMAGE_SRC } from '@/shared/safe-image/safe-image.component';
@@ -21,6 +26,7 @@ interface ProductLightboxProps {
   onClose: () => void;
 }
 
+/** Portals the fullscreen image lightbox into `document.body` and locks background scroll while open. */
 export function ProductLightbox({
   images,
   initialIndex = 0,

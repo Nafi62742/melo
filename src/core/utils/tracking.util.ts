@@ -1,3 +1,9 @@
+/**
+ * Bangladeshi courier tracking URL builders and phone-number normalization
+ * used by order tracking and the admin Orders tab.
+ */
+
+/** Courier metadata and tracking URL template for a supported carrier. */
 export interface CourierOption {
   key: string;
   name: string;
@@ -5,6 +11,7 @@ export interface CourierOption {
   trackingUrlTemplate: (trackingCode: string) => string;
 }
 
+/** Supported Bangladeshi couriers shown in the admin dispatch form. */
 export const COURIER_OPTIONS: CourierOption[] = [
   {
     key: 'steadfast',
@@ -49,6 +56,7 @@ export const COURIER_OPTIONS: CourierOption[] = [
   },
 ];
 
+/** Builds a public tracking URL for a known courier key/name, or `''` for unknown/"other" couriers. */
 export function buildCourierTrackingUrl(courierKeyOrName: string, trackingCode: string): string {
   if (!trackingCode.trim()) return '';
   const clean = courierKeyOrName.toLowerCase().trim();
@@ -61,6 +69,7 @@ export function buildCourierTrackingUrl(courierKeyOrName: string, trackingCode: 
   return '';
 }
 
+/** Strips spaces, dashes, parentheses, and `+` from a phone number for lookup comparisons. */
 export function cleanPhoneNumber(raw: string): string {
   return raw.replace(/[\s\-\(\)\+]/g, '').trim();
 }

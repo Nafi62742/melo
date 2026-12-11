@@ -1,8 +1,14 @@
 'use client';
 
+/**
+ * Standalone floating WhatsApp/Messenger support widget with hardcoded store links.
+ * Currently unused (replaced by `ChatWidget`, which reads dynamic links from `storeLinkService`).
+ */
+
 import React, { useState } from 'react';
 import { MessageCircle, X, Sparkles } from 'lucide-react';
 
+/** Renders a fixed bottom-right support launcher with expandable WhatsApp and Messenger links. */
 export function FloatingChat() {
   const [isOpen, setIsOpen] = useState(false);
 

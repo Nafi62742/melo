@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Shared Products admin tab for both Pricing and Stock sub-pages (`mode="pricing" | "stock"`).
+ * Keeps unsaved inline price drafts across mode switches; shows a table from 1360px and cards below.
+ */
+
 import React, { useState } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Product } from '@/core/models/product.model';
@@ -9,6 +14,7 @@ import { adminTheme } from '../admin.palette';
 import { Star, Minus, Plus, Pencil, Trash2, Search, X, PackageOpen, Lock, Check, Undo2 } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
 
+/** Stock/visibility filter chip values for the products list. */
 export type StockFilterType = 'all' | 'in_stock' | 'low_stock' | 'sold_out' | 'featured';
 
 /** Pricing edits prices only (stock read-only); Stock edits stock only (prices read-only). */
@@ -17,8 +23,11 @@ export type ProductsTabMode = 'pricing' | 'stock';
 /** Price fields changed on one row. `originalPriceBDT: null` removes the crossed-out price. */
 export interface PriceUpdate {
   id: string;
+  /** Selling price in BDT (৳). */
   priceBDT?: number;
+  /** Legacy field name — per-piece cost in BDT (৳). */
   costPriceCNY?: number;
+  /** Crossed-out list price in BDT (৳), or `null` to clear. */
   originalPriceBDT?: number | null;
 }
 
@@ -411,6 +420,7 @@ function ReadOnlyStock({ stock, hint }: { stock: number; hint: string }) {
 
 /* ---------- Main tab ---------- */
 
+/** Catalogue table/card list with search, category/stock filters, and mode-specific inline controls. */
 export function AdminProductsTab({
   mode,
   onSavePrices,

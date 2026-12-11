@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>MELO — Facebook & Instagram Selling Playbook</title>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap");
+
+      @page {
+        size: A4;
+        margin: 18mm 16mm 18mm 16mm;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          "Plus Jakarta Sans",
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        color: #1c1917;
+        background-color: #ffffff;
+        line-height: 1.55;
+        font-size: 10.5pt;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .cover {
+        page-break-after: always;
+        padding: 40px 20px 20px 20px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 820px;
+        border: 2px solid #c5a059;
+        background: radial-gradient(circle at center, #ffffff 0%, #faf7f2 100%);
+        position: relative;
+      }
+
+      .monogram {
+        width: 64px;
+        height: 64px;
+        margin: 0 auto 24px auto;
+        background-color: #181512;
+        color: #faf7f2;
+        border: 1px solid #c5a059;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 32px;
+        font-weight: 700;
+        letter-spacing: 2px;
+      }
+
+      .brand-title {
+        font-family: "Cormorant Garamond", Georgia, serif;
+        font-size: 36pt;
+        font-weight: 700;
+        color: #181512;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+
+      .brand-subtitle {
+        font-size: 13pt;
+        font-weight: 600;
+        color: #9a7b3e;
+        text-transform: uppercase;
+        letter-spacing: 2.5px;
+        margin-bottom: 28px;
+      }
+
+      .tagline {
+        font-size: 11pt;
+        color: #78716c;
+        max-width: 500px;
+        margin: 0 auto 40px auto;
+        line-height: 1.6;
+      }
+
+      .meta-box {
+        border-top: 1px solid #e7e0d6;
+        border-bottom: 1px solid #e7e0d6;
+        padding: 18px 0;
+        margin: 0 auto;
+        width: 80%;
+        display: flex;
+        justify-content: space-around;
+        font-size: 9.5pt;
+        color: #57534e;
+      }
+
+      .meta-item strong {
+        display: block;
+        color: #181512;
+        font-weight: 700;
+        font-size: 10pt;
+      }
+
+      /* Content Styling */
+      h1,
+      h2,
+      h3,
+      h4 {
+        font-family: "Plus Jakarta Sans", sans-serif;
+        color: #181512;
+        font-weight: 800;
+        line-height: 1.25;
+      }
+
+      h2 {
+        font-size: 15pt;
+        margin-top: 26px;
+        margin-bottom: 12px;
+        padding-bottom: 6px;
+        border-bottom: 1.5px solid #e7e0d6;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: #181512;
+        page-break-after: avoid;
+      }
+
+      h2 .section-num {
+        background-color: #181512;
+        color: #faf7f2;
+        font-size: 9pt;
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-weight: 800;
+      }
+
+      h3 {
+        font-size: 11.5pt;
+        margin-top: 16px;
+        margin-bottom: 8px;
+        color: #292524;
+        page-break-after: avoid;
+      }
+
+      p {
+        margin-bottom: 10px;
+        color: #44403c;
+      }
+
+      ul,
+      ol {
+        margin-left: 20px;
+        margin-bottom: 12px;
+      }
+
+      li {
+        margin-bottom: 5px;
+        color: #44403c;
+      }
+
+      .card {
+        background-color: #faf7f2;
+        border: 1px solid #e7e0d6;
+        border-radius: 10px;
+        padding: 14px 16px;
+        margin: 14px 0;
+        page-break-inside: avoid;
+      }
+
+      .card-title {
+        font-size: 10.5pt;
+        font-weight: 700;
+        color: #9a7b3e;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 6px;
+      }
+
+      .badge {
+        display: inline-block;
+        font-size: 8pt;
+        font-weight: 800;
+        text-transform: uppercase;
+        padding: 2px 7px;
+        border-radius: 4px;
+        letter-spacing: 0.5px;
+      }
+
+      .badge-gold {
+        background: #f5eedb;
+        color: #856426;
+        border: 1px solid #e6d5b8;
+      }
+      .badge-green {
+        background: #ecfdf5;
+        color: #065f46;
+        border: 1px solid #a7f3d0;
+      }
+      .badge-blue {
+        background: #eff6ff;
+        color: #1e40af;
+        border: 1px solid #bfdbfe;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 14px 0;
+        font-size: 9.5pt;
+        page-break-inside: avoid;
+      }
+
+      th {
+        background-color: #181512;
+        color: #faf7f2;
+        font-weight: 700;
+        text-align: left;
+        padding: 8px 12px;
+        text-transform: uppercase;
+        font-size: 8pt;
+        letter-spacing: 0.8px;
+      }
+
+      td {
+        padding: 8px 12px;
+        border-bottom: 1px solid #e7e0d6;
+        color: #292524;
+      }
+
+      tr:nth-child(even) td {
+        background-color: #faf7f2;
+      }
+
+      .flow-diagram {
+        display: flex;
+        gap: 12px;
+        margin: 14px 0;
+        page-break-inside: avoid;
+      }
+
+      .flow-step {
+        flex: 1;
+        background: #ffffff;
+        border: 1px solid #e7e0d6;
+        border-top: 3px solid #c5a059;
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 9pt;
+      }
+
+      .flow-step strong {
+        display: block;
+        font-size: 9.5pt;
+        color: #181512;
+        margin-bottom: 4px;
+      }
+
+      .code-snippet {
+        font-family: Consolas, monospace;
+        background: #181512;
+        color: #f5f5f4;
+        padding: 10px 14px;
+        border-radius: 6px;
+        font-size: 8.5pt;
+        line-height: 1.45;
+        margin: 10px 0;
+        white-space: pre-wrap;
+      }
+
+      .page-break {
+        page-break-after: always;
+      }
+
+      .footer-note {
+        font-size: 8pt;
+        color: #a8a29e;
+        text-align: center;
+        margin-top: 24px;
+        border-top: 1px solid #e7e0d6;
+        padding-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- COVER PAGE -->
+    <div class="cover">
+      <div class="monogram">M</div>
+      <div class="brand-title">MELO</div>
+      <div class="brand-subtitle">Facebook & Instagram Selling Playbook</div>
+      <div class="tagline">
+        A comprehensive tactical guide to launching and scaling social commerce
+        in Bangladesh for French light luxury jewellery and painless ear clips.
+      </div>
+
+      <div class="meta-box">
+        <div class="meta-item">
+          <strong>Brand</strong>
+          MELO Bangladesh
+        </div>
+        <div class="meta-item">
+          <strong>WhatsApp Concierge</strong>
+          +880 1522-111036
+        </div>
+        <div class="meta-item">
+          <strong>bKash Merchant/Store</strong>
+          01760887297
+        </div>
+        <div class="meta-item">
+          <strong>Version</strong>
+          1.0 (2026 Edition)
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 1 -->
+    <h2>
+      <span class="section-num">01</span> Meta Business Suite & Social Setup
+    </h2>
+    <p>
+      Connecting your Facebook and Instagram accounts under Meta Business Suite
+      creates a unified inbox so every message, comment, and order inquiry flows
+      into one place.
+    </p>
+
+    <h3>1.1 Convert Instagram to a Professional Account</h3>
+    <ol>
+      <li>
+        Open Instagram on your phone → Profile → Menu (<strong>☰</strong>) →
+        <strong>Settings and Privacy</strong>.
+      </li>
+      <li>
+        Scroll down to <strong>For professionals</strong> → tap
+        <strong>Account type and tools</strong> → tap
+        <strong>Switch to professional account</strong>.
+      </li>
+      <li>
+        Choose category: <strong>Jewellery / Watches</strong> or
+        <strong>Shopping & Retail</strong>.
+      </li>
+      <li>
+        Select <strong>Business</strong> (not Creator). This grants you access
+        to product tagging, automated chat replies, and Commerce Manager.
+      </li>
+    </ol>
+
+    <h3>1.2 Connect Instagram to Your Official Facebook Page</h3>
+    <ol>
+      <li>
+        Visit your official Facebook page:
+        <code>https://www.facebook.com/profile.php?id=61596527274952</code>.
+      </li>
+      <li>
+        Open <strong>Meta Business Suite</strong> at
+        <code>business.facebook.com</code>.
+      </li>
+      <li>
+        Click <strong>Settings</strong> (gear icon) →
+        <strong>Linked Accounts</strong> → <strong>Instagram</strong>.
+      </li>
+      <li>
+        Click <strong>Connect Account</strong>, log in, and grant permissions.
+      </li>
+    </ol>
+
+    <div class="card">
+      <div class="card-title">✨ Recommended Instagram Bio Template</div>
+      <div class="code-snippet">
+        MELO | Light Luxury Jewellery 💎 ✨ French light luxury jewellery &
+        painless ear clips 🇧🇩 Cash on Delivery all across Bangladesh 📦 Fast
+        delivery: Inside Dhaka (৳60) • Outside Dhaka (৳120) 📲 Order via
+        Website, DM or WhatsApp: 01522111036 👇 Shop our curated collection:
+        https://melo-bangladesh.com/shop
+      </div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- SECTION 2 -->
+    <h2>
+      <span class="section-num">02</span> Uploading Products to Meta Commerce
+    </h2>
+    <p>
+      You can sync all 54 pieces to Facebook & Instagram Shop without entering
+      each one by hand.
+    </p>
+
+    <div class="flow-diagram">
+      <div class="flow-step">
+        <strong>1. Export from MELO</strong>
+        Go to <code>/admin</code> → <strong>Products</strong> tab → Click
+        <strong>Export CSV</strong>.
+      </div>
+      <div class="flow-step">
+        <strong>2. Open Commerce Manager</strong>
+        Meta Business Suite → All Tools → <strong>Commerce Manager</strong>.
+      </div>
+      <div class="flow-step">
+        <strong>3. Upload Data Feed</strong>
+        Catalogs → Add Items → Data Feed → Upload the exported CSV file.
+      </div>
+      <div class="flow-step">
+        <strong>4. Tag in Posts</strong>
+        Once approved, tag pieces directly in Reels and Instagram posts.
+      </div>
+    </div>
+
+    <!-- SECTION 3 -->
+    <h2>
+      <span class="section-num">03</span> Two Proven Sales Paths in Bangladesh
+    </h2>
+    <p>
+      In Bangladesh, customers purchase through two distinct methods. Both are
+      fully supported by your MELO app:
+    </p>
+
+    <table>
+      <thead>
+        <tr>
+          <th>Channel</th>
+          <th>Customer Journey</th>
+          <th>How Order is Recorded</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Path A: Website Checkout (Self-Serve)</strong></td>
+          <td>
+            Customer clicks link in bio/post → selects items → chooses Inside
+            Dhaka (৳60) or Outside (৳120) → submits bKash TrxID or Cash on
+            Delivery.
+          </td>
+          <td>
+            Appears automatically in your
+            <strong>Orders & bKash Hub</strong> (<code>/admin/orders</code>)
+            with real-time audio/visual alert badges.
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <strong
+              >Path B: Chat Direct Order (Highest Conversion in BD)</strong
+            >
+          </td>
+          <td>
+            Customer sends screenshot on Messenger or WhatsApp:
+            <em>"Price please? I want this."</em> You confirm address and
+            delivery zone directly in chat.
+          </td>
+          <td>
+            Open <code>/admin</code> → Click green
+            <strong>+ MANUAL ORDER (WA/FB)</strong> → Select pieces, enter
+            phone/address → Saves immediately & deducts inventory.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="card">
+      <div class="card-title">
+        💡 Why "+ Manual Order (WA/FB)" Is Your Superpower
+      </div>
+      <p style="margin-bottom: 0; font-size: 9.5pt">
+        70% of Bangladeshi buyers drop off if forced to fill out long checkout
+        forms. By taking their details in WhatsApp or Messenger and entering it
+        into the Admin Panel yourself in 20 seconds, you capture 3x more orders
+        while keeping your stock, inventory profit, and delivery tracking 100%
+        synchronized.
+      </p>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- SECTION 4 -->
+    <h2>
+      <span class="section-num">04</span> High-Converting Content Strategy
+    </h2>
+    <p>
+      Jewellery is an emotional and aesthetic purchase. Here are 4 specific
+      video frameworks that generate sales:
+    </p>
+
+    <div class="flow-diagram">
+      <div class="flow-step">
+        <strong>1. Painless Ear Clip Demo</strong>
+        Show soft silicone pad opening and clipping on with zero pain. Perfect
+        for non-pierced ears.
+      </div>
+      <div class="flow-step">
+        <strong>2. Natural Sunlight Sparkle</strong>
+        Film outdoors in morning sun. Captures micro-pavé zirconia and pearl
+        sheen naturally.
+      </div>
+      <div class="flow-step">
+        <strong>3. Parisian Unboxing</strong>
+        Show velvet ribbon, satin pouch, care card. Makes customers feel like
+        they are receiving luxury.
+      </div>
+      <div class="flow-step">
+        <strong>4. Saree & Western Styling</strong>
+        Show piece with a saree, then with an office blazer. Proves daily
+        versatility.
+      </div>
+    </div>
+
+    <!-- SECTION 5 -->
+    <h2>
+      <span class="section-num">05</span> Courier & Delivery Workflow in
+      Bangladesh
+    </h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Zone</th>
+          <th>Delivery Fee</th>
+          <th>Recommended Courier</th>
+          <th>Timeline</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Inside Dhaka</strong></td>
+          <td><strong>৳60</strong></td>
+          <td>Pathao Parcel / Steadfast Same-Day</td>
+          <td>24 – 48 Hours</td>
+        </tr>
+        <tr>
+          <td><strong>Outside Dhaka</strong></td>
+          <td><strong>৳120</strong></td>
+          <td>Steadfast Courier / RedX</td>
+          <td>48 – 72 Hours</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Courier Booking & Tracking Steps:</h3>
+    <ol>
+      <li>
+        Package the jewellery in a boutique gift box + bubble wrap envelope to
+        prevent transit damage.
+      </li>
+      <li>
+        Log into your courier portal (e.g. <strong>Steadfast Courier</strong> or
+        <strong>Pathao</strong>) and generate a consignment number.
+      </li>
+      <li>
+        In MELO Admin Panel (<code>/admin/orders</code>), click
+        <strong>+ ADD COURIER</strong> on the order row.
+      </li>
+      <li>
+        Select the courier name, enter the Tracking / Consignment Code, and
+        click <strong>Save Tracking</strong>.
+      </li>
+      <li>
+        Copy the tracking link and send it to the customer via WhatsApp or
+        Messenger.
+      </li>
+    </ol>
+
+    <!-- SECTION 6 -->
+    <h2><span class="section-num">06</span> 30-Day Launch Checklist</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Phase</th>
+          <th>Key Milestones</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Week 1: Setup</strong></td>
+          <td>
+            Connect Instagram & FB in Meta Business Suite • Add WhatsApp
+            (01522111036) to bio • Post first 6 product carousels with BDT
+            prices.
+          </td>
+          <td><span class="badge badge-green">Ready</span></td>
+        </tr>
+        <tr>
+          <td><strong>Week 2: Content</strong></td>
+          <td>
+            Post 3 Reels (Painless Ear Clip, Sunlight Sparkle, Unboxing) •
+            Create Story Highlights (Ear Clips, Rings, Reviews, COD).
+          </td>
+          <td><span class="badge badge-gold">In Progress</span></td>
+        </tr>
+        <tr>
+          <td><strong>Week 3: Boost / Ads</strong></td>
+          <td>
+            Boost best-performing Reel with $3–$5/day budget targeted at women
+            18–35 in Dhaka/Chittagong • Direct to WhatsApp or Website.
+          </td>
+          <td><span class="badge badge-blue">Planned</span></td>
+        </tr>
+        <tr>
+          <td><strong>Week 4: Scaling</strong></td>
+          <td>
+            Collect customer unboxing stories • Offer 10% discount coupon on
+            next piece for tagging @melobangladesh • Reorder top sellers.
+          </td>
+          <td><span class="badge badge-gold">Planned</span></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="footer-note">
+      © 2026 MELO Bangladesh &bull; French Light Luxury &bull; Confidential
+      Internal Business Strategy Document
+    </div>
+  </body>
+</html>
+

@@ -96,12 +96,12 @@ The repository uses three long-lived branches:
 | `SUPABASE_SERVICE_ROLE_KEY` | Optional: server-side order inserts in `/api/orders` |
 | `NEXT_PUBLIC_SITE_URL` | Correct social-share (Open Graph) URLs once you have a custom domain |
 | `NEXT_PUBLIC_BKASH_NUMBER`, `NEXT_PUBLIC_WHATSAPP_NUMBER`, `NEXT_PUBLIC_MESSENGER_USERNAME` | Default payment and chat links |
-| `ENABLE_EMAIL_INVOICES`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `STORE_NOTIFICATION_EMAIL` | Email invoices (see [`GMAIL_INVOICE_SETUP.md`](./GMAIL_INVOICE_SETUP.md)) |
+| `ENABLE_EMAIL_INVOICES`, `GMAIL_USER`, `GMAIL_APP_PASSWORD`, `STORE_NOTIFICATION_EMAIL` | Email invoices (see [`GMAIL_INVOICE_SETUP.md`](../channels/GMAIL_INVOICE_SETUP.md)) |
 
 > [!IMPORTANT]
 > `NEXT_PUBLIC_*` values are baked in at **build time**, so changing them requires a new deployment.
 
-The full list with descriptions is in [`ARCHITECTURE.md`](../reference/ARCHITECTURE.md#10-environment-variables).
+The full list with descriptions is in [`ARCHITECTURE.md`](../../reference/ARCHITECTURE.md#10-environment-variables).
 
 ---
 

@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Full-viewport image lightbox portaled to `document.body` for inspecting product photos.
+ * Supports click-to-zoom, mouse/touch panning, Escape to close, and locks body scroll while open.
+ */
+
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -14,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
 
+/** Image descriptor passed to `AdminImageZoomModal`. */
 export interface AdminZoomImage {
   src: string;
   title: string;
@@ -26,6 +32,7 @@ interface AdminImageZoomModalProps {
   onClose: () => void;
 }
 
+/** Portal-mounted zoomable image viewer with loading and broken-URL fallbacks. */
 export function AdminImageZoomModal({
   image,
   isOpen,

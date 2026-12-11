@@ -1,5 +1,10 @@
 'use client';
 
+/**
+ * Auto-advancing 5-slide hero carousel with hover pause and mobile touch-swipe navigation.
+ * Currently unused (replaced by the editable hero in `HomeFeature`); kept for reuse.
+ */
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import Link from 'next/link';
@@ -69,6 +74,7 @@ const SLIDES: Slide[] = [
   },
 ];
 
+/** Renders the full-width promotional slideshow with prev/next controls and dot indicators. */
 export function HeroSlideshow() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPaused, setIsPaused] = useState(false);

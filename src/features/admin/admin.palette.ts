@@ -1,12 +1,9 @@
 /**
- * MELO Admin Panel — Centralized Color Palette & Theme Tokens
- *
- * All color schemes, backgrounds, borders, text, status badges, buttons,
- * and inputs for the administration dashboard are centralized here.
- *
- * To change the look or feel of the Admin Panel, adjust the tokens below.
+ * Neutral slate color palette and Tailwind utility tokens for the admin dashboard.
+ * Kept separate from the storefront's category-themed CSS variables.
  */
 
+/** Raw hex color values for admin surfaces, typography, statuses, and couriers. */
 export const ADMIN_COLORS = {
   // Base Canvas & Surfaces
   base: {
@@ -183,9 +180,7 @@ export const adminTheme = {
   },
 } as const;
 
-/**
- * Status color helper functions for dynamic data binding.
- */
+/** Maps an order or payment status string to its admin badge Tailwind classes. */
 export function getAdminOrderStatusClasses(status: string) {
   switch (status.toLowerCase()) {
     case 'pending':
@@ -207,6 +202,7 @@ export function getAdminOrderStatusClasses(status: string) {
   }
 }
 
+/** Returns badge classes by stock level: 0 = sold out, 1–2 = low, 3+ = healthy. */
 export function getAdminStockStatusClasses(stock: number) {
   if (stock <= 0) return adminTheme.badge.cancelled;
   if (stock <= 2) return adminTheme.badge.pending;

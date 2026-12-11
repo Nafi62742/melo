@@ -1,5 +1,9 @@
 'use client';
 
+/**
+ * Client i18n context (`en` / `bn`) mounted in the root layout.
+ * Persists language selection in `localStorage` (`melo_lang`) and syncs across tabs via `useSyncExternalStore` to avoid hydration mismatches.
+ */
 import React, { createContext, useContext, useState, useSyncExternalStore, ReactNode } from 'react';
 import { EN, TranslationType } from './en';
 import { BN } from './bn';
@@ -15,6 +19,7 @@ interface I18nContextType {
 
 const I18nContext = createContext<I18nContextType | undefined>(undefined);
 
+// Module-level store for `useSyncExternalStore`; SSR always snapshots as 'en'
 let storedLang: SupportedLanguage = 'en';
 const listeners = new Set<() => void>();
 
@@ -51,6 +56,7 @@ function getServerSnapshot(): SupportedLanguage {
   return 'en';
 }
 
+/** Provides active language, translation dictionary `t`, and setters backed by `localStorage` (`melo_lang`). */
 export function I18nProvider({ children }: { children: ReactNode }) {
   const syncedLang = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [overrideLang, setOverrideLang] = useState<SupportedLanguage | null>(null);
@@ -87,6 +93,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Returns `{ language, t, setLanguage, toggleLanguage }` from `I18nProvider`; throws if called outside it. */
 export function useI18n() {
   const context = useContext(I18nContext);
   if (!context) {

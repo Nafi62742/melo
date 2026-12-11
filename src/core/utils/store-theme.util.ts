@@ -9,8 +9,11 @@
  * - An element with `data-theme-scope={theme}` switches only itself and its children
  *   (used by product cards, so a gadget card keeps gadget colours on a jewelry page).
  */
+
+/** Supported storefront colour palette identifiers. */
 export type StoreTheme = 'jewelry' | 'gadgets' | 'toys';
 
+/** All supported storefront colour palettes. */
 export const STORE_THEMES: readonly StoreTheme[] = ['jewelry', 'gadgets', 'toys'];
 
 /** Used for the home page, "All pieces" and any category that matches nothing below. */
@@ -35,6 +38,7 @@ const THEME_KEYWORDS: ReadonlyArray<[RegExp, StoreTheme]> = [
   [/toy|plush|puzzle|collectible|kids/, 'toys'],
 ];
 
+/** Resolves a category slug to its storefront palette via explicit map, keyword match, or default. */
 export function storeThemeForCategory(category?: string | null): StoreTheme {
   if (!category) return DEFAULT_STORE_THEME;
   const slug = category.trim().toLowerCase();
