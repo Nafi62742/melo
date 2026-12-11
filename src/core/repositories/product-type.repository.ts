@@ -1,9 +1,10 @@
 /**
  * Product-type repository: persists category definitions in `public.product_types` and `localStorage`,
- * broadcasting `PRODUCT_TYPES_UPDATED_EVENT` on local saves.
+ * broadcasting `PRODUCT_TYPES_UPDATED_EVENT` on local saves. Writes go through `/api/admin/product-types`.
  */
 
 import { ProductType } from '../models/product-type.model';
+import { adminApi, adminPath } from './admin-api.client';
 import { supabaseClient } from './supabase.client';
 
 const PRODUCT_TYPES_STORAGE_KEY = 'melo_product_types_v1';
@@ -73,65 +74,27 @@ export class ProductTypeRepository {
     }
   }
 
-  /** Upserts a single product type by `slug` in Supabase. */
+  /** Upserts a single product type by `slug` through `/api/admin/product-types`. */
   async upsertInDb(productType: ProductType): Promise<boolean> {
-    if (!supabaseClient.isConfigured()) return false;
-    try {
-      const payload: ProductTypeRow = {
-        slug: productType.slug,
-        name: productType.name,
-        description: productType.description || '',
-      };
-      const res = await fetch(`${supabaseClient.baseUrl}/rest/v1/product_types`, {
-        method: 'POST',
-        headers: supabaseClient.getHeaders({
-          Prefer: 'resolution=merge-duplicates,return=representation',
-        }),
-        body: JSON.stringify(payload),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    return this.upsertBatchInDb([productType]);
   }
 
-  /** Batch-upserts product types by `slug` in Supabase. */
+  /** Batch-upserts product types by `slug` through `/api/admin/product-types`. */
   async upsertBatchInDb(productTypes: ProductType[]): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
-    try {
-      const payload: ProductTypeRow[] = productTypes.map((pt) => ({
-        slug: pt.slug,
-        name: pt.name,
-        description: pt.description || '',
-      }));
-      const res = await fetch(`${supabaseClient.baseUrl}/rest/v1/product_types`, {
-        method: 'POST',
-        headers: supabaseClient.getHeaders({
-          Prefer: 'resolution=merge-duplicates',
-        }),
-        body: JSON.stringify(payload),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    if (productTypes.length === 0) return true;
+    const payload: ProductTypeRow[] = productTypes.map((pt) => ({
+      slug: pt.slug,
+      name: pt.name,
+      description: pt.description || '',
+    }));
+    return (await adminApi('/api/admin/product-types', 'POST', { productTypes: payload })).ok;
   }
 
-  /** Deletes a product type row by `slug` from Supabase. */
+  /** Deletes a product type by `slug` through `/api/admin/product-types/[slug]`. */
   async deleteFromDb(slug: string): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
-    try {
-      const res = await fetch(
-        `${supabaseClient.baseUrl}/rest/v1/product_types?slug=eq.${encodeURIComponent(slug)}`,
-        {
-          method: 'DELETE',
-          headers: supabaseClient.getHeaders(),
-        }
-      );
-      return res.ok;
-    } catch {
-      return false;
-    }
+    return (await adminApi(adminPath('product-types', slug), 'DELETE')).ok;
   }
 }
 

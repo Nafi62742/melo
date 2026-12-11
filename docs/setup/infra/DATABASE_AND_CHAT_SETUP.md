@@ -26,7 +26,7 @@ The store runs without a database (it uses the built-in catalogue plus browser `
    NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 
-   # Server-only: used by /api/orders, /api/customer/* and /api/admin/login.
+   # Server-only: used by /api/orders, /api/customer/* and /api/admin/*.
    # Admin sign-in needs it once the admins table is locked.
    # Never prefix this with NEXT_PUBLIC_ and never commit it.
    SUPABASE_SERVICE_ROLE_KEY=

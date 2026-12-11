@@ -85,6 +85,15 @@ src/app  ──mounts──▶  src/features  ──uses──▶  src/shared
 | `POST /api/admin/logout` | [`app/api/admin/logout/route.ts`](../../src/app/api/admin/logout/route.ts) | — | Expires the admin cookie |
 | `GET /api/admin/session` | [`app/api/admin/session/route.ts`](../../src/app/api/admin/session/route.ts) | admin cookie | `{ admin: { email } }` or 401. The dashboard asks this on load |
 | `POST /api/customer/logout` | [`app/api/customer/logout/route.ts`](../../src/app/api/customer/logout/route.ts) | — | Expires the customer cookie |
+| `POST /api/admin/products` | [`app/api/admin/products/route.ts`](../../src/app/api/admin/products/route.ts) | admin cookie | Insert or replace products by `id` (`{ products }`). Rows without `stock` keep the stored stock |
+| `PATCH, DELETE /api/admin/products/[id]` | [`app/api/admin/products/[id]/route.ts`](../../src/app/api/admin/products/[id]/route.ts) | admin cookie | Change only the given columns (`{ fields }`), or delete |
+| `POST /api/admin/products/[id]/stock` | [`app/api/admin/products/[id]/stock/route.ts`](../../src/app/api/admin/products/[id]/stock/route.ts) | admin cookie | Change stock by `{ delta }` with compare-and-set; never below 0 |
+| `POST /api/admin/product-types` | [`app/api/admin/product-types/route.ts`](../../src/app/api/admin/product-types/route.ts) | admin cookie | Insert or replace product types by `slug`. `DELETE /api/admin/product-types/[slug]` removes one |
+| `POST /api/admin/store-links` | [`app/api/admin/store-links/route.ts`](../../src/app/api/admin/store-links/route.ts) | admin cookie | Insert or replace Chat & URLs links by `key` (script and data URLs refused). `DELETE /api/admin/store-links/[key]` removes one |
+| `PUT /api/admin/store-content` | [`app/api/admin/store-content/route.ts`](../../src/app/api/admin/store-content/route.ts) | admin cookie | Save the homepage content (`home_content`) |
+| `GET /api/admin/orders` | [`app/api/admin/orders/route.ts`](../../src/app/api/admin/orders/route.ts) | admin cookie | Every order, newest first, read page by page (no 1,000-row cap) |
+| `PATCH /api/admin/orders/[id]` | [`app/api/admin/orders/[id]/route.ts`](../../src/app/api/admin/orders/[id]/route.ts) | admin cookie | Status, payment status, courier tracking, dispatch/delivery times and linked customer only |
+| `GET /api/admin/customers` | [`app/api/admin/customers/route.ts`](../../src/app/api/admin/customers/route.ts) | admin cookie | Every customer, newest first, never the password |
 | `GET /api/customer/me` | [`app/api/customer/me/route.ts`](../../src/app/api/customer/me/route.ts) | customer cookie | The signed-in customer's profile (never the password), or 401 |
 | `POST /api/send-invoice` | [`app/api/send-invoice/route.ts`](../../src/app/api/send-invoice/route.ts) | — | Gmail invoice email (inactive unless enabled) |
 
@@ -323,7 +332,7 @@ The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/infra/DATABASE_AND_C
 | `NEXT_PUBLIC_SUPABASE_URL` | client + server | for DB | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client + server | for DB | Supabase anon key |
 | `SUPABASE_URL` | server | optional | Overrides the URL in `/api/orders` |
-| `SUPABASE_SERVICE_ROLE_KEY` | server | optional (required for admin sign-in once `04_lock_admins.sql` is run) | Used by `/api/orders`, `/api/customer/*` and `/api/admin/login` instead of the anon key. **Never prefix with `NEXT_PUBLIC_`** |
+| `SUPABASE_SERVICE_ROLE_KEY` | server | optional (required for admin sign-in once `04_lock_admins.sql` is run) | Used by `/api/orders`, `/api/customer/*` and `/api/admin/*` instead of the anon key. **Never prefix with `NEXT_PUBLIC_`** |
 | `SESSION_SECRET` | server | required in production for admin sign-in | Signs the session cookies. At least 16 characters (`openssl rand -base64 32`). Without it, production refuses admin sign-in; local development uses a built-in development secret. **Never prefix with `NEXT_PUBLIC_`** |
 | `NEXT_PUBLIC_SITE_URL` | client + server | optional | `metadataBase` for OG tags (default `https://melo-bd.vercel.app`) |
 | `NEXT_PUBLIC_BKASH_NUMBER` | client | optional | Default bKash collection number |
@@ -356,7 +365,7 @@ Run only the file you are working on (`npx jest <path>`). There are no component
 
 These are facts about the current code, listed so they are not missed before scaling up:
 
-1. **Admin writes are not yet behind the session cookie.** Admin sign-in now sets a signed httpOnly cookie, and the dashboard checks it with the server on load. But the dashboard still writes to Supabase directly with the public key, and the other tables are still open (item 2), so the cookie does not yet protect any data. The admin routes in the API layer plan (each using `requireAdmin()`) are the next step. The seeded password `hippo#aurora` is public in git: change it in the `admins` table.
+1. **The database is still open to the public key.** The admin dashboard now saves through the `/api/admin/*` routes, which need the signed admin cookie and accept only known columns (`core/server/admin-data.ts`). But the tables still allow writes with the public key (item 2), so the routes don't protect anything until the lock-down SQL runs. That has to wait for the customer and checkout routes: checkout still lowers stock and links customers from the browser, and the account page still reads orders directly.
 2. **RLS policies are fully open.** Every table uses `USING (true) WITH CHECK (true)`, so anyone with the public anon key can read and write products, orders, customers and store links. `public.admins` is the exception once `supabase/sql/04_lock_admins.sql` has been run: it then has no policies and is readable only with the service-role key.
 3. **Admin passwords are hashed at the next sign-in.** Seeded or hand-entered admin passwords start as plain text and are replaced with a scrypt hash the first time that admin signs in through `/api/admin/login`. Customer passwords are now hashed on the server (see "Customer accounts and passwords" in §6); old plain-text ones are replaced at the next sign-in. Until the table policies are locked (item 2), anyone with the public key can still read the hashes or write to `customers.password` directly.
 4. **Stock is checked in the browser**, so two customers can still buy the last unit at the same time. Checkout reloads price and stock from the database just before ordering, and stock is lowered with a compare-and-set (see "Product writes" in §4), so stock changes are no longer lost and stock never goes below 0. The order itself is still saved even if the last unit went to someone else. The full fix is the `place_order` function in the database plan.
@@ -366,7 +375,7 @@ These are facts about the current code, listed so they are not missed before sca
 8. `schema.sql` uses `CREATE POLICY` without `DROP POLICY IF EXISTS`, so running it a second time fails on the policy statements. The other SQL files are safe to re-run.
 9. **The account page downloads every order.** Order tracking and "My orders" call `orderService.syncFromDatabase()`, which fetches the whole `orders` table into the visitor's browser and filters by phone there, so any visitor can see other customers' orders.
 10. **Order prices and totals come from the browser.** `/api/orders` stores whatever subtotal, fees and total it is sent.
-11. **Admin lists are capped at 1,000 rows.** Orders and customers are fetched with `select=*` and no pagination, and Supabase returns at most 1,000 rows by default.
+11. **Admin lists are no longer capped at 1,000 rows.** `/api/admin/orders` and `/api/admin/customers` read page by page (up to 50,000 rows). The account page's order read still uses the public key with the default cap until `/api/customer/orders` exists.
 12. **The quick demo customer** (`01700000000` / `melo1234`) is seeded into the database by `customers_and_tracking.sql`.
 13. **The footer advertises Visa / Mastercard** and the default meta description says "Card, bKash & Cash on Delivery", but card payment is hidden at checkout.
 

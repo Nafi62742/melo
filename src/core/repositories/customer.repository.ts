@@ -5,6 +5,7 @@
 
 import { CustomerProfile } from '../models/customer.model';
 import { DeliveryZone } from '../models/order.model';
+import { adminApi } from './admin-api.client';
 import { supabaseClient } from './supabase.client';
 
 const CURRENT_CUSTOMER_KEY = 'melo_current_customer';
@@ -228,23 +229,11 @@ export class CustomerRepository {
     }
   }
 
-  /** Fetches all customer profiles (excluding `password`) from Supabase, newest first, or `null` if unavailable. */
+  /** Fetches all customer profiles (never `password`) through `/api/admin/customers` (admin cookie required), or `null`. */
   async fetchAllFromDb(): Promise<CustomerProfile[] | null> {
     if (!supabaseClient.isConfigured()) return null;
-    try {
-      const res = await fetch(
-        `${supabaseClient.baseUrl}/rest/v1/customers?select=${PUBLIC_COLUMNS}&order=created_at.desc`,
-        {
-          headers: supabaseClient.getHeaders(),
-          cache: 'no-store',
-        }
-      );
-      if (!res.ok) return null;
-      const rows = (await res.json()) as CustomerRow[];
-      return rows.map((r) => fromRow(r));
-    } catch {
-      return null;
-    }
+    const res = await adminApi<CustomerRow[]>('/api/admin/customers', 'GET');
+    return res.ok && Array.isArray(res.data) ? res.data.map((r) => fromRow(r)) : null;
   }
 
   /** Fetches one customer profile by phone (excluding `password`) from Supabase, or `null` if missing/unavailable. */
