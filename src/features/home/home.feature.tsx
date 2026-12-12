@@ -29,7 +29,7 @@ import { QuickViewModal } from '@/shared/quick-view-modal/quick-view-modal.compo
 import { useI18n } from '@/core/i18n/i18n.context';
 import { initRevealObserver } from '@/core/utils/reveal.util';
 import { storeThemeForCategory } from '@/core/utils/store-theme.util';
-import { Sparkles, ArrowRight, ShieldCheck, Truck, Heart, Gem } from 'lucide-react';
+import { Sparkles, ArrowRight, ShieldCheck, Heart, Gem } from 'lucide-react';
 
 interface DisplayCategory {
   id: string;
@@ -168,335 +168,255 @@ export function HomeFeature() {
 
   return (
     <div className="flex flex-col pb-20" data-store-theme={storeThemeForCategory(activeTab)}>
-      {/* 1. Asymmetric Split Editorial Hero (Wix Studio + Blingg 04 + Deweler Fusion) */}
-      <section className="relative overflow-hidden bg-gradient-to-b from-muted/80 via-canvas to-canvas pt-6 pb-14 md:pt-14 md:pb-24">
-        {/* Soft background shapes */}
-        <div aria-hidden="true" className="pointer-events-none absolute -right-32 -top-24 h-[28rem] w-[28rem] rounded-full bg-accent-soft/40 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -left-40 bottom-0 h-72 w-72 rounded-full bg-muted blur-3xl" />
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            {/* Left Column: Editorial Typography & CTAs */}
-            <div className="lg:col-span-7 text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] aurora-badge mb-5 lg:mb-6 reveal">
-                <Sparkles className="w-3.5 h-3.5 text-accent-strong" />
+      {/* 1. Hero: text panel + featured product (bento). On phones the product comes first. */}
+      <section className="mx-auto w-full max-w-7xl px-3 pt-3 sm:px-6 sm:pt-5 lg:px-8">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:gap-4">
+          {/* Text panel */}
+          <div className="relative flex flex-col justify-between overflow-hidden rounded-xl bg-muted p-6 sm:p-10 lg:col-span-7 lg:min-h-[560px] lg:p-14">
+            <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-accent-soft/50 blur-3xl" />
+            <div className="relative">
+              <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-deep ring-1 ring-line reveal">
+                <Sparkles className="h-3.5 w-3.5 text-accent-strong" />
                 <span>{hero.badge || t.hero.badge}</span>
               </div>
 
-              <h1 className="font-serif-display text-[2.5rem] sm:text-6xl lg:text-[4.25rem] font-normal tracking-tight text-ink leading-[1.04] reveal delay-1">
+              <h1 className="mt-5 font-serif-display text-[2.4rem] leading-[1.02] text-ink sm:text-6xl lg:mt-7 lg:text-[4.5rem] reveal delay-1">
                 {hero.titleLine1 || 'Where Little Wonders'}{' '}
-                <span className="italic font-light text-accent-strong block sm:inline">
-                  {hero.titleHighlight || 'Light Up.'}
-                </span>
+                <span className="block text-accent-strong">{hero.titleHighlight || 'Light Up.'}</span>
               </h1>
 
-              <p className="mt-5 lg:mt-6 text-[15px] sm:text-base text-ink-muted max-w-xl leading-relaxed reveal delay-2">
+              <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-ink-muted sm:text-base lg:mt-6 reveal delay-2">
                 {hero.subtitle || t.hero.subheading}
               </p>
 
-              {/* Dual Boutique CTAs */}
-              <div className="mt-7 lg:mt-8 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center reveal delay-3">
+              <div className="mt-6 flex flex-wrap items-center gap-3 lg:mt-8 reveal delay-3">
                 <Link
                   href={hero.primaryCtaLink || '/shop'}
-                  className="group inline-flex items-center justify-center gap-2.5 boutique-btn-primary px-5 sm:px-7 py-3.5"
+                  className="group inline-flex items-center justify-center gap-2.5 boutique-btn-primary px-6 py-3.5 sm:px-7"
                 >
                   <span>{hero.primaryCtaText || t.hero.shopNow}</span>
-                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
-
-                <Link
-                  href={hero.secondaryCtaLink || '/shop?category=earrings'}
-                  className="inline-flex items-center justify-center gap-2 boutique-btn-outline px-5 sm:px-7 py-3.5"
-                >
-                  <span>{hero.secondaryCtaText || 'Browse categories'}</span>
-                </Link>
-              </div>
-
-              {/* Architectural Trust Metrics */}
-              <div className="mt-8 pt-6 lg:mt-12 lg:pt-8 border-t border-line grid grid-cols-3 gap-4 max-w-lg reveal delay-4">
-                {hero.trustMetrics.map((metric, idx) => (
-                  <div key={idx} className={idx > 0 ? 'border-l border-line pl-4' : ''}>
-                    <div className="font-serif-display text-2xl sm:text-3xl font-medium text-ink">
-                      {metric.value === '54+' ? `${allProducts.length}+` : metric.value}
-                    </div>
-                    <div className="text-[11px] sm:text-xs text-ink-muted mt-1">
-                      {metric.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Right Column: Arch-Masked Hero Showcase & Overlapping Miniature Card */}
-            {/* On mobile the product comes first, so it is visible without scrolling */}
-            <div className="order-first lg:order-none lg:col-span-5 relative flex justify-center lg:justify-end reveal delay-2">
-              <div className="relative w-full max-w-[19rem] sm:max-w-sm lg:max-w-md">
-                {/* Offset accent panel behind the image */}
-                <div aria-hidden="true" className="absolute inset-0 translate-x-3 translate-y-3 rounded-xl bg-accent-soft/60 lg:translate-x-5 lg:translate-y-5" />
-
-                {/* Featured product */}
-                <Link
-                  href={heroPrimaryProduct ? `/product/${heroPrimaryProduct.slug}` : '/shop'}
-                  className="group relative block aspect-[4/5] w-full overflow-hidden rounded-xl bg-muted shadow-[0_30px_60px_-24px_color-mix(in_srgb,var(--store-ink)_45%,transparent)]"
-                >
-                  <SafeImage
-                    src={heroPrimaryProduct?.imageUrl || '/products/earrings/Wreath%20Flowers.webp'}
-                    alt={
-                      heroPrimaryProduct
-                        ? `${heroPrimaryProduct.name} — ${heroPrimaryProduct.categoryName}`
-                        : 'Wreath Flowers — French Light Luxury Ear Clip'
-                    }
-                    fill
-                    loading="eager"
-                    fetchPriority="high"
-                    sizes="(max-width: 1024px) 90vw, 420px"
-                    className="object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-night/70 via-night/5 to-transparent" />
-                  <div className="absolute bottom-4 left-4 right-4 sm:bottom-5 sm:left-5 sm:right-5 flex items-end justify-between gap-3 text-canvas">
-                    <div className="min-w-0">
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-accent-soft block">
-                        {hero.primaryProductBadge || 'Signature Piece'}
-                      </span>
-                      <span className="block truncate font-serif-display text-xl sm:text-2xl">
-                        {heroPrimaryProduct?.name || 'Wreath Flowers Ear Clip'}
-                      </span>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-1.5 rounded-md bg-canvas px-2.5 py-1 text-xs font-semibold text-ink shadow-sm">
-                      {heroPrimaryProduct?.originalPriceBDT &&
-                        heroPrimaryProduct.originalPriceBDT > heroPrimaryProduct.priceBDT && (
-                          <span className="text-[10px] line-through text-ink-muted font-normal">
-                            ৳{heroPrimaryProduct.originalPriceBDT.toLocaleString()}
-                          </span>
-                        )}
-                      <span>
-                        ৳{(heroPrimaryProduct?.priceBDT ?? 236).toLocaleString()}
-                      </span>
-                    </div>
-                  </div>
-                </Link>
-
-                {/* Floating Secondary Editorial Card (Bottom-Left Overlap) */}
-                <Link
-                  href={heroSecondaryProduct ? `/product/${heroSecondaryProduct.slug}` : '/shop'}
-                  className="hidden sm:flex items-center gap-3.5 absolute top-10 -left-8 rounded-lg bg-white/95 backdrop-blur-md border border-line p-2.5 shadow-xl hover:border-accent hover:-translate-y-0.5 transition-all max-w-[250px]"
-                >
-                  <div className="relative h-14 w-14 flex-shrink-0 overflow-hidden rounded-md bg-muted">
-                    <SafeImage
-                      src={heroSecondaryProduct?.imageUrl || '/products/rings/J008%20gold.webp'}
-                      alt={heroSecondaryProduct?.name || 'Minimalist Band - J008 Gold'}
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                  <div className="pr-2">
-                    <div className="text-[9px] font-semibold uppercase tracking-[0.18em] text-accent-strong">
-                      {hero.secondaryProductBadge ||
-                        heroSecondaryProduct?.categoryName ||
-                        '316L Steel'}
-                    </div>
-                    <div className="text-sm font-medium text-ink line-clamp-1">
-                      {heroSecondaryProduct?.name || 'J008 Gold Band'}
-                    </div>
-                    <div className="flex items-center gap-1.5 mt-0.5">
-                      <span className="text-xs font-semibold text-ink">
-                        ৳{(heroSecondaryProduct?.priceBDT ?? 192).toLocaleString()}
-                      </span>
-                      {heroSecondaryProduct?.originalPriceBDT &&
-                        heroSecondaryProduct.originalPriceBDT > heroSecondaryProduct.priceBDT && (
-                          <span className="text-[10px] line-through text-ink-muted font-normal">
-                            ৳{heroSecondaryProduct.originalPriceBDT.toLocaleString()}
-                          </span>
-                        )}
-                    </div>
-                  </div>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Boutique Editorial Value Strip */}
-      <div className="border-y border-line bg-white/70 py-3.5">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-2 text-[11px] sm:text-xs font-medium text-ink-muted">
-          {hero.tickerItems.map((item, idx) => (
-            <span
-              key={idx}
-              className={`flex items-center gap-2 ${idx === 1 ? 'hidden md:flex' : ''}`}
-            >
-              <span className="text-accent">✦</span> {item}
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* 3. Tall Portrait Category Showcase (Blingg 04 / Jewelix Inspired) */}
-      <section id="categories" className="mx-auto max-w-7xl scroll-mt-28 px-4 sm:px-6 lg:px-8 w-full pt-14 md:pt-24">
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 md:mb-10 gap-3 reveal">
-          <div>
-            <span className="eyebrow block mb-2">
-              Shop by Department
-            </span>
-            <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl font-normal text-ink">
-              {t.home.categoriesTitle}
-            </h2>
-          </div>
-          <p className="text-xs sm:text-sm text-ink-muted max-w-md">
-            {t.home.categoriesSubtitle}
-          </p>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-5 lg:gap-6">
-          {displayCategories.map((cat, idx) => (
-            <Link
-              key={cat.id}
-              href={`/shop?category=${cat.slug}`}
-              className={`group relative flex flex-col overflow-hidden rounded-xl bg-white transition-all duration-500 hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-18px_color-mix(in_srgb,var(--store-ink)_40%,transparent)] ${
-                displayCategories.length % 2 === 1 && idx === displayCategories.length - 1 ? 'col-span-2 md:col-span-1' : ''
-              } reveal delay-${idx + 1}`}
-            >
-              <div
-                className={`relative w-full overflow-hidden bg-muted ${
-                  displayCategories.length % 2 === 1 && idx === displayCategories.length - 1
-                    ? 'aspect-[2/1] md:aspect-[4/5]'
-                    : 'aspect-[4/5]'
-                }`}
-              >
-                {cat.imageUrl && (
-                  <SafeImage
-                    src={cat.imageUrl}
-                    alt={cat.name}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                    className="object-cover transition-transform duration-700 ease-out group-hover:scale-108"
-                  />
+                {hero.secondaryCtaText && (
+                  <Link
+                    href={hero.secondaryCtaLink || '/#categories'}
+                    className="inline-flex items-center justify-center gap-2 boutique-btn-outline px-6 py-3.5 sm:px-7"
+                  >
+                    {hero.secondaryCtaText}
+                  </Link>
                 )}
-                <div className="absolute inset-0 bg-gradient-to-t from-night/75 via-night/15 to-transparent" />
+              </div>
+            </div>
 
-                {/* Top Right Count Badge */}
-                <span className="absolute top-3 right-3 sm:top-4 sm:right-4 rounded bg-canvas/95 px-2 py-0.5 text-[11px] font-semibold text-ink shadow-xs">
-                  {cat.itemCount} pieces
-                </span>
-
-                {/* Bottom Editorial Overlay */}
-                <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6 text-canvas">
-                  <h3 className="font-serif-display text-2xl sm:text-3xl">
-                    {cat.name}
-                  </h3>
-                  <p className="mt-1.5 hidden sm:block text-xs text-line/90 line-clamp-2 leading-relaxed">
-                    {cat.description}
-                  </p>
-                  <div className="mt-2 sm:mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-accent-soft group-hover:text-white transition-colors">
-                    <span>Explore {cat.name}</span>
-                    <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
-                  </div>
+            {/* Trust metrics */}
+            <dl className="relative mt-8 grid grid-cols-3 gap-2 sm:gap-3 lg:mt-12 reveal delay-4">
+              {hero.trustMetrics.map((metric, idx) => (
+                <div key={idx} className="rounded-lg bg-white/80 px-3 py-3 ring-1 ring-line sm:px-4">
+                  <dt className="sr-only">{metric.label}</dt>
+                  <dd className="font-serif-display text-xl text-ink sm:text-2xl">
+                    {metric.value === '54+' ? `${allProducts.length}+` : metric.value}
+                  </dd>
+                  <dd className="mt-0.5 text-[11px] leading-tight text-ink-muted sm:text-xs" aria-hidden="true">
+                    {metric.label}
+                  </dd>
                 </div>
+              ))}
+            </dl>
+          </div>
+
+          {/* Featured product + second pick */}
+          <div className="order-first flex flex-col gap-3 lg:order-none lg:col-span-5 lg:gap-4 reveal delay-1">
+            <Link
+              href={heroPrimaryProduct ? `/product/${heroPrimaryProduct.slug}` : '/shop'}
+              className="group relative block aspect-[5/4] w-full overflow-hidden rounded-xl bg-muted sm:aspect-[4/3] lg:aspect-auto lg:flex-1"
+            >
+              <SafeImage
+                src={heroPrimaryProduct?.imageUrl || '/products/earrings/Wreath%20Flowers.webp'}
+                alt={heroPrimaryProduct ? `${heroPrimaryProduct.name} — ${heroPrimaryProduct.categoryName}` : 'Featured piece'}
+                fill
+                loading="eager"
+                fetchPriority="high"
+                sizes="(max-width: 1024px) 100vw, 480px"
+                className="object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-night/70 via-night/0 to-transparent" />
+              <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 text-canvas sm:inset-x-6 sm:bottom-6">
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-accent-soft">
+                    {hero.primaryProductBadge || 'Signature Piece'}
+                  </span>
+                  <span className="mt-0.5 block font-serif-display text-xl sm:text-2xl">
+                    {heroPrimaryProduct?.name || 'Wreath Flowers'}
+                  </span>
+                </div>
+                <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-canvas px-3 py-1.5 text-sm font-semibold text-ink">
+                  {heroPrimaryProduct?.originalPriceBDT && heroPrimaryProduct.originalPriceBDT > heroPrimaryProduct.priceBDT && (
+                    <span className="text-[11px] font-normal text-ink-muted line-through">
+                      ৳{heroPrimaryProduct.originalPriceBDT.toLocaleString()}
+                    </span>
+                  )}
+                  ৳{(heroPrimaryProduct?.priceBDT ?? 0).toLocaleString()}
+                </span>
               </div>
             </Link>
-          ))}
+
+            {heroSecondaryProduct && (
+              <Link
+                href={`/product/${heroSecondaryProduct.slug}`}
+                className="group hidden items-center gap-4 rounded-xl border border-line bg-white p-3 pr-5 transition hover:border-accent sm:flex"
+              >
+                <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-muted">
+                  <SafeImage src={heroSecondaryProduct.imageUrl} alt="" fill sizes="80px" className="object-cover" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-accent-strong">
+                    {hero.secondaryProductBadge || heroSecondaryProduct.categoryName}
+                  </span>
+                  <span className="mt-0.5 block font-medium text-ink">{heroSecondaryProduct.name}</span>
+                  <span className="mt-0.5 flex items-baseline gap-1.5 text-sm">
+                    <span className="font-semibold text-ink">৳{heroSecondaryProduct.priceBDT.toLocaleString()}</span>
+                    {heroSecondaryProduct.originalPriceBDT && heroSecondaryProduct.originalPriceBDT > heroSecondaryProduct.priceBDT && (
+                      <span className="text-[11px] text-ink-muted line-through">
+                        ৳{heroSecondaryProduct.originalPriceBDT.toLocaleString()}
+                      </span>
+                    )}
+                  </span>
+                </span>
+                <ArrowRight className="h-5 w-5 shrink-0 text-ink-subtle transition-transform group-hover:translate-x-1 group-hover:text-accent-strong" />
+              </Link>
+            )}
+          </div>
         </div>
+
+        {/* Store promises (edited in admin → Homepage, "ticker") */}
+        <ul className="mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-lg border border-line bg-white px-4 py-3 text-xs font-medium text-ink-muted lg:mt-4">
+          {hero.tickerItems.map((item, idx) => (
+            <li key={idx} className="flex items-center gap-2">
+              <span className="text-accent" aria-hidden="true">✦</span>
+              {item}
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* 4. Curated Collection with Interactive Category Switcher (Deweler Pattern) */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full pt-14 md:pt-24">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-10 gap-6 reveal">
+      {/* 2. Categories: a swipe row on phones, a grid from tablets up */}
+      <section id="categories" className="mx-auto w-full max-w-7xl scroll-mt-28 px-4 pt-14 sm:px-6 md:pt-20 lg:px-8">
+        <div className="mb-6 reveal">
+          <span className="eyebrow mb-2 block">{t.nav.shopByCategory}</span>
+          <h2 className="font-serif-display text-3xl text-ink sm:text-4xl">{t.home.categoriesTitle}</h2>
+        </div>
+
+        <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 no-scrollbar sm:mx-0 sm:grid sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0">
+          {displayCategories.map((cat) => (
+            <li key={cat.id} className="w-[44%] shrink-0 snap-start sm:w-auto">
+              <Link
+                href={`/shop?category=${cat.slug}`}
+                data-theme-scope={storeThemeForCategory(cat.slug)}
+                className="group block rounded-xl border border-line bg-white p-2.5 transition hover:-translate-y-0.5 hover:border-accent hover:shadow-[0_18px_36px_-20px_color-mix(in_srgb,var(--store-ink)_35%,transparent)]"
+              >
+                <span className="relative block aspect-square overflow-hidden rounded-lg bg-muted sm:aspect-[4/3]">
+                  {cat.imageUrl && (
+                    <SafeImage
+                      src={cat.imageUrl}
+                      alt=""
+                      fill
+                      sizes="(max-width: 640px) 45vw, 33vw"
+                      className="object-cover transition-transform duration-700 group-hover:scale-105"
+                    />
+                  )}
+                </span>
+                <span className="flex items-center justify-between gap-2 px-1.5 pb-1 pt-3">
+                  <span className="min-w-0">
+                    <span className="block font-semibold text-ink">{cat.name}</span>
+                    <span className="block text-xs text-ink-muted">
+                      {cat.itemCount} {t.nav.items}
+                    </span>
+                  </span>
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted text-ink transition group-hover:bg-brand group-hover:text-canvas">
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* 3. Curated collection with category tabs (a tab switches the page to that category's colours) */}
+      <section className="mx-auto w-full max-w-7xl px-4 pt-14 sm:px-6 md:pt-20 lg:px-8">
+        <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between reveal">
           <div>
-            <span className="eyebrow block mb-2">
-              Curated Selection
-            </span>
-            <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl font-normal text-ink">
-              The Curated Collection
-            </h2>
+            <span className="eyebrow mb-2 block">Curated Selection</span>
+            <h2 className="font-serif-display text-3xl text-ink sm:text-4xl">{t.home.curatedTitle}</h2>
           </div>
 
-          {/* Interactive Boutique Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            {filterTabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                aria-pressed={activeTab === tab.id}
-                className={`rounded-md border px-4 py-2 text-xs font-semibold transition-all cursor-pointer ${
-                  activeTab === tab.id
-                    ? 'border-brand bg-brand text-canvas shadow-sm'
-                    : 'border-line bg-white text-ink-muted hover:border-brand hover:text-ink'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
+          <div className="-mx-4 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0">
+            <div className="inline-flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Filter by category">
+              {filterTabs.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  aria-pressed={activeTab === tab.id}
+                  className={`whitespace-nowrap rounded-md px-4 py-2 text-xs font-semibold transition cursor-pointer ${
+                    activeTab === tab.id ? 'bg-brand text-canvas shadow-sm' : 'text-ink-muted hover:text-ink'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+        <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
           {curatedProducts.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onQuickView={setQuickViewProduct}
-            />
+            <ProductCard key={product.id} product={product} onQuickView={setQuickViewProduct} />
           ))}
         </div>
 
         <div className="mt-10 text-center">
-          <Link
-            href="/shop"
-            className="group inline-flex items-center gap-2.5 boutique-btn-outline px-7 py-3"
-          >
-            <span>View full collection ({allProducts.length} pieces)</span>
-            <ArrowRight className="w-4 h-4" />
+          <Link href="/shop" className="group inline-flex items-center gap-2.5 boutique-btn-outline px-7 py-3">
+            <span>
+              {t.home.viewAllPieces} ({allProducts.length})
+            </span>
+            <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
           </Link>
         </div>
       </section>
 
-      {/* 5. Editorial Split Storytelling Banner (Jewelix Craftsmanship Section) */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full pt-14 md:pt-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 rounded-xl border border-line bg-white overflow-hidden">
-          {/* Left Visual Column */}
-          <div className="lg:col-span-6 relative min-h-[280px] sm:min-h-[440px] bg-muted">
-            <SafeImage
-              src="/products/earrings/Love%20Cross-Link%20all%20with%20transparent%20silicone%20cushion.webp"
-              alt="French Ear Clips with Transparent Silicone Cushion"
-              fill
-              sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover"
-            />
-          </div>
-
-          {/* Right Editorial Narrative Column */}
-          <div className="lg:col-span-6 p-8 sm:p-12 lg:p-16 flex flex-col justify-center bg-canvas">
-            <div className="eyebrow inline-flex items-center gap-2 mb-3">
-              <Gem className="w-3.5 h-3.5" />
-              <span>The MELO Ear Clip Craftsmanship</span>
+      {/* 4. Ear clip story */}
+      <section className="mx-auto w-full max-w-7xl px-4 pt-14 sm:px-6 md:pt-20 lg:px-8">
+        <div className="grid grid-cols-1 overflow-hidden rounded-xl bg-muted lg:grid-cols-2">
+          <div className="flex flex-col justify-center p-7 sm:p-12 lg:p-16">
+            <div className="eyebrow mb-3 inline-flex items-center gap-2">
+              <Gem className="h-3.5 w-3.5" />
+              <span>The MELO Ear Clip</span>
             </div>
-
-            <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl font-normal text-ink leading-tight">
-              All the Elegance.{' '}
-              <span className="italic font-light text-accent-strong">Zero Piercing Pain.</span>
+            <h2 className="font-serif-display text-3xl leading-tight text-ink sm:text-4xl lg:text-5xl">
+              All the elegance. <span className="text-accent-strong">Zero piercing pain.</span>
             </h2>
-
-            <p className="mt-5 text-xs sm:text-sm text-ink-muted leading-relaxed">
-              Every pair of MELO French ear clips comes fitted with an ultra-soft, removable transparent silicone cushion. Whether your ears are unpierced or sensitive to heavy studs, our featherlight clips stay secure from morning coffee to evening celebrations without pinching.
+            <p className="mt-5 max-w-lg text-sm leading-relaxed text-ink-muted">
+              Every pair of MELO ear clips comes with a soft, removable transparent silicone cushion. Unpierced or
+              sensitive ears stay comfortable from morning to night, without pinching.
             </p>
 
-            <div className="mt-6 grid grid-cols-2 gap-4 pt-6 border-t border-line text-xs">
-              <div>
-                <div className="font-semibold text-ink text-sm">
-                  Silicone Cushion Pad
-                </div>
-                <p className="text-ink-muted mt-1">
-                  Distributes pressure evenly for all-day comfort.
-                </p>
-              </div>
-              <div>
-                <div className="font-semibold text-ink text-sm">
-                  316L Titanium Steel Rings
-                </div>
-                <p className="text-ink-muted mt-1">
-                  Water-resistant, non-tarnish gold &amp; silver finishes.
-                </p>
-              </div>
-            </div>
+            <ul className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <li className="flex gap-3 rounded-lg bg-white p-4 ring-1 ring-line">
+                <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent-strong" />
+                <span>
+                  <span className="block text-sm font-semibold text-ink">Silicone cushion pad</span>
+                  <span className="mt-0.5 block text-xs text-ink-muted">Spreads the pressure for all-day comfort.</span>
+                </span>
+              </li>
+              <li className="flex gap-3 rounded-lg bg-white p-4 ring-1 ring-line">
+                <Heart className="mt-0.5 h-5 w-5 shrink-0 text-accent-strong" />
+                <span>
+                  <span className="block text-sm font-semibold text-ink">316L steel rings</span>
+                  <span className="mt-0.5 block text-xs text-ink-muted">Water-resistant, non-tarnish gold and silver.</span>
+                </span>
+              </li>
+            </ul>
 
             <div className="mt-8">
               <Link
@@ -504,95 +424,47 @@ export function HomeFeature() {
                 className="group inline-flex items-center gap-2.5 boutique-btn-primary px-6 py-3"
               >
                 <span>Discover ear clips</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
           </div>
-        </div>
-      </section>
 
-      {/* 6. New Arrivals This Week */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full pt-14 md:pt-24">
-        <div className="flex flex-col sm:flex-row items-start sm:items-end justify-between mb-10 gap-4 reveal">
-          <div>
-            <span className="eyebrow block mb-2">
-              Fresh Drops
-            </span>
-            <h2 className="font-serif-display text-3xl sm:text-4xl lg:text-5xl font-normal text-ink">
-              New Arrivals
-            </h2>
-          </div>
-          <Link
-            href="/shop"
-            className="group inline-flex items-center gap-1.5 text-sm font-semibold text-ink underline-offset-4 hover:text-accent-strong hover:underline transition"
-          >
-            <span>Browse all new</span>
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
-          {newArrivals.map((product) => (
-            <ProductCard
-              key={product.id}
-              product={product}
-              onQuickView={setQuickViewProduct}
-            />
-          ))}
-        </div>
-      </section>
-
-      {/* 7. Dark Espresso Luxury Brand Promise Banner (Deweler Contrast Section) */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full pt-14 md:pt-24">
-        <div className="rounded-xl bg-night border border-night-line p-7 sm:p-14 lg:p-16 text-canvas relative overflow-hidden">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-accent/15 blur-3xl" />
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <div className="lg:col-span-7">
-              <span className="inline-block rounded-full border border-accent/40 bg-accent/10 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-accent-soft">
-                The MELO Guarantee
-              </span>
-              <h2 className="mt-4 font-serif-display text-3xl sm:text-5xl font-normal tracking-tight text-canvas">
-                A Little Something <span className="italic font-light text-accent">For Everyone.</span>
-              </h2>
-              <p className="mt-4 text-xs sm:text-sm text-ink-subtle leading-relaxed max-w-xl">
-                Shopping for jewellery online in Bangladesh should feel effortless and reassuring. Every piece is hand-inspected in Dhaka, packed with protective cushions, and delivered to your doorstep with Cash on Delivery.
-              </p>
-            </div>
-
-            <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-4 border-t lg:border-t-0 lg:border-l border-night-line pt-6 lg:pt-0 lg:pl-10">
-              <div className="flex items-center gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 ring-1 ring-accent/25"><ShieldCheck className="w-4.5 h-4.5 text-accent" /></span>
-                <div>
-                  <div className="text-sm font-semibold text-canvas">
-                    100% Quality Checked
-                  </div>
-                  <div className="text-[11px] text-ink-subtle">Hand-inspected before dispatch</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 ring-1 ring-accent/25"><Truck className="w-4.5 h-4.5 text-accent" /></span>
-                <div>
-                  <div className="text-sm font-semibold text-canvas">
-                    Pathao &amp; Steadfast Courier
-                  </div>
-                  <div className="text-[11px] text-ink-subtle">Fast doorstep COD nationwide</div>
-                </div>
-              </div>
-              <div className="flex items-center gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-accent/10 ring-1 ring-accent/25"><Heart className="w-4.5 h-4.5 text-accent" /></span>
-                <div>
-                  <div className="text-sm font-semibold text-canvas">
-                    Hypoallergenic Comfort
-                  </div>
-                  <div className="text-[11px] text-ink-subtle">Gentle on sensitive skin &amp; ears</div>
-                </div>
-              </div>
+          <div className="relative min-h-[300px] p-3 sm:min-h-[440px] lg:p-4">
+            <div className="relative h-full min-h-[280px] overflow-hidden rounded-lg sm:min-h-[420px]">
+              <SafeImage
+                src="/products/earrings/Love%20Cross-Link%20all%20with%20transparent%20silicone%20cushion.webp"
+                alt="Ear clips with a transparent silicone cushion"
+                fill
+                sizes="(max-width: 1024px) 100vw, 50vw"
+                className="object-cover"
+              />
             </div>
           </div>
         </div>
       </section>
 
-      {/* Luxury Quick View Modal */}
+      {/* 5. New arrivals: swipe row on phones, grid from tablets up */}
+      {newArrivals.length > 0 && (
+        <section className="mx-auto w-full max-w-7xl px-4 pt-14 sm:px-6 md:pt-20 lg:px-8">
+          <div className="mb-6 reveal">
+            <span className="eyebrow mb-2 block">Fresh Drops</span>
+            <h2 className="font-serif-display text-3xl text-ink sm:text-4xl">{t.home.newArrivalsTitle}</h2>
+          </div>
+
+          <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 no-scrollbar sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:gap-6">
+            {newArrivals.map((product) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                onQuickView={setQuickViewProduct}
+                className="w-[46%] shrink-0 snap-start sm:w-auto"
+              />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Quick view */}
       <QuickViewModal
         product={quickViewProduct}
         isOpen={Boolean(quickViewProduct)}
