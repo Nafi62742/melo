@@ -13,9 +13,7 @@ import {
   Truck,
   HeartHandshake,
   PhoneCall,
-  Sparkles,
   CreditCard,
-  ExternalLink,
   ArrowUpRight,
 } from 'lucide-react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
@@ -37,7 +35,7 @@ const subscribeTypes = (callback: () => void) => {
   return () => window.removeEventListener(PRODUCT_TYPES_UPDATED_EVENT, callback);
 };
 
-/** Renders service guarantees, brand info, dynamic collection/social links, and payment badges. */
+/** Renders short service promises, brand info, shop/help links and social links. */
 export function Footer() {
   const pathname = usePathname();
   const { t } = useI18n();
@@ -64,180 +62,104 @@ export function Footer() {
     { icon: HeartHandshake, title: t.footer.clipsTitle, desc: t.footer.clipsDesc },
     { icon: PhoneCall, title: t.footer.supportTitle, desc: t.footer.supportDesc },
   ];
-  const columnTitle = 'flex items-center gap-2 mb-4 text-[11px] font-semibold uppercase tracking-[0.2em] text-accent-soft';
-  const footerLink = 'group inline-flex items-center transition hover:text-canvas';
+  const columnTitle = 'mb-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-accent-soft';
+  const footerLink = 'transition hover:text-canvas';
 
   return (
-    <footer className="relative overflow-hidden bg-night text-canvas">
+    <footer className="relative bg-night text-canvas">
       <div className="h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
 
-      {/* Service guarantees */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 lg:py-10">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      {/* Service promises: one short line each */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-5 py-7 lg:grid-cols-4 lg:py-8">
           {guarantees.map(({ icon: Icon, title, desc }) => (
-            <div
-              key={title}
-              className="group flex flex-col sm:flex-row items-start gap-3 sm:gap-4 rounded-2xl border border-night-line bg-night-raised/60 p-4 sm:p-5 transition hover:border-accent/50"
-            >
-              <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent ring-1 ring-accent/30 transition group-hover:bg-accent/20">
-                <Icon className="w-4 h-4" />
-              </div>
-              <div>
-                <div className="font-serif-display text-base sm:text-lg font-medium leading-tight text-canvas">
-                  {title}
-                </div>
-                <div className="mt-1 text-[11px] sm:text-xs leading-relaxed text-ink-subtle">{desc}</div>
-              </div>
-            </div>
+            <li key={title} className="flex items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-accent/10 text-accent">
+                <Icon className="h-4 w-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-sm font-semibold leading-tight text-canvas">{title}</span>
+                <span className="block text-xs text-ink-subtle">{desc}</span>
+              </span>
+            </li>
           ))}
-        </div>
+        </ul>
       </div>
 
-      {/* Main columns */}
+      {/* Brand and links */}
       <div className="border-t border-night-line">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 pb-10">
-          <div className="grid grid-cols-2 md:grid-cols-12 gap-x-6 gap-y-10">
-            {/* Brand */}
-            <div className="col-span-2 md:col-span-5 space-y-5">
-              <Link href="/" className="group inline-flex items-center gap-3.5">
-                <span className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white shadow-lg transition-transform duration-300 group-hover:-rotate-3">
-                  <SafeImage
-                    src="/melo_icon_192x192.png"
-                    alt=""
-                    width={48}
-                    height={48}
-                    className="h-full w-full object-contain p-1.5"
-                  />
-                </span>
-                <span className="flex flex-col leading-none">
-                  <span className="font-serif-display text-3xl font-semibold tracking-[0.26em] text-canvas">MELO</span>
-                  <span className="mt-1.5 text-[9px] uppercase tracking-[0.3em] text-accent">
-                    {t.footer.brandTagline}
-                  </span>
-                </span>
-              </Link>
-              <p className="text-xs text-ink-subtle max-w-sm leading-relaxed">{t.footer.brandAbout}</p>
-              <div className="flex items-start gap-2.5 max-w-sm border-l-2 border-accent/60 pl-3 text-sm italic font-serif-display text-accent-soft">
-                <Sparkles className="mt-0.5 w-3.5 h-3.5 shrink-0 text-accent" />
-                <span>&ldquo;{t.footer.brandMotto}&rdquo;</span>
-              </div>
+        <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:px-6 md:grid-cols-12 lg:px-8">
+          <div className="col-span-2 md:col-span-6">
+            <Link href="/" className="inline-flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white">
+                <SafeImage
+                  src="/melo_icon_192x192.png"
+                  alt=""
+                  width={40}
+                  height={40}
+                  className="h-full w-full object-contain p-1"
+                />
+              </span>
+              <span className="font-serif-display text-2xl tracking-[0.2em] text-canvas">MELO</span>
+            </Link>
+            <p className="mt-3 max-w-xs text-xs leading-relaxed text-ink-subtle">{t.footer.brandAbout}</p>
+          </div>
 
-              {activeSocialAndCustomLinks.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {activeSocialAndCustomLinks.map((item) => (
-                    <a
-                      key={item.key}
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="group inline-flex items-center gap-1.5 rounded-full border border-night-line bg-night-raised px-3.5 py-1.5 text-[11px] font-medium text-accent-soft transition hover:border-accent hover:bg-night-hover hover:text-canvas"
-                    >
-                      <span>{item.label}</span>
-                      <ExternalLink className="w-3 h-3 text-accent transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Collections */}
-            <div className="col-span-1 md:col-span-2">
-              <div className={columnTitle}>
-                <span className="h-px w-4 bg-accent" />
-                {t.footer.collectionsTitle}
-              </div>
-              <ul className="space-y-2.5 text-xs text-ink-subtle">
-                {productTypes.map((pt) => (
-                  <li key={pt.slug}>
-                    <Link href={`/shop?category=${pt.slug}`} className={footerLink}>
-                      <span className="h-px w-0 bg-accent transition-all duration-300 group-hover:mr-1.5 group-hover:w-2.5" />
-                      {pt.name}
-                    </Link>
-                  </li>
-                ))}
-                <li>
-                  <Link href="/shop" className={footerLink}>
-                    <span className="h-px w-0 bg-accent transition-all duration-300 group-hover:mr-1.5 group-hover:w-2.5" />
-                    {t.footer.allPieces}
+          <nav className="col-span-1 md:col-span-3" aria-label={t.footer.collectionsTitle}>
+            <h2 className={columnTitle}>{t.footer.collectionsTitle}</h2>
+            <ul className="space-y-2.5 text-sm text-ink-subtle">
+              {productTypes.map((pt) => (
+                <li key={pt.slug}>
+                  <Link href={`/shop?category=${pt.slug}`} className={footerLink}>
+                    {pt.name}
                   </Link>
                 </li>
-                <li>
-                  <Link href="/account" className={footerLink}>
-                    <span className="h-px w-0 bg-accent transition-all duration-300 group-hover:mr-1.5 group-hover:w-2.5" />
-                    {t.footer.trackAccount}
-                  </Link>
-                </li>
-              </ul>
-            </div>
+              ))}
+              <li>
+                <Link href="/shop" className={footerLink}>
+                  {t.footer.allPieces}
+                </Link>
+              </li>
+            </ul>
+          </nav>
 
-            {/* Client care (information only) */}
-            <div className="col-span-1 md:col-span-2">
-              <div className={columnTitle}>
-                <span className="h-px w-4 bg-accent" />
-                {t.footer.clientCareTitle}
-              </div>
-              <ul className="space-y-2.5 text-xs text-ink-subtle">
-                {[t.footer.deliveryRates, t.footer.doorstepCheck, t.footer.siliconeComfort, t.footer.careInstructions].map(
-                  (item) => (
-                    <li key={item} className="flex items-start gap-2">
-                      <span className="mt-[7px] h-1 w-1 shrink-0 rounded-full bg-accent/70" />
-                      <span>{item}</span>
-                    </li>
-                  )
-                )}
-              </ul>
-            </div>
-
-            {/* Payment methods */}
-            <div className="col-span-2 md:col-span-3">
-              <div className={columnTitle}>
-                <span className="h-px w-4 bg-accent" />
-                {t.checkout.paymentMethod}
-              </div>
-              <div className="grid gap-2 text-[11px] font-medium">
-                <div className="flex items-center justify-between rounded-xl border border-pink-900/60 bg-pink-950/40 px-3.5 py-2.5 text-pink-200">
-                  <span className="flex items-center gap-2">
-                    <span className="h-2 w-2 rounded-full bg-pink-400" />
-                    <span>bKash Payment</span>
-                  </span>
-                  <span className="rounded-full bg-pink-400/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-pink-300">
-                    Preferred
-                  </span>
-                </div>
-                <div className="flex items-center justify-between rounded-xl border border-night-line-strong bg-night-raised px-3.5 py-2.5 text-ink-subtle">
-                  <span className="flex items-center gap-2">
-                    <Truck className="w-4 h-4 text-ink-subtle" />
-                    <span>Cash on Delivery (COD)</span>
-                  </span>
-                  <span className="rounded-full bg-canvas/5 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-ink-muted">
-                    Available
-                  </span>
-                </div>
-              </div>
-            </div>
+          <div className="col-span-1 md:col-span-3">
+            <h2 className={columnTitle}>{t.footer.clientCareTitle}</h2>
+            <ul className="space-y-2.5 text-sm text-ink-subtle">
+              <li>
+                <Link href="/account" className={footerLink}>
+                  {t.footer.trackAccount}
+                </Link>
+              </li>
+              <li className="text-xs leading-relaxed">{t.footer.deliveryRates}</li>
+            </ul>
           </div>
         </div>
       </div>
 
-      {/* Oversized wordmark */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none select-none overflow-hidden text-center font-serif-display font-extrabold leading-[0.8] tracking-[0.14em] pl-[0.14em] text-[24vw] lg:text-[220px] text-transparent [-webkit-text-stroke:1px_var(--store-night-line-strong)]"
-      >
-        MELO
-      </div>
-
-      {/* Bottom bar (extra bottom space on mobile so the chat button never covers it) */}
-      <div className="relative border-t border-night-line bg-night">
-        <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 pt-5 pb-24 lg:pb-5 text-[11px] text-ink-subtle">
-          <div>{t.footer.copyright}</div>
-          <Link
-            href="/shop"
-            className="group inline-flex items-center gap-1.5 uppercase tracking-[0.16em] font-semibold text-accent-soft hover:text-canvas transition"
-          >
-            {t.catalog.breadcrumb}
-            <ArrowUpRight className="w-3.5 h-3.5 text-accent transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
-          </Link>
+      {/* Bottom bar, kept to the left so the floating chat buttons never cover it */}
+      <div className="border-t border-night-line">
+        <div className="mx-auto flex max-w-7xl flex-col-reverse items-center gap-x-8 gap-y-3 px-4 pb-24 pt-5 text-xs text-ink-subtle sm:flex-row sm:px-6 lg:px-8 lg:pb-5">
+          <div>
+            © {new Date().getFullYear()} {t.footer.copyright}
+          </div>
+          {activeSocialAndCustomLinks.length > 0 && (
+            <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+              {activeSocialAndCustomLinks.map((item) => (
+                <li key={item.key}>
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 transition hover:text-canvas"
+                  >
+                    {item.label}
+                    <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       </div>
     </footer>
