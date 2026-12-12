@@ -338,6 +338,8 @@ export const EN = {
       passwordLabel: 'Password',
       verifying: 'Verifying Credentials...',
       signInBtn: 'Sign In to Admin Panel',
+      invalidCredentials: 'Wrong admin email or password. Please check and try again.',
+      serverUnavailable: 'The server could not check your sign-in (it cannot read the admin list). If you run the site yourself, add SUPABASE_SERVICE_ROLE_KEY to .env.local (or Vercel) and restart it.',
       returnStorefront: 'Return to Storefront',
     },
     metrics: {

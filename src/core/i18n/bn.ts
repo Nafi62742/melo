@@ -340,6 +340,8 @@ export const BN: TranslationType = {
       passwordLabel: 'পাসওয়ার্ড',
       verifying: 'তথ্য যাচাই করা হচ্ছে...',
       signInBtn: 'অ্যাডমিন প্যানেলে প্রবেশ করুন',
+      invalidCredentials: 'অ্যাডমিন ইমেইল বা পাসওয়ার্ড ভুল। আবার দেখে চেষ্টা করুন।',
+      serverUnavailable: 'সার্ভার আপনার সাইন-ইন যাচাই করতে পারেনি (অ্যাডমিন তালিকা পড়তে পারছে না)। নিজে সাইট চালালে .env.local (বা Vercel)-এ SUPABASE_SERVICE_ROLE_KEY যোগ করে আবার চালু করুন।',
       returnStorefront: 'স্টোরফ্রন্টে ফিরে যান',
     },
     metrics: {

@@ -8,6 +8,9 @@
 import { supabaseClient } from './supabase.client';
 
 export const ADMIN_AUTH_CHANGED_EVENT = 'melo-admin-auth-changed';
+
+/** Outcome of an admin sign-in attempt. */
+export type AdminLoginResult = 'ok' | 'invalid' | 'unavailable';
 const ADMIN_SESSION_KEY = 'melo_admin_authenticated';
 // Shown in the admin top bar and blocked from customer sign-up. Not a secret: no admin
 // password lives in browser code; `/api/admin/login` checks it on the server.
@@ -62,6 +65,14 @@ export class AdminRepository {
 
   /** Asks `POST /api/admin/login` to check the credentials on the server; false on any failure. */
   async verifyCredentials(email: string, password: string): Promise<boolean> {
+    return (await this.checkCredentials(email, password)) === 'ok';
+  }
+
+  /**
+   * Same check, with the reason it failed: 'invalid' (wrong email or password, or a bad request)
+   * or 'unavailable' (the server could not check, e.g. no service key, or it can't be reached).
+   */
+  async checkCredentials(email: string, password: string): Promise<AdminLoginResult> {
     try {
       const res = await fetch('/api/admin/login', {
         method: 'POST',
@@ -69,9 +80,10 @@ export class AdminRepository {
         body: JSON.stringify({ email, password }),
         cache: 'no-store',
       });
-      return res.ok;
+      if (res.ok) return 'ok';
+      return res.status === 400 || res.status === 401 ? 'invalid' : 'unavailable';
     } catch {
-      return false;
+      return 'unavailable';
     }
   }
 

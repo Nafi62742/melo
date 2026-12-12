@@ -501,16 +501,16 @@ export function AdminFeature({
     setIsCheckingAuth(true);
     setLoginError(null);
 
-    const isValid = await adminService.login(loginId, loginPass);
+    const result = await adminService.loginWithResult(loginId, loginPass);
     setIsCheckingAuth(false);
 
-    if (isValid) {
+    if (result === 'ok') {
       setIsAuthenticated(true);
       setLoginError(null);
       setOrders(orderService.getOrders());
       setProducts([...productService.getAllProducts()]);
     } else {
-      setLoginError('Invalid admin ID or password. Please check your credentials.');
+      setLoginError(result === 'unavailable' ? t.admin.login.serverUnavailable : t.admin.login.invalidCredentials);
     }
   };
 
