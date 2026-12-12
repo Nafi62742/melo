@@ -32,6 +32,10 @@ export const BN: TranslationType = {
   nav: {
     home: 'হোম',
     shop: 'সব কালেকশন',
+    shopMenu: 'শপ',
+    shopByCategory: 'ক্যাটাগরি অনুযায়ী কিনুন',
+    allProducts: 'সব পণ্য',
+    items: 'টি পণ্য',
     earrings: 'কানের দুল',
     rings: 'আংটি',
     bracelets: 'ব্রেসলেট',

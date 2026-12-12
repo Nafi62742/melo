@@ -28,6 +28,7 @@ import { ProductCard } from '@/shared/product-card/product-card.component';
 import { QuickViewModal } from '@/shared/quick-view-modal/quick-view-modal.component';
 import { useI18n } from '@/core/i18n/i18n.context';
 import { initRevealObserver } from '@/core/utils/reveal.util';
+import { storeThemeForCategory } from '@/core/utils/store-theme.util';
 import { Sparkles, ArrowRight, ShieldCheck, Truck, Heart, Gem } from 'lucide-react';
 
 interface DisplayCategory {
@@ -166,7 +167,7 @@ export function HomeFeature() {
   }, [activeTab]);
 
   return (
-    <div className="flex flex-col pb-20">
+    <div className="flex flex-col pb-20" data-store-theme={storeThemeForCategory(activeTab)}>
       {/* 1. Asymmetric Split Editorial Hero (Wix Studio + Blingg 04 + Deweler Fusion) */}
       <section className="relative overflow-hidden bg-gradient-to-b from-muted/80 via-canvas to-canvas pt-6 pb-14 md:pt-14 md:pb-24">
         {/* Soft background shapes */}

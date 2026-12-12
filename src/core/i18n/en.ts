@@ -30,6 +30,10 @@ export const EN = {
   nav: {
     home: 'Home',
     shop: 'Shop All',
+    shopMenu: 'Shop',
+    shopByCategory: 'Shop by category',
+    allProducts: 'All products',
+    items: 'items',
     earrings: 'Earrings',
     rings: 'Rings',
     bracelets: 'Bracelets',
