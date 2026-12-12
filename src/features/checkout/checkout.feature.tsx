@@ -2,8 +2,8 @@
 
 /**
  * Checkout flow for `/checkout`: gates ordering behind customer sign-in, refreshes bag prices and
- * stock from Supabase before submission, saves orders via `orderService` (`/api/orders`),
- * decrements stock, and fires a non-blocking invoice request (`/api/send-invoice`).
+ * stock from Supabase before submission, and places the order through `orderService.placeOrder`
+ * (`/api/orders`), which prices it, takes the stock and sends the invoice email on the server.
  */
 
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
@@ -320,15 +320,6 @@ function CheckoutContent() {
     if (placedOrder.trxId) {
       void customerService.addTrxIdToCustomer(phone, placedOrder.trxId);
     }
-
-    // 4. Trigger automated email invoice in background (safe, inactive by default until Gmail credentials are set)
-    void fetch('/api/send-invoice', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order: placedOrder }),
-    }).catch(() => {
-      // Background non-blocking call: checkout never fails if email is inactive or offline
-    });
 
     setCompletedOrder(placedOrder);
     clearCart();

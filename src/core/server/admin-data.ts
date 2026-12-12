@@ -6,6 +6,8 @@
 
 import { normalizeDeliverySettings } from '@/core/utils/delivery.util';
 import { supabaseRequest } from './supabase-admin';
+import { linkOrderToCustomer, refreshStatsForOrder } from './customer-orders';
+import type { Order } from '@/core/models/order.model';
 
 /** Result of an admin data call. `status` is the HTTP status the route should answer with. */
 export type AdminDataResult<T = never> = { ok: true; data?: T } | { ok: false; status: number; error: string };
@@ -347,6 +349,8 @@ export async function insertAdminOrder(raw: unknown): Promise<AdminDataResult> {
       }))
     ),
   }).catch(() => undefined);
+  // Link the customer (or create a guest profile) and recount their stats.
+  await linkOrderToCustomer(row as unknown as Order);
   return { ok: true };
 }
 
@@ -362,6 +366,8 @@ export async function patchOrder(id: string, raw: unknown): Promise<AdminDataRes
   });
   if (!res.ok) return dbFail('Saving', res);
   const rows = (await res.json()) as unknown[];
+  // Cancelling (or un-cancelling) changes the customer's order count and money spent.
+  if ('status' in cleaned.row && rows.length > 0) await refreshStatsForOrder(id);
   return { ok: true, data: { found: rows.length > 0 } };
 }
 

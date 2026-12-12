@@ -1,6 +1,7 @@
 /**
- * Customer repository: persists customer profiles in `public.customers` and `localStorage`,
- * and delegates login/registration to `/api/customer/*`. Never selects or sends `customers.password`.
+ * Customer repository: keeps the signed-in profile in `localStorage`. Every database read or write
+ * goes through the server (`/api/customer/*`, `/api/admin/customers`); the browser never touches
+ * `public.customers` directly and never sees `customers.password`.
  */
 
 import { CustomerProfile } from '../models/customer.model';
@@ -10,10 +11,6 @@ import { supabaseClient } from './supabase.client';
 
 const CURRENT_CUSTOMER_KEY = 'melo_current_customer';
 const CUSTOMERS_LIST_KEY = 'melo_customers_list';
-
-/** Columns the browser may read. `password` is never selected or sent from the browser. */
-const PUBLIC_COLUMNS =
-  'id,phone,email,full_name,default_address,delivery_zone,total_orders,total_spent,saved_trx_ids,created_at';
 
 interface CustomerRow {
   id?: string;
@@ -193,37 +190,14 @@ export class CustomerRepository {
     }
   }
 
-  /**
-   * Saves profile fields and order stats. The password column is left out of the payload,
-   * so an existing password is never changed or cleared from here.
-   */
-  async upsertInDb(customer: CustomerProfile): Promise<CustomerProfile | null> {
+  /** The signed-in customer's profile from `/api/customer/me` (fresh order stats), or `null`. */
+  async fetchMeFromDb(): Promise<CustomerProfile | null> {
     if (!supabaseClient.isConfigured()) return null;
     try {
-      const payload: CustomerRow = {
-        phone: customer.phone,
-        email: customer.email || null,
-        full_name: customer.fullName,
-        default_address: customer.defaultAddress,
-        delivery_zone: customer.deliveryZone,
-        total_orders: customer.totalOrders ?? 0,
-        total_spent: customer.totalSpent ?? 0,
-        saved_trx_ids: customer.savedTrxIds,
-        updated_at: new Date().toISOString(),
-      };
-      const res = await fetch(
-        `${supabaseClient.baseUrl}/rest/v1/customers?on_conflict=phone&select=${PUBLIC_COLUMNS}`,
-        {
-          method: 'POST',
-          headers: supabaseClient.getHeaders({
-            Prefer: 'resolution=merge-duplicates,return=representation',
-          }),
-          body: JSON.stringify(payload),
-        }
-      );
+      const res = await fetch('/api/customer/me', { cache: 'no-store' });
       if (!res.ok) return null;
-      const rows = (await res.json()) as CustomerRow[];
-      return rows[0] ? fromRow(rows[0], customer) : null;
+      const data = (await res.json()) as { customer?: CustomerProfile };
+      return data.customer ?? null;
     } catch {
       return null;
     }
@@ -236,26 +210,6 @@ export class CustomerRepository {
     return res.ok && Array.isArray(res.data) ? res.data.map((r) => fromRow(r)) : null;
   }
 
-  /** Fetches one customer profile by phone (excluding `password`) from Supabase, or `null` if missing/unavailable. */
-  async findByPhoneInDb(phone: string): Promise<CustomerProfile | null> {
-    if (!supabaseClient.isConfigured()) return null;
-    try {
-      const res = await fetch(
-        `${supabaseClient.baseUrl}/rest/v1/customers?phone=eq.${encodeURIComponent(
-          phone.trim()
-        )}&select=${PUBLIC_COLUMNS}`,
-        {
-          headers: supabaseClient.getHeaders(),
-          cache: 'no-store',
-        }
-      );
-      if (!res.ok) return null;
-      const rows = (await res.json()) as CustomerRow[];
-      return rows[0] ? fromRow(rows[0]) : null;
-    } catch {
-      return null;
-    }
-  }
 }
 
 export const customerRepository = new CustomerRepository();

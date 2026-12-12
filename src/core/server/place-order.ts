@@ -5,6 +5,8 @@
  * - reads current prices, stock and delivery settings from the database,
  * - recalculates subtotal, delivery, COD fee and total, and refuses the order if the total the
  *   customer saw is different,
+ * - links the order to the customer (creating a guest profile if needed) and recounts their stats,
+ * - sends the invoice email when that feature is on,
  * - takes the stock and saves the order in one locked database step (`place_order`, from
  *   `supabase/sql/06_secure_orders.sql`). Until that script has run, it falls back to taking the
  *   stock product by product (compare-and-set, undone if anything fails) and inserting the order.
@@ -16,6 +18,9 @@ import { normalizeDeliverySettings } from '@/core/utils/delivery.util';
 import { ORDER_NUMBER_PATTERN } from '@/core/utils/order-number.util';
 import { priceOrder, RequestedLine, MAX_ORDER_LINES } from './order-pricing';
 import { isSupabaseServerConfigured, supabaseRequest } from './supabase-admin';
+import { normalizeBdPhone } from '@/core/utils/customer-validation.util';
+import { linkOrderToCustomer } from './customer-orders';
+import { sendOrderInvoice } from './order-invoice';
 
 export type OrderRejection = 'bad_request' | 'missing_product' | 'out_of_stock' | 'price_changed' | 'total_changed' | 'server_error';
 
@@ -62,13 +67,13 @@ export function cleanOrderRequest(raw: unknown): CleanRequest | null {
   const id = text(raw.id, 60);
   const orderNumber = text(raw.orderNumber, 30);
   const fullName = text(c.fullName, 30);
-  const phone = text(c.phone, 20).replace(/[\s-]/g, '');
+  const phone = normalizeBdPhone(text(c.phone, 20)) ?? '';
   const address = text(c.address, 250);
   const deliveryZone = c.deliveryZone as DeliveryZone;
   const paymentMethod = raw.paymentMethod as PaymentMethod;
   const expectedTotal = raw.total;
   if (!ORDER_ID.test(id) || !ORDER_NUMBER_PATTERN.test(orderNumber)) return null;
-  if (!fullName || !/^\+?\d{10,14}$/.test(phone) || address.length < 5) return null;
+  if (!fullName || !phone || address.length < 5) return null;
   if (!ZONES.includes(deliveryZone) || !METHODS.includes(paymentMethod)) return null;
   if (typeof expectedTotal !== 'number' || !Number.isFinite(expectedTotal)) return null;
   if (raw.items.length === 0 || raw.items.length > MAX_ORDER_LINES) return null;
@@ -274,18 +279,28 @@ export async function placeOrder(raw: unknown): Promise<PlaceOrderResult> {
         p_items: priced.lines.map((l) => ({ productId: l.product.id, quantity: l.quantity, unitPrice: l.product.priceBDT })),
       }),
     });
+    let placed: PlaceOrderResult;
     if (rpc.ok) {
       const data = (await rpc.json()) as { stock?: Record<string, number> };
-      return { ok: true, order, stock: data.stock ?? {} };
+      placed = { ok: true, order, stock: data.stock ?? {} };
+    } else {
+      const body = (await rpc.json().catch(() => ({}))) as { code?: string; message?: string };
+      // PGRST202: the function does not exist yet (06_secure_orders.sql not run).
+      if (rpc.status === 404 || body.code === 'PGRST202') {
+        placed = await placeWithoutDbFunction(order);
+      } else {
+        const known = body.message ? parseDbRejection(body.message) : null;
+        if (known) return reject(409, known.code, { productId: known.productId });
+        console.error(`[orders] place_order failed (${rpc.status}): ${body.message ?? ''}`);
+        return reject(502, 'server_error');
+      }
     }
-
-    const body = (await rpc.json().catch(() => ({}))) as { code?: string; message?: string };
-    // PGRST202: the function does not exist yet (06_secure_orders.sql not run).
-    if (rpc.status === 404 || body.code === 'PGRST202') return placeWithoutDbFunction(order);
-    const known = body.message ? parseDbRejection(body.message) : null;
-    if (known) return reject(409, known.code, { productId: known.productId });
-    console.error(`[orders] place_order failed (${rpc.status}): ${body.message ?? ''}`);
-    return reject(502, 'server_error');
+    if (placed.ok && !placed.offline) {
+      const customerId = await linkOrderToCustomer(placed.order);
+      if (customerId) placed.order.customerId = customerId;
+      await sendOrderInvoice(placed.order);
+    }
+    return placed;
   } catch (err) {
     console.error('[orders] Unexpected error:', err instanceof Error ? err.message : err);
     return reject(502, 'server_error');

@@ -59,7 +59,7 @@ function AccountContent() {
   const { t } = useI18n();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams?.get('redirect');
-  const initialQuery = searchParams?.get('orderNumber') || searchParams?.get('phone') || '';
+  const initialQuery = searchParams?.get('orderNumber') || '';
 
   const [customer, setCustomer] = useState<CustomerProfile | null>(() =>
     customerService.getCurrentCustomer()
@@ -91,27 +91,23 @@ function AccountContent() {
   const [lookupResults, setLookupResults] = useState<Order[]>([]);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
-  // Pull latest orders from Supabase for the signed-in customer or an incoming URL lookup query
+  // The signed-in customer's own orders come from the server; a link with ?orderNumber= tracks one order.
+  const customerPhone = customer?.phone;
   useEffect(() => {
-    if (!customer) {
+    if (!customerPhone) {
       if (initialQuery) {
-        void orderService.syncFromDatabase().then(() => {
-          const found = orderService.trackOrders(initialQuery);
-          if (found.length > 0) {
-            setLookupResults(found);
-          }
+        void orderService.trackOnServer(initialQuery).then((found) => {
+          if (found && found.length > 0) setLookupResults(found);
         });
       }
       return;
     }
-
-    const loadCustomerOrders = async () => {
-      await orderService.syncFromDatabase();
-      const matched = orderService.getOrdersByPhone(customer.phone);
-      setOrders(matched);
-    };
-    void loadCustomerOrders();
-  }, [customer, initialQuery]);
+    void orderService.fetchMyOrders(customerPhone).then(setOrders);
+    // Order count and money spent are kept by the server.
+    void customerService.refreshCurrentCustomer().then((fresh) => {
+      if (fresh && fresh.phone === customerPhone) setCustomer(fresh);
+    });
+  }, [customerPhone, initialQuery]);
 
   const handleAuthenticated = (signedIn: CustomerProfile, mode: AuthMode) => {
     setCustomer(signedIn);
@@ -129,23 +125,20 @@ function AccountContent() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleSaveOrderTrx = async (orderId: string) => {
-    const val = editingOrderTrx[orderId]?.trim().toUpperCase();
+  const handleSaveOrderTrx = async (order: Order) => {
+    const val = editingOrderTrx[order.id]?.trim().toUpperCase();
     if (!val) return;
-    orderService.updateOrderTrxId(orderId, val, customer?.phone);
-    if (customer?.phone) {
-      await customerService.addTrxIdToCustomer(customer.phone, val);
+    const result = await orderService.addOrderTrxId(order.orderNumber, val);
+    if (result === 'ok') {
+      if (customer?.phone) await customerService.addTrxIdToCustomer(customer.phone, val);
+      const update = (list: Order[]) => list.map((o) => (o.id === order.id ? { ...o, trxId: val } : o));
+      setOrders(update);
+      setLookupResults(update);
+      setEditingOrderTrx({ ...editingOrderTrx, [order.id]: '' });
     }
-    await orderService.syncFromDatabase();
-    if (customer?.phone) {
-      setOrders(orderService.getOrdersByPhone(customer.phone));
-    }
-    // Also update lookupResults if present
-    setLookupResults((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, trxId: val } : o))
+    setToastMessage(
+      result === 'ok' ? t.account.trxSaved.replace('{trx}', val) : result === 'not_allowed' ? t.account.trxNotAllowed : t.account.trackUnavailable
     );
-    setEditingOrderTrx({ ...editingOrderTrx, [orderId]: '' });
-    setToastMessage(`bKash TrxID ${val} submitted for verification!`);
     setTimeout(() => setToastMessage(null), 3500);
   };
 
@@ -156,14 +149,11 @@ function AccountContent() {
     const q = lookupOrderNo.trim();
     if (!q) return;
 
-    await orderService.syncFromDatabase();
-    const found = orderService.trackOrders(q);
-    if (found.length > 0) {
+    const found = await orderService.trackOnServer(q);
+    if (found && found.length > 0) {
       setLookupResults(found);
     } else {
-      setLookupError(
-        'No orders found matching that Order Number or Phone Number. Please check your reference or sign in.'
-      );
+      setLookupError(found ? t.account.trackNotFound : t.account.trackUnavailable);
     }
   };
 
@@ -219,7 +209,7 @@ function AccountContent() {
               order={order}
               editingTrx={editingOrderTrx[order.id] || ''}
               onChangeTrx={(val) => setEditingOrderTrx({ ...editingOrderTrx, [order.id]: val })}
-              onSaveTrx={() => void handleSaveOrderTrx(order.id)}
+              onSaveTrx={() => void handleSaveOrderTrx(order)}
             />
           ))}
         </div>
@@ -395,7 +385,7 @@ function AccountContent() {
                   order={order}
                   editingTrx={editingOrderTrx[order.id] || ''}
                   onChangeTrx={(val) => setEditingOrderTrx({ ...editingOrderTrx, [order.id]: val })}
-                  onSaveTrx={() => void handleSaveOrderTrx(order.id)}
+                  onSaveTrx={() => void handleSaveOrderTrx(order)}
                 />
               ))
             )}
@@ -478,7 +468,8 @@ function OrderTrackingDisplayCard({
   const style = STATUS_STYLES[order.status] ?? STATUS_STYLES.pending;
   const trxInputId = `trx-${order.id}`;
   // A TrxID can be added or corrected until the payment is verified; not on cancelled orders.
-  const canEditTrx = order.status !== 'cancelled' && order.paymentStatus !== 'verified';
+  // Same rule as the server (/api/orders/payment): unpaid bKash orders only.
+  const canEditTrx = order.paymentMethod === 'bkash' && order.status !== 'cancelled' && order.paymentStatus !== 'verified';
 
   return (
     <article className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">

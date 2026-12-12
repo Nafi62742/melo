@@ -77,29 +77,39 @@ export class OrderRepository {
     }
   }
 
-  /**
-   * Fetches all orders newest first, or `null` if unavailable. The admin dashboard reads them
-   * through `/api/admin/orders`; the account page still reads them directly until
-   * `/api/customer/orders` exists.
-   */
+  /** Every order, newest first, through `/api/admin/orders` (admin only), or `null`. */
   async fetchAllFromDb(): Promise<Order[] | null> {
-    if (!supabaseClient.isConfigured()) return null;
-    if (adminRepository.isSessionAuthenticated()) {
-      const res = await adminApi<Order[]>('/api/admin/orders', 'GET');
-      return res.ok && Array.isArray(res.data) ? res.data : null;
-    }
+    if (!supabaseClient.isConfigured() || !adminRepository.isSessionAuthenticated()) return null;
+    const res = await adminApi<Order[]>('/api/admin/orders', 'GET');
+    return res.ok && Array.isArray(res.data) ? res.data : null;
+  }
+
+  /** The signed-in customer's own orders through `/api/customer/orders`. */
+  async fetchMyOrdersFromDb(): Promise<Order[] | 'offline' | null> {
     try {
-      const res = await fetch(
-        `${supabaseClient.baseUrl}/rest/v1/orders?select=*&order=createdAt.desc`,
-        {
-          headers: supabaseClient.getHeaders(),
-          cache: 'no-store',
-        }
-      );
+      const res = await fetch('/api/customer/orders', { cache: 'no-store' });
       if (!res.ok) return null;
-      return (await res.json()) as Order[];
+      const data = (await res.json()) as { orders?: Order[]; offline?: boolean };
+      if (data.offline) return 'offline';
+      return Array.isArray(data.orders) ? data.orders : null;
     } catch {
       return null;
+    }
+  }
+
+  /** Public tracking by order number or courier tracking number (customer details come back masked). */
+  async trackInDb(query: string): Promise<{ status: 'ok'; order: Order | null } | { status: 'offline' } | { status: 'error' }> {
+    try {
+      const res = await fetch('/api/orders/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query }),
+      });
+      if (!res.ok) return { status: 'error' };
+      const data = (await res.json()) as { order?: Order | null; offline?: boolean };
+      return data.offline ? { status: 'offline' } : { status: 'ok', order: data.order ?? null };
+    } catch {
+      return { status: 'error' };
     }
   }
 
@@ -138,24 +148,6 @@ export class OrderRepository {
   async insertInDb(order: Order): Promise<boolean> {
     if (!supabaseClient.isConfigured() || !adminRepository.isSessionAuthenticated()) return false;
     return (await adminApi('/api/admin/orders', 'POST', { order })).ok;
-  }
-
-  /** Links a valid UUID customer record to an existing order row in Supabase. */
-  async updateCustomerIdInDb(orderId: string, customerId: string): Promise<boolean> {
-    if (!supabaseClient.isConfigured() || !isValidUuid(customerId)) return false;
-    try {
-      const res = await fetch(
-        `${supabaseClient.baseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}`,
-        {
-          method: 'PATCH',
-          headers: supabaseClient.getHeaders(),
-          body: JSON.stringify({ customerId }),
-        }
-      );
-      return res.ok;
-    } catch {
-      return false;
-    }
   }
 
   /** Changes the order status through `/api/admin/orders/[id]`, stamping `dispatchedAt` or `deliveredAt` when applicable. */
@@ -200,28 +192,20 @@ export class OrderRepository {
     return (await adminApi(adminPath('orders', orderId), 'PATCH', { fields: { paymentStatus } })).ok;
   }
 
-  /** Patches `trxId` (and optional `bkashSenderNumber`) on an order row in Supabase. */
-  async updateTrxIdInDb(
-    orderId: string,
-    trxId: string,
-    bkashSenderNumber?: string
-  ): Promise<boolean> {
-    if (!supabaseClient.isConfigured()) return false;
+  /** Adds a bKash TrxID through `/api/orders/payment` (the server checks who may change it). */
+  async submitTrxId(orderNumber: string, trxId: string): Promise<'ok' | 'offline' | 'not_allowed' | 'error'> {
     try {
-      const res = await fetch(
-        `${supabaseClient.baseUrl}/rest/v1/orders?id=eq.${encodeURIComponent(orderId)}`,
-        {
-          method: 'PATCH',
-          headers: supabaseClient.getHeaders(),
-          body: JSON.stringify({
-            trxId,
-            ...(bkashSenderNumber ? { bkashSenderNumber } : {}),
-          }),
-        }
-      );
-      return res.ok;
+      const res = await fetch('/api/orders/payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderNumber, trxId }),
+      });
+      if (res.status === 403 || res.status === 404) return 'not_allowed';
+      if (!res.ok) return 'error';
+      const data = (await res.json()) as { offline?: boolean };
+      return data.offline ? 'offline' : 'ok';
     } catch {
-      return false;
+      return 'error';
     }
   }
 }
