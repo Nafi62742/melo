@@ -25,6 +25,7 @@ import {
   toProfile,
   updateCustomer,
 } from './customer-store';
+import { isLocalDevelopment } from './supabase-admin';
 
 /** Discriminated result of server-side login or registration (`offline` when Supabase is unconfigured). */
 export type AuthOutcome<F extends string> =
@@ -68,7 +69,15 @@ export async function loginCustomer(identifier: string, password: string): Promi
     return isDemoLogin(phone, email, password) ? { status: 'ok', customer: DEMO_PROFILE } : { status: 'offline' };
   }
 
-  const row = email ? await findCustomerByEmail(email) : phone ? await findCustomerByPhone(phone) : null;
+  let row: Awaited<ReturnType<typeof findCustomerByEmail>>;
+  try {
+    row = email ? await findCustomerByEmail(email) : phone ? await findCustomerByPhone(phone) : null;
+  } catch (error) {
+    // Local development without a database connection: behave as if no database is set up
+    // (demo account, or accounts saved in this browser). A production build reports the error.
+    if (!isLocalDevelopment()) throw error;
+    return isDemoLogin(phone, email, password) ? { status: 'ok', customer: DEMO_PROFILE } : { status: 'offline' };
+  }
   if (!row) {
     return isDemoLogin(phone, email, password) ? { status: 'ok', customer: DEMO_PROFILE } : { status: 'unauthorized' };
   }
@@ -107,7 +116,14 @@ export async function registerCustomer(input: RegistrationRequest): Promise<Auth
     password: await hashPassword(input.password),
   };
 
-  const byPhone = await findCustomerByPhone(phone);
+  let byPhone: Awaited<ReturnType<typeof findCustomerByPhone>>;
+  try {
+    byPhone = await findCustomerByPhone(phone);
+  } catch (error) {
+    // Local development without a database connection: register in this browser instead
+    if (!isLocalDevelopment()) throw error;
+    return { status: 'offline' };
+  }
   // A row with a password is a real account: registering again must not take it over.
   // A row without one was created from a guest order, so the customer can claim it.
   if (byPhone?.password) {

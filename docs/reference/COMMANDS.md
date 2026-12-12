@@ -17,6 +17,7 @@ npm run dev
 
 ### Second Copy With the Database Off (safe testing)
 Runs a copy on port 3100 that never touches Supabase, next to a normal `npm run dev`. Every save stays in that browser. Sign in with the offline admin login in `src/core/server/admin-auth.ts` (it works only while no database is configured).
+* **No internet / Supabase down while running `npm run dev`:** admin sign-in falls back to the same offline login, and customer sign-in falls back to the demo account or accounts saved in this browser. Supabase requests give up after 8 seconds. A production build (Vercel, `npm start`) never uses these fallbacks.
 ```powershell
 $env:NEXT_PUBLIC_SUPABASE_URL=""; $env:NEXT_PUBLIC_SUPABASE_ANON_KEY=""; $env:SUPABASE_SERVICE_ROLE_KEY=""; $env:NEXT_DIST_DIR=".next-offline"; npx next dev -p 3100
 ```

@@ -17,6 +17,15 @@ function config(): SupabaseServerConfig | null {
   return url && key ? { url, key } : null;
 }
 
+/**
+ * True outside a production build (`npm run dev`, tests). Offline sign-in fallbacks are only
+ * allowed here, so the deployed site never accepts them when its database is down.
+ */
+export const isLocalDevelopment = (): boolean => process.env.NODE_ENV !== 'production';
+
+/** How long one Supabase request may take before it counts as unreachable. */
+const REQUEST_TIMEOUT_MS = 8000;
+
 /** True when a Supabase URL and a server or public key are set. */
 export const isSupabaseServerConfigured = (): boolean => config() !== null;
 
@@ -26,6 +35,8 @@ export async function supabaseRequest(path: string, init: RequestInit = {}): Pro
   if (!cfg) throw new Error('Supabase is not configured');
   return fetch(`${cfg.url}/rest/v1/${path}`, {
     ...init,
+    // Without a time limit a request to an unreachable host can hang for minutes
+    signal: init.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     cache: 'no-store',
     headers: {
       'Content-Type': 'application/json',

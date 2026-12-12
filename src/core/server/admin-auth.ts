@@ -5,7 +5,7 @@
  */
 
 import { hashPassword, verifyPassword } from './passwords';
-import { isSupabaseServerConfigured, supabaseRequest as request } from './supabase-admin';
+import { isLocalDevelopment, isSupabaseServerConfigured, supabaseRequest as request } from './supabase-admin';
 
 interface AdminRow {
   id: string;
@@ -24,9 +24,9 @@ export type AdminLoginOutcome =
 const EMAIL_MAX = 200;
 const PASSWORD_MAX = 200;
 
-// Fallback sign-in for local development only: it is used when no database is configured
-// at all, so the admin panel can be opened offline. With a database, only `public.admins`
-// is checked, so changing the password there is enough to retire this one.
+// Fallback sign-in for local use: it works when no database is configured, and (in local
+// development only, never in a production build) when the database can't be reached or the
+// admin list can't be read. Whenever the database answers, only `public.admins` is checked.
 const OFFLINE_ADMIN_EMAIL = 'melo@gmail.com';
 const OFFLINE_ADMIN_PASSWORD = 'hippo#aurora';
 
@@ -57,15 +57,19 @@ export async function loginAdmin(rawEmail: string, rawPassword: string): Promise
     return { status: 'invalid' };
   }
 
+  const isOfflineAdmin = email === OFFLINE_ADMIN_EMAIL && password === OFFLINE_ADMIN_PASSWORD;
+  const offlineOk: AdminLoginOutcome = { status: 'ok', admin: { email, role: 'superadmin' } };
+
   if (!isSupabaseServerConfigured()) {
-    const ok = email === OFFLINE_ADMIN_EMAIL && password === OFFLINE_ADMIN_PASSWORD;
-    return ok ? { status: 'ok', admin: { email, role: 'superadmin' } } : { status: 'unauthorized' };
+    return isOfflineAdmin ? offlineOk : { status: 'unauthorized' };
   }
 
   let row: AdminRow | null;
   try {
     row = await findAdminByEmail(email);
   } catch {
+    // No connection, or the admins table is locked and the service key is missing
+    if (isLocalDevelopment() && isOfflineAdmin) return offlineOk;
     return { status: 'unavailable' };
   }
   if (!row) return { status: 'unauthorized' };
