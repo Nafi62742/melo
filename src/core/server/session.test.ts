@@ -66,12 +66,28 @@ describe('session tokens', () => {
     const token = createSessionToken('admin', 'owner@example.com') as string;
     env.NODE_ENV = 'production';
     env.SESSION_SECRET = 'short';
+    delete env.SUPABASE_SERVICE_ROLE_KEY;
     expect(isSessionConfigured()).toBe(false);
     expect(createSessionToken('admin', 'owner@example.com')).toBeNull();
     expect(verifySessionToken(token, 'admin')).toBeNull();
   });
 
+  it('signs with a key derived from the Supabase secret key when SESSION_SECRET is unset', () => {
+    env.NODE_ENV = 'production';
+    delete env.SESSION_SECRET;
+    env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-key-for-tests';
+    const token = createSessionToken('admin', 'owner@example.com') as string;
+    expect(token).toBeTruthy();
+    expect(verifySessionToken(token, 'admin')).not.toBeNull();
+    env.SUPABASE_SERVICE_ROLE_KEY = 'a-different-service-role-key';
+    expect(verifySessionToken(token, 'admin')).toBeNull();
+    // An explicit SESSION_SECRET still wins.
+    env.SESSION_SECRET = 'test-secret-that-is-long-enough';
+    expect(verifySessionToken(createSessionToken('admin', 'a@b.c') as string, 'admin')).not.toBeNull();
+  });
+
   it('uses a development secret outside production', () => {
+    delete env.SUPABASE_SERVICE_ROLE_KEY;
     delete env.SESSION_SECRET;
     const token = createSessionToken('customer', 'cust-1') as string;
     expect(verifySessionToken(token, 'customer')).not.toBeNull();
@@ -154,7 +170,8 @@ describe('guards and session routes', () => {
     expect(wrong.cookies.get(ADMIN_SESSION_COOKIE)).toBeUndefined();
   });
 
-  it('POST /api/admin/login refuses in production without SESSION_SECRET', async () => {
+  it('POST /api/admin/login refuses in production without any server secret', async () => {
+    delete env.SUPABASE_SERVICE_ROLE_KEY;
     delete env.SUPABASE_URL;
     delete env.NEXT_PUBLIC_SUPABASE_URL;
     env.NODE_ENV = 'production';

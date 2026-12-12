@@ -346,7 +346,7 @@ The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/infra/DATABASE_AND_C
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client + server | for DB | Supabase anon key |
 | `SUPABASE_URL` | server | optional | Overrides the URL in `/api/orders` |
 | `SUPABASE_SERVICE_ROLE_KEY` | server | optional (required for admin sign-in once `04_lock_admins.sql` is run) | Used by `/api/orders`, `/api/customer/*` and `/api/admin/*` instead of the anon key. **Never prefix with `NEXT_PUBLIC_`** |
-| `SESSION_SECRET` | server | required in production for admin sign-in | Signs the session cookies. At least 16 characters (`openssl rand -base64 32`). Without it, production refuses admin sign-in; local development uses a built-in development secret. **Never prefix with `NEXT_PUBLIC_`** |
+| `SESSION_SECRET` | server | optional | Signs the session cookies. At least 16 characters. When unset, a key derived from `SUPABASE_SERVICE_ROLE_KEY` is used, so production needs only that key; with neither, production refuses sign-in and local development uses a built-in development secret. Changing either key signs everyone out. **Never prefix with `NEXT_PUBLIC_`** |
 | `NEXT_PUBLIC_SITE_URL` | client + server | optional | `metadataBase` for OG tags (default `https://melo-bd.vercel.app`) |
 | `NEXT_PUBLIC_BKASH_NUMBER` | client | optional | Default bKash collection number |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | client | optional | Default WhatsApp link (`88017…`) |

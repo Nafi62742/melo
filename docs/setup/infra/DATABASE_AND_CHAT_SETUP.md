@@ -31,8 +31,8 @@ The store runs without a database (it uses the built-in catalogue plus browser `
    # Never prefix this with NEXT_PUBLIC_ and never commit it.
    SUPABASE_SERVICE_ROLE_KEY=
 
-   # Server-only: signs the admin and customer session cookies (openssl rand -base64 32).
-   # Required in production; local development works without it.
+   # Optional, server-only: signs the admin and customer session cookies. When empty, a key
+   # derived from SUPABASE_SERVICE_ROLE_KEY is used, so you can leave it out.
    SESSION_SECRET=
    ```
    Restart `npm run dev` after changing env vars.

@@ -27,7 +27,7 @@ export async function POST(request: Request) {
     case 'ok': {
       const response = NextResponse.json({ admin: result.admin });
       if (!setSessionCookie(response, 'admin', result.admin.email)) {
-        // SESSION_SECRET is missing in production: refuse rather than sign in without a session.
+        // No SESSION_SECRET or Supabase secret key in production: refuse rather than sign in without a session.
         return NextResponse.json({ error: 'Admin sign-in is not set up on the server.' }, { status: 503 });
       }
       clearSessionCookie(response, 'customer');

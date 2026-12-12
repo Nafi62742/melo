@@ -1,6 +1,8 @@
 /**
  * Signed session cookies for admins and customers (`melo_admin_session`, `melo_customer_session`).
- * A token is `<base64url JSON payload>.<base64url HMAC-SHA256>` signed with `SESSION_SECRET`.
+ * A token is `<base64url JSON payload>.<base64url HMAC-SHA256>` signed with `SESSION_SECRET`, or,
+ * when that is not set, with a key derived from `SUPABASE_SERVICE_ROLE_KEY` (so no extra setting
+ * is needed in Vercel).
  * The cookies are httpOnly, so browser scripts can neither read nor forge them. Server-only.
  */
 
@@ -27,17 +29,23 @@ const COOKIE_FOR: Record<SessionRole, string> = {
 };
 
 const MIN_SECRET_LENGTH = 16;
-// Used only outside production when SESSION_SECRET is unset, so `npm run dev` works without
+// Used only outside production when no server secret is set, so `npm run dev` works without
 // setup. Production refuses to create or accept sessions without a real secret.
 const DEV_SECRET = 'melo-local-development-session-secret';
 
 function secret(): string | null {
   const value = process.env.SESSION_SECRET || '';
   if (value.length >= MIN_SECRET_LENGTH) return value;
+  // No SESSION_SECRET: use a key derived from the Supabase secret key, which the server already
+  // needs and which never leaves it. Deriving (rather than using it as-is) keeps the two uses apart.
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  if (serviceKey.length >= MIN_SECRET_LENGTH) {
+    return createHmac('sha256', serviceKey).update('melo-session-signing-v1').digest('base64url');
+  }
   return process.env.NODE_ENV === 'production' ? null : DEV_SECRET;
 }
 
-/** True when sessions can be signed (a long enough `SESSION_SECRET`, or local development). */
+/** True when sessions can be signed (`SESSION_SECRET`, the Supabase secret key, or local development). */
 export const isSessionConfigured = (): boolean => secret() !== null;
 
 const sign = (data: string, key: string): string => createHmac('sha256', key).update(data).digest('base64url');
