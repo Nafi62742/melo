@@ -42,6 +42,7 @@ import { AdminLogin } from './components/admin-login';
 import { AdminMetrics } from './components/admin-metrics';
 import { AdminShell, type AdminNavGroup } from './components/admin-shell';
 import { AdminNotices, type AdminNoticeItem } from './components/admin-notices';
+import { AdminColorModeToggle, useAdminColorMode } from './components/admin-color-mode';
 import { AdminProductsTab, type StockFilterType, type PriceUpdate } from './tabs/products-tab';
 import type { ProductFormState } from './modals/product-modal';
 import type { AdminZoomImage } from './modals/image-zoom-modal';
@@ -129,6 +130,7 @@ export function AdminFeature({
   initialSection?: 'store' | 'orders' | 'customers' | 'operations';
 } = {}) {
   const { t } = useI18n();
+  const colorMode = useAdminColorMode();
   // Authentication State (delegated to AdminService -> AdminRepository)
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() =>
     adminService.isAuthenticated()
@@ -1312,6 +1314,11 @@ export function AdminFeature({
         <Database className="h-4 w-4 text-slate-500" />
         <span className="hidden xl:inline">{t.admin.header.syncToDb}</span>
       </button>
+      <AdminColorModeToggle
+        mode={colorMode.mode}
+        onToggle={colorMode.toggle}
+        labels={{ darkMode: t.admin.header.darkMode, lightMode: t.admin.header.lightMode }}
+      />
       <AdminNotices
         notices={adminNotices}
         pendingCount={pendingOrdersList.length}

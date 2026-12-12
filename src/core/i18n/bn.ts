@@ -287,6 +287,8 @@ export const BN: TranslationType = {
       localMode: 'লোকাল মোড',
       storefront: 'স্টোরফ্রন্ট ↗',
       signOut: 'সাইন আউট',
+      darkMode: 'ডার্ক মোড',
+      lightMode: 'লাইট মোড',
       storeManagement: 'স্টোর ম্যানেজমেন্ট',
       businessOperations: 'বিজনেস অপারেশনস (নন-স্টোর)',
       addNewPiece: 'নতুন পণ্য যোগ করুন',

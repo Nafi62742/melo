@@ -13,6 +13,14 @@ npm run dev
 * **Storefront:** [http://localhost:3000](http://localhost:3000)
 * **Admin Dashboard:** [http://localhost:3000/admin](http://localhost:3000/admin)
 * **On a phone (same Wi-Fi):** open `http://<this computer's IP>:3000`. Find the IP with `ipconfig getifaddr en0`. `next.config.ts` allows `192.168.*.*` and `10.*.*.*` through `allowedDevOrigins`. Without that setting, the page loads but no buttons work (menu, chat, bag), because Next.js blocks its dev scripts for other addresses. After changing `next.config.ts`, the dev server restarts by itself.
+* **Admin sign-in locally:** sessions use a built-in development secret, so no `SESSION_SECRET` is needed. `.env.local` must hold `SUPABASE_SERVICE_ROLE_KEY` once `04_lock_admins.sql` has been run; without it the server can no longer read the `admins` table and local admin sign-in fails.
+
+### Second Copy With the Database Off (safe testing)
+Runs a copy on port 3100 that never touches Supabase, next to a normal `npm run dev`. Every save stays in that browser. Sign in with the offline admin login in `src/core/server/admin-auth.ts` (it works only while no database is configured).
+```powershell
+$env:NEXT_PUBLIC_SUPABASE_URL=""; $env:NEXT_PUBLIC_SUPABASE_ANON_KEY=""; $env:SUPABASE_SERVICE_ROLE_KEY=""; $env:NEXT_DIST_DIR=".next-offline"; npx next dev -p 3100
+```
+Next.js may add `.next-offline/...` lines to `tsconfig.json` the first time; they can be removed.
 
 ### Production Build & Run
 ```bash

@@ -284,6 +284,8 @@ The footer, with the running total, stays visible. On phones the modal opens as 
 
 Admin colours and the shared button and input classes live in `admin.palette.ts` (`adminTheme`). The admin uses a neutral slate palette with sentence-case labels. The storefront palette appears only in the Homepage tab previews and the login screen.
 
+The admin has a light/dark switch in the top bar (`components/admin-color-mode.tsx`). It saves the choice in localStorage (`melo_admin_color_mode`) and sets `data-admin-mode="dark"` on `<html>` while the admin is open. `globals.css` then swaps the Tailwind colour variables inside `.admin-theme`: slate is flipped, colour tints become dark tints, `bg-white` becomes the dark surface, and dark slate buttons become blue. Components need no `dark:` classes, but new admin code should keep to Tailwind colour classes (not hex) so it switches too.
+
 ---
 
 ## 8. Shared Components (`src/shared/`)

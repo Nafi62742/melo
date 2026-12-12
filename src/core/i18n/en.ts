@@ -285,6 +285,8 @@ export const EN = {
       localMode: 'Local Mode',
       storefront: 'Storefront ↗',
       signOut: 'Sign Out',
+      darkMode: 'Dark mode',
+      lightMode: 'Light mode',
       storeManagement: 'Store Management',
       businessOperations: 'Business Operations (Non-Store)',
       addNewPiece: 'Add New Piece',
