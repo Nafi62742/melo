@@ -206,7 +206,7 @@ export function HomeFeature() {
                   href={hero.secondaryCtaLink || '/shop?category=earrings'}
                   className="inline-flex items-center justify-center gap-2 boutique-btn-outline px-5 sm:px-7 py-3.5"
                 >
-                  <span>{hero.secondaryCtaText || 'French Ear Clips'}</span>
+                  <span>{hero.secondaryCtaText || 'Browse categories'}</span>
                 </Link>
               </div>
 
@@ -330,7 +330,7 @@ export function HomeFeature() {
       </div>
 
       {/* 3. Tall Portrait Category Showcase (Blingg 04 / Jewelix Inspired) */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 w-full pt-14 md:pt-24">
+      <section id="categories" className="mx-auto max-w-7xl scroll-mt-28 px-4 sm:px-6 lg:px-8 w-full pt-14 md:pt-24">
         <div className="flex flex-col md:flex-row md:items-end justify-between mb-8 md:mb-10 gap-3 reveal">
           <div>
             <span className="eyebrow block mb-2">

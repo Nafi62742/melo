@@ -320,7 +320,7 @@ export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) 
               value={heroForm.subtitle}
               onChange={(e) => setHeroForm({ ...heroForm, subtitle: e.target.value })}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-900/10 leading-relaxed"
-              placeholder="Where little wonders light up. Handpicked, hypoallergenic, French-style light luxury earrings..."
+              placeholder="Handpicked jewelry, handy gadgets and fun little finds..."
             />
           </div>
         </div>

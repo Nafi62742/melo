@@ -237,11 +237,11 @@ export function Navbar() {
         {/* Center: wordmark */}
         <Link href="/" className="group flex items-center px-1" aria-label="MELO home">
           <span className="flex flex-col items-center leading-none">
-            <span className="font-serif-display text-[26px] sm:text-[28px] lg:text-[32px] font-semibold tracking-[0.2em] text-ink transition-colors group-hover:text-accent-strong">
+            <span className="font-serif-display text-[26px] sm:text-[28px] lg:text-[30px] font-semibold tracking-[0.14em] text-ink transition-colors group-hover:text-accent-strong">
               MELO
             </span>
             <span className="hidden sm:block mt-1 text-[8.5px] lg:text-[9px] font-medium tracking-[0.28em] text-accent-muted uppercase whitespace-nowrap">
-              Fine &amp; Light Luxury • Dhaka
+              {t.footer.brandTagline}
             </span>
           </span>
         </Link>
@@ -460,9 +460,9 @@ export function Navbar() {
         <div className="relative flex items-center justify-between px-5 py-4 border-b border-line">
           <Link href="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center">
             <span className="flex flex-col leading-none">
-              <span className="font-serif-display text-2xl font-semibold tracking-[0.2em] text-ink">MELO</span>
+              <span className="font-serif-display text-2xl font-semibold tracking-[0.14em] text-ink">MELO</span>
               <span className="mt-1 text-[8.5px] font-medium tracking-[0.26em] text-accent-muted uppercase">
-                Fine &amp; Light Luxury • Dhaka
+                {t.footer.brandTagline}
               </span>
             </span>
           </Link>

@@ -4,7 +4,7 @@ import { CheckoutFeature } from '@/features/checkout/checkout.feature';
 
 export const metadata = {
   title: 'Secure Checkout | MELO Bangladesh',
-  description: 'Fast, secure checkout with Card, bKash, and Cash on Delivery.',
+  description: 'Fast, secure checkout with bKash or Cash on Delivery.',
 };
 
 /** Renders the checkout flow. */

@@ -14,6 +14,10 @@ describe('storeThemeForCategory', () => {
     expect(storeThemeForCategory('plush-toys')).toBe('toys');
   });
 
+  it('uses the brand palette when no category applies', () => {
+    expect(DEFAULT_STORE_THEME).toBe('brand');
+  });
+
   it('falls back to the default theme for "all", empty and unknown categories', () => {
     expect(storeThemeForCategory('all')).toBe(DEFAULT_STORE_THEME);
     expect(storeThemeForCategory('')).toBe(DEFAULT_STORE_THEME);

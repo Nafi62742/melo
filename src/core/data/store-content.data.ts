@@ -5,18 +5,18 @@ import { StoreContent } from '../models/store-content.model';
 
 export const DEFAULT_STORE_CONTENT: StoreContent = {
   hero: {
-    badge: 'Curated Accessories for Bangladesh',
+    badge: 'Jewelry • Gadgets • Curated Finds',
     titleLine1: 'Where Little Wonders',
     titleHighlight: 'Light Up.',
     subtitle:
-      'Where little wonders light up. Handpicked, hypoallergenic, French-style light luxury earrings, dainty rings, and charming bracelets.',
-    primaryCtaText: 'Explore Collection',
+      'Handpicked jewelry, handy gadgets and fun little finds, delivered across Bangladesh. Check your order at the door and pay on delivery.',
+    primaryCtaText: 'Shop all',
     primaryCtaLink: '/shop',
-    secondaryCtaText: 'French Ear Clips',
-    secondaryCtaLink: '/shop?category=earrings',
+    secondaryCtaText: 'Browse categories',
+    secondaryCtaLink: '/#categories',
     trustMetrics: [
       { value: '54+', label: 'Curated Pieces' },
-      { value: '100%', label: 'Painless Clips' },
+      { value: 'bKash', label: 'Mobile payment' },
       { value: 'COD', label: 'All Bangladesh' },
     ],
     primaryProductSlug: 'earring-wreath-flowers',
@@ -24,8 +24,8 @@ export const DEFAULT_STORE_CONTENT: StoreContent = {
     secondaryProductSlug: 'ring-j008-gold',
     secondaryProductBadge: '316L Steel',
     tickerItems: [
-      'Painless Silicone Cushion Ear Clips',
-      'Tarnish-Free 316L Stainless Steel Rings',
+      'Everyday jewelry, gadgets and little finds',
+      'Free delivery over ৳1,500',
       'Inspect Before You Pay (COD)',
     ],
   },

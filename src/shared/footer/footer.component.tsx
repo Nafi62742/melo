@@ -11,7 +11,6 @@ import { usePathname } from 'next/navigation';
 import { useI18n } from '@/core/i18n/i18n.context';
 import {
   Truck,
-  ShieldCheck,
   HeartHandshake,
   PhoneCall,
   Sparkles,
@@ -196,15 +195,6 @@ export function Footer() {
                 {t.checkout.paymentMethod}
               </div>
               <div className="grid gap-2 text-[11px] font-medium">
-                <div className="flex items-center justify-between rounded-xl border border-accent/40 bg-night-raised px-3.5 py-2.5 text-canvas">
-                  <span className="flex items-center gap-2">
-                    <ShieldCheck className="w-4 h-4 text-accent" />
-                    <span>Visa / Mastercard</span>
-                  </span>
-                  <span className="rounded-full bg-accent/15 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-accent">
-                    Preferred
-                  </span>
-                </div>
                 <div className="flex items-center justify-between rounded-xl border border-pink-900/60 bg-pink-950/40 px-3.5 py-2.5 text-pink-200">
                   <span className="flex items-center gap-2">
                     <span className="h-2 w-2 rounded-full bg-pink-400" />
@@ -232,7 +222,7 @@ export function Footer() {
       {/* Oversized wordmark */}
       <div
         aria-hidden="true"
-        className="pointer-events-none select-none overflow-hidden text-center font-serif-display font-semibold leading-[0.8] tracking-[0.2em] pl-[0.2em] text-[24vw] lg:text-[220px] text-transparent [-webkit-text-stroke:1px_var(--store-night-line-strong)]"
+        className="pointer-events-none select-none overflow-hidden text-center font-serif-display font-extrabold leading-[0.8] tracking-[0.14em] pl-[0.14em] text-[24vw] lg:text-[220px] text-transparent [-webkit-text-stroke:1px_var(--store-night-line-strong)]"
       >
         MELO
       </div>
