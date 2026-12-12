@@ -179,8 +179,8 @@ function AccountContent() {
   const deliveredCount = orders.filter((o) => o.status === 'delivered').length;
 
   const lookupForm = (
-    <form onSubmit={(e) => void handleQuickLookup(e)} className="flex gap-2">
-      <div className="relative min-w-0 flex-1">
+    <form onSubmit={(e) => void handleQuickLookup(e)} className="flex flex-wrap gap-2">
+      <div className="relative min-w-[13rem] flex-1">
         <label htmlFor="order-lookup" className="sr-only">
           {t.account.trackSearchPlaceholder}
         </label>
@@ -194,7 +194,7 @@ function AccountContent() {
           className={fieldInputClass(false, 'pl-9 font-mono uppercase placeholder:font-sans placeholder:normal-case')}
         />
       </div>
-      <button type="submit" className="boutique-btn-primary shrink-0 cursor-pointer px-4 sm:px-5">
+      <button type="submit" className="boutique-btn-primary shrink-0 cursor-pointer px-4 py-2.5 sm:px-5">
         {t.account.trackButton}
       </button>
     </form>
@@ -294,82 +294,76 @@ function AccountContent() {
         </div>
       ) : (
         /* Signed-in customer */
-        <div className="space-y-6 md:space-y-8">
-          {/* Profile */}
-          <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
-            <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-7">
-              <div className="flex min-w-0 items-start gap-4">
-                <div
-                  aria-hidden="true"
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent-soft font-serif-display text-xl font-semibold text-accent-deep"
-                >
-                  {initials}
-                </div>
-                <div className="min-w-0">
-                  <p className="eyebrow">My account</p>
-                  <h1 className="mt-1 font-serif-display text-2xl font-medium leading-tight text-ink sm:text-3xl">
-                    {customer.fullName}
-                  </h1>
-                  <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-                    <BadgeCheck className="h-3.5 w-3.5" />
-                    Verified member
-                  </span>
-                </div>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="boutique-btn-outline inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 self-stretch px-4 py-2.5 sm:self-start"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>{t.account.signOut}</span>
-              </button>
-            </div>
-
-            <dl className="grid gap-3 border-t border-line px-5 py-4 text-sm sm:grid-cols-2 sm:px-7">
-              <div className="flex items-start gap-2.5">
-                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
-                <div>
-                  <dt className="text-xs text-ink-subtle">Mobile</dt>
-                  <dd className="font-medium text-ink">{customer.phone}</dd>
-                </div>
-              </div>
-              {customer.defaultAddress && (
-                <div className="flex items-start gap-2.5">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+          {/* Desktop: profile and order lookup on the left, orders on the right.
+              Phones: profile, then orders, then lookup. */}
+          <aside className="lg:col-span-4">
+            {/* Profile */}
+            <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+              <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-7 lg:flex-col lg:items-stretch lg:p-6">
+                <div className="flex min-w-0 items-start gap-4">
+                  <div
+                    aria-hidden="true"
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent-soft font-serif-display text-xl font-semibold text-accent-deep"
+                  >
+                    {initials}
+                  </div>
                   <div className="min-w-0">
-                    <dt className="text-xs text-ink-subtle">Default address</dt>
-                    <dd className="font-medium text-ink">{customer.defaultAddress}</dd>
+                    <p className="eyebrow">My account</p>
+                    <h1 className="mt-1 font-serif-display text-2xl font-medium leading-tight text-ink sm:text-3xl">
+                      {customer.fullName}
+                    </h1>
+                    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                      <BadgeCheck className="h-3.5 w-3.5" />
+                      Verified member
+                    </span>
                   </div>
                 </div>
-              )}
-            </dl>
+                <button
+                  onClick={handleLogout}
+                  className="boutique-btn-outline inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 self-stretch px-4 py-2.5 sm:self-start lg:self-stretch"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>{t.account.signOut}</span>
+                </button>
+              </div>
 
-            <div className="grid grid-cols-3 divide-x divide-line border-t border-line bg-muted/40">
-              {[
-                { label: 'Orders', value: orders.length },
-                { label: 'In progress', value: activeCount },
-                { label: 'Delivered', value: deliveredCount },
-              ].map((stat) => (
-                <div key={stat.label} className="px-3 py-3.5 text-center sm:py-4">
-                  <div className="font-serif-display text-2xl font-semibold text-ink">{stat.value}</div>
-                  <div className="mt-0.5 text-xs text-ink-muted">{stat.label}</div>
+              <dl className="grid gap-3 border-t border-line px-5 py-4 text-sm sm:grid-cols-2 sm:px-7 lg:grid-cols-1 lg:px-6">
+                <div className="flex items-start gap-2.5">
+                  <Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
+                  <div>
+                    <dt className="text-xs text-ink-subtle">Mobile</dt>
+                    <dd className="font-medium text-ink">{customer.phone}</dd>
+                  </div>
                 </div>
-              ))}
-            </div>
-          </section>
+                {customer.defaultAddress && (
+                  <div className="flex items-start gap-2.5">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
+                    <div className="min-w-0">
+                      <dt className="text-xs text-ink-subtle">Default address</dt>
+                      <dd className="font-medium text-ink">{customer.defaultAddress}</dd>
+                    </div>
+                  </div>
+                )}
+              </dl>
 
-          {/* Quick order lookup */}
-          <section className="space-y-4 rounded-xl border border-line bg-white p-5 shadow-sm sm:p-6">
-            <div>
-              <h2 className="font-serif-display text-xl font-medium text-ink">{t.account.trackQuickTitle}</h2>
-              <p className="mt-1 text-sm text-ink-muted">{t.account.trackQuickSubtitle}</p>
-            </div>
-            <div className="max-w-lg">{lookupForm}</div>
-            {lookupFeedback}
-          </section>
+              <div className="grid grid-cols-3 divide-x divide-line border-t border-line bg-muted/40">
+                {[
+                  { label: 'Orders', value: orders.length },
+                  { label: 'In progress', value: activeCount },
+                  { label: 'Delivered', value: deliveredCount },
+                ].map((stat) => (
+                  <div key={stat.label} className="px-3 py-3.5 text-center sm:py-4">
+                    <div className="font-serif-display text-2xl font-semibold text-ink">{stat.value}</div>
+                    <div className="mt-0.5 text-xs text-ink-muted">{stat.label}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </aside>
 
           {/* Orders */}
-          <section className="space-y-4">
+          <section className="space-y-4 lg:col-span-8 lg:row-span-2">
             <div>
               <div className="flex items-center gap-2.5">
                 <h2 className="font-serif-display text-2xl font-medium text-ink sm:text-3xl">{t.account.myOrders}</h2>
@@ -405,6 +399,16 @@ function AccountContent() {
                 />
               ))
             )}
+          </section>
+
+          {/* Quick order lookup */}
+          <section className="space-y-4 rounded-xl border border-line bg-white p-5 shadow-sm sm:p-6 lg:col-span-4">
+            <div>
+              <h2 className="font-serif-display text-xl font-medium text-ink">{t.account.trackQuickTitle}</h2>
+              <p className="mt-1 text-sm text-ink-muted">{t.account.trackQuickSubtitle}</p>
+            </div>
+            <div>{lookupForm}</div>
+            {lookupFeedback}
           </section>
         </div>
       )}
