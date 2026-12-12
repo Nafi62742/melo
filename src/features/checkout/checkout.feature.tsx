@@ -431,7 +431,7 @@ function CheckoutContent() {
       <ul className="max-h-72 divide-y divide-line overflow-y-auto pr-1">
         {items.map(({ product, quantity }) => (
           <li key={product.id} className="flex items-center gap-3.5 py-3 first:pt-0">
-            <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-md bg-muted">
+            <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg bg-muted">
               <SafeImage src={product.imageUrl} alt={product.name} fill sizes="56px" className="object-cover" />
             </div>
             <div className="min-w-0 flex-1">
@@ -473,17 +473,11 @@ function CheckoutContent() {
       </dl>
 
       {isAuthGate ? (
-        <div className="mt-6 space-y-2">
-          <button
-            type="button"
-            onClick={() => document.getElementById('checkout-auth-card')?.scrollIntoView({ behavior: 'smooth' })}
-            className="boutique-btn-primary flex w-full cursor-pointer items-center justify-center gap-2 py-4"
-          >
-            <Lock className="h-4 w-4" />
-            <span>Sign in to place order</span>
-          </button>
-          <p className="text-center text-xs text-ink-muted">Sign in or create an account to complete your order.</p>
-        </div>
+        // The sign-in form is the only button here; this just says why.
+        <p className="mt-5 flex items-center justify-center gap-2 rounded-lg bg-muted px-3 py-2.5 text-center text-xs text-ink-muted">
+          <Lock className="h-3.5 w-3.5 shrink-0" />
+          Sign in or create an account to complete your order.
+        </p>
       ) : (
         <button
           type="submit"
@@ -499,7 +493,8 @@ function CheckoutContent() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12 lg:px-8">
-      <div className="mb-6 md:mb-8">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 md:mb-8">
+        <h1 className="font-serif-display text-3xl text-ink sm:text-4xl">{t.checkout.title}</h1>
         <Link
           href="/shop"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted transition hover:text-ink"
@@ -507,7 +502,6 @@ function CheckoutContent() {
           <ArrowLeft className="h-4 w-4" />
           <span>{t.checkout.continueShopping}</span>
         </Link>
-        <h1 className="mt-3 font-serif-display text-3xl font-medium text-ink sm:text-4xl">{t.checkout.title}</h1>
       </div>
 
       {/* Phones: the summary sits below the form, so show the total up front. */}

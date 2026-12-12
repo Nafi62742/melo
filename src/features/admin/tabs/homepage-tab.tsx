@@ -19,7 +19,6 @@ import {
   Type,
   Link2,
   CheckCircle2,
-  ShieldCheck,
   Star,
 } from 'lucide-react';
 
@@ -393,64 +392,6 @@ export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) 
               />
             </div>
           </div>
-        </div>
-      </div>
-
-      {/* SECTION 4: TRUST METRICS & BADGES */}
-      <div className="border border-slate-200 bg-white p-6 shadow-sm space-y-5">
-        <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
-          <ShieldCheck className="w-4 h-4 text-amber-600" />
-          <h3 className="text-lg font-semibold text-slate-900">
-            {t.admin.homepageTab.sec4Title}
-          </h3>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {heroForm.trustMetrics.map((metric, idx) => (
-            <div key={idx} className="border border-slate-200 bg-slate-50 p-4 space-y-3">
-              <span className="text-[10px] uppercase tracking-wider text-slate-500 font-semibold block">
-                Metric #{idx + 1}
-              </span>
-              <div>
-                <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                  {t.admin.homepageTab.valueDisplay}
-                </label>
-                <input
-                  type="text"
-                  value={metric.value}
-                  onChange={(e) => {
-                    const next = [...heroForm.trustMetrics] as [
-                      typeof metric,
-                      typeof metric,
-                      typeof metric
-                    ];
-                    next[idx] = { ...next[idx], value: e.target.value };
-                    setHeroForm({ ...heroForm, trustMetrics: next });
-                  }}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-bold text-slate-900"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 mb-1">
-                  {t.admin.homepageTab.labelDesc}
-                </label>
-                <input
-                  type="text"
-                  value={metric.label}
-                  onChange={(e) => {
-                    const next = [...heroForm.trustMetrics] as [
-                      typeof metric,
-                      typeof metric,
-                      typeof metric
-                    ];
-                    next[idx] = { ...next[idx], label: e.target.value };
-                    setHeroForm({ ...heroForm, trustMetrics: next });
-                  }}
-                  className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[11px] uppercase tracking-wider text-slate-500"
-                />
-              </div>
-            </div>
-          ))}
         </div>
       </div>
 

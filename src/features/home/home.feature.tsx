@@ -208,20 +208,6 @@ export function HomeFeature() {
               </div>
             </div>
 
-            {/* Trust metrics */}
-            <dl className="relative mt-8 grid grid-cols-3 gap-2 sm:gap-3 lg:mt-12 reveal delay-4">
-              {hero.trustMetrics.map((metric, idx) => (
-                <div key={idx} className="rounded-lg bg-white/80 px-3 py-3 ring-1 ring-line sm:px-4">
-                  <dt className="sr-only">{metric.label}</dt>
-                  <dd className="font-serif-display text-xl text-ink sm:text-2xl">
-                    {metric.value === '54+' ? `${allProducts.length}+` : metric.value}
-                  </dd>
-                  <dd className="mt-0.5 text-[11px] leading-tight text-ink-muted sm:text-xs" aria-hidden="true">
-                    {metric.label}
-                  </dd>
-                </div>
-              ))}
-            </dl>
           </div>
 
           {/* Featured product + second pick */}
