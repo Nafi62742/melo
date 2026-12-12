@@ -1,5 +1,5 @@
 /**
- * HTML email invoice renderer consumed by `POST /api/send-invoice` (Gmail SMTP, disabled unless `ENABLE_EMAIL_INVOICES=true`).
+ * HTML email invoice renderer used by `sendOrderInvoice` in `src/core/server/order-invoice.ts`, which `/api/orders` calls after saving an order (Gmail SMTP, disabled unless `ENABLE_EMAIL_INVOICES=true`).
  * Note: support links in the template are hardcoded rather than read from `store_links`.
  */
 import { Order } from '../models/order.model';
