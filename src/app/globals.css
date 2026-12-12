@@ -7,7 +7,7 @@
  * variable, and each category theme below sets those variables.
  *
  * Which theme applies (see src/core/utils/store-theme.util.ts):
- *   - default (home, "All products", search): jewelry
+ *   - default (home, "All pieces"): jewelry
  *   - a page containing [data-store-theme="x"] switches the whole page, navbar,
  *     footer and drawers included (via html:has)
  *   - [data-theme-scope="x"] switches one element and its children (product cards)
@@ -37,23 +37,21 @@
   --color-night-deep: var(--store-night-deep);       /* image lightbox backdrop */
 }
 
-/* Jewelry (the default: home, "All products", search, jewelry categories):
-   warm white, ink and champagne gold */
+/* Jewelry: ivory, espresso and champagne gold (the original MELO boutique look) */
 :root,
-html:has([data-store-theme='jewelry']),
 [data-theme-scope='jewelry'] {
-  --store-canvas: #FBFAF8;
-  --store-muted: #F3EFE9;
-  --store-line: #E8E2D9;
-  --store-line-strong: #D7CFC3;
-  --store-ink: #1A1714;
-  --store-ink-muted: #6F6A64;
-  --store-ink-subtle: #A39E97;
-  --store-brand: #1A1714;
-  --store-accent: #B8924F;
-  --store-accent-strong: #96773C;
-  --store-accent-deep: #7E6330;
-  --store-accent-soft: #EADFC8;
+  --store-canvas: #FAF7F2;
+  --store-muted: #F3EDE4;
+  --store-line: #E7E0D6;
+  --store-line-strong: #D6CFC5;
+  --store-ink: #1C1917;
+  --store-ink-muted: #78716C;
+  --store-ink-subtle: #A8A29E;
+  --store-brand: #1C1917;
+  --store-accent: #C5A059;
+  --store-accent-strong: #9A7B3E;
+  --store-accent-deep: #8C6D32;
+  --store-accent-soft: #E6D5B8;
   --store-accent-muted: #8C7A5B;
   --store-night: #181512;
   --store-night-raised: #221E1A;
@@ -61,7 +59,6 @@ html:has([data-store-theme='jewelry']),
   --store-night-line: #2E2925;
   --store-night-line-strong: #3E3832;
   --store-night-deep: #141210;
-  --store-gradient: linear-gradient(90deg, #7E6330 0%, #B8924F 50%, #96773C 100%);
 }
 
 /* Gadgets: cool white, slate and Royal Cobalt (from the new MELO logo) */
@@ -86,7 +83,6 @@ html:has([data-store-theme='gadgets']),
   --store-night-line: #1E293B;
   --store-night-line-strong: #334155;
   --store-night-deep: #020617;
-  --store-gradient: linear-gradient(90deg, #1E3A8A 0%, #1D63D6 100%);
 }
 
 /* Toys: soft mint, deep teal and Emerald Teal (from the new MELO logo) */
@@ -111,7 +107,6 @@ html:has([data-store-theme='toys']),
   --store-night-line: #1A3B36;
   --store-night-line-strong: #275049;
   --store-night-deep: #061512;
-  --store-gradient: linear-gradient(90deg, #134E4A 0%, #0D9488 100%);
 }
 
 :root {
@@ -457,9 +452,9 @@ html[data-admin-mode='dark'] .admin-theme :is([class*='bg-slate-900/'], [class*=
   border-color: var(--store-accent);
 }
 
-/* Accent text and badges (colours follow the active palette) */
+/* Editorial Gold Accents & Badges */
 .aurora-gradient-text {
-  background: var(--store-gradient);
+  background: linear-gradient(135deg, var(--store-accent-strong) 0%, var(--store-accent) 50%, var(--store-accent-deep) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
