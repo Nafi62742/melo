@@ -11,13 +11,13 @@
  */
 
 /** Supported storefront colour palette identifiers. */
-export type StoreTheme = 'brand' | 'jewelry' | 'gadgets' | 'toys';
+export type StoreTheme = 'jewelry' | 'gadgets' | 'toys';
 
 /** All supported storefront colour palettes. */
-export const STORE_THEMES: readonly StoreTheme[] = ['brand', 'jewelry', 'gadgets', 'toys'];
+export const STORE_THEMES: readonly StoreTheme[] = ['jewelry', 'gadgets', 'toys'];
 
-/** The MELO brand palette: home page, "All products", search and any category that matches nothing below. */
-export const DEFAULT_STORE_THEME: StoreTheme = 'brand';
+/** Used for the home page, "All products", search and any category that matches nothing below. */
+export const DEFAULT_STORE_THEME: StoreTheme = 'jewelry';
 
 /**
  * Explicit product-type slug → theme. Add a line here when you create a product type

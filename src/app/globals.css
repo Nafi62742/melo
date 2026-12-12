@@ -7,7 +7,7 @@
  * variable, and each category theme below sets those variables.
  *
  * Which theme applies (see src/core/utils/store-theme.util.ts):
- *   - default (home, "All pieces"): jewelry
+ *   - default (home, "All products", search): jewelry
  *   - a page containing [data-store-theme="x"] switches the whole page, navbar,
  *     footer and drawers included (via html:has)
  *   - [data-theme-scope="x"] switches one element and its children (product cards)
@@ -37,35 +37,9 @@
   --color-night-deep: var(--store-night-deep);       /* image lightbox backdrop */
 }
 
-/* Brand (default: home, "All products", search): cool white, Royal Cobalt and Emerald Teal,
-   taken from the MELO logo. Works for every category, so mixed grids look like one store. */
+/* Jewelry (the default: home, "All products", search, jewelry categories):
+   warm white, ink and champagne gold */
 :root,
-html:has([data-store-theme='brand']),
-[data-theme-scope='brand'] {
-  --store-canvas: #F6F8FC;
-  --store-muted: #EDF1F8;
-  --store-line: #E1E6EF;
-  --store-line-strong: #C9D1DE;
-  --store-ink: #0B1324;
-  --store-ink-muted: #556074;
-  --store-ink-subtle: #94A0B4;
-  --store-brand: #1E3A8A;
-  --store-accent: #1D63D6;
-  --store-accent-strong: #1D4ED8;
-  --store-accent-deep: #1E40AF;
-  --store-accent-soft: #C9DAFB;
-  --store-accent-muted: #475569;
-  --store-night: #0B1324;
-  --store-night-raised: #131D33;
-  --store-night-hover: #1F2A44;
-  --store-night-line: #1A2540;
-  --store-night-line-strong: #2A3654;
-  --store-night-deep: #060B17;
-  /* Highlight words in headings and the announcement hairline */
-  --store-gradient: linear-gradient(90deg, #1E3A8A 0%, #1D63D6 45%, #0D9488 100%);
-}
-
-/* Jewelry category pages: warm white, ink and champagne gold */
 html:has([data-store-theme='jewelry']),
 [data-theme-scope='jewelry'] {
   --store-canvas: #FBFAF8;
