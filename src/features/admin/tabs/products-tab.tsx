@@ -33,7 +33,8 @@ export interface PriceUpdate {
 
 interface AdminProductsTabProps {
   mode: ProductsTabMode;
-  onSavePrices: (updates: PriceUpdate[]) => void;
+  /** Asks the admin to confirm; `onSaved` runs only once the prices are saved (unsaved edits stay on cancel). */
+  onSavePrices: (updates: PriceUpdate[], onSaved: () => void) => void;
   products: Product[];
   filteredProducts: Product[];
   productTypes: ProductType[];
@@ -505,8 +506,7 @@ export function AdminProductsTab({
   const saveRows = (rows: Product[]) => {
     const updates = rows.map((p) => draftToUpdate(p, draftOf(p)));
     if (updates.some((u) => u === null)) return;
-    onSavePrices(updates as PriceUpdate[]);
-    dropDrafts(rows.map((p) => p.id));
+    onSavePrices(updates as PriceUpdate[], () => dropDrafts(rows.map((p) => p.id)));
   };
 
   const stockHint = pt.stockReadOnlyHint;

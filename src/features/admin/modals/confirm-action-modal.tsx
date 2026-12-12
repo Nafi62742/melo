@@ -66,7 +66,7 @@ export function AdminConfirmActionModal({ request, onCancel }: AdminConfirmActio
       onClick={onCancel}
     >
       <div
-        className="w-full max-w-md bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden p-6 text-left text-slate-900"
+        className="w-full max-w-md max-h-[calc(100dvh-2rem)] flex flex-col bg-white border border-slate-200 rounded-xl shadow-2xl overflow-hidden p-5 sm:p-6 text-left text-slate-900"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start gap-3.5">
@@ -99,11 +99,11 @@ export function AdminConfirmActionModal({ request, onCancel }: AdminConfirmActio
           </div>
         )}
 
-        <ul className="mt-4 rounded-lg border border-slate-200 divide-y divide-slate-100 text-xs">
+        <ul className="mt-4 min-h-0 overflow-y-auto rounded-lg border border-slate-200 divide-y divide-slate-100 text-xs">
           {shown.length === 0 && <li className="px-3 py-2.5 text-slate-500">{t.admin.modals.confirmNoChanges}</li>}
           {shown.map((change, i) => (
-            <li key={`${change.label}-${i}`} className="px-3 py-2.5 flex items-center gap-3">
-              <span className="w-28 flex-shrink-0 font-semibold text-slate-600 truncate">{change.label}</span>
+            <li key={`${change.label}-${i}`} className="px-3 py-2.5 flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-3">
+              <span className="sm:w-32 flex-shrink-0 font-semibold text-slate-600 sm:truncate">{change.label}</span>
               <span className="flex-1 min-w-0 flex items-center gap-1.5 flex-wrap">
                 {change.from !== undefined && (
                   <>
@@ -122,7 +122,7 @@ export function AdminConfirmActionModal({ request, onCancel }: AdminConfirmActio
           )}
         </ul>
 
-        <div className="flex items-center justify-end gap-2.5 pt-5">
+        <div className="flex items-center justify-end gap-2.5 pt-5 flex-shrink-0">
           <button
             type="button"
             onClick={onCancel}

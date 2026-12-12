@@ -6,7 +6,7 @@
  * manual orders, and code-split tabs/modals.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { adminService } from '@/core/services/admin.service';
 import {
@@ -45,6 +45,7 @@ import { AdminNotices, type AdminNoticeItem } from './components/admin-notices';
 import { AdminProductsTab, type StockFilterType, type PriceUpdate } from './tabs/products-tab';
 import type { ProductFormState } from './modals/product-modal';
 import type { AdminZoomImage } from './modals/image-zoom-modal';
+import type { ConfirmChange, ConfirmRequest } from './modals/confirm-action-modal';
 import { adminTheme } from './admin.palette';
 
 import {
@@ -91,6 +92,7 @@ const AdminProductModal = dynamic(() => import('./modals/product-modal').then((m
 const AdminManualOrderModal = dynamic(() => import('./modals/manual-order-modal').then((m) => m.AdminManualOrderModal));
 const AdminImageZoomModal = dynamic(() => import('./modals/image-zoom-modal').then((m) => m.AdminImageZoomModal));
 const AdminDeleteProductModal = dynamic(() => import('./modals/delete-product-modal').then((m) => m.AdminDeleteProductModal));
+const AdminConfirmActionModal = dynamic(() => import('./modals/confirm-action-modal').then((m) => m.AdminConfirmActionModal));
 
 type AdminView =
   | 'orders'
@@ -176,6 +178,9 @@ export function AdminFeature({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProductFormState>(INITIAL_FORM);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  // Every product edit, price, featured, stock and CSV change waits here until the admin confirms
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+  const cancelConfirm = useCallback(() => setConfirmRequest(null), []);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   // A product change that did not reach the database (stays until it is retried)
   const [syncFailure, setSyncFailure] = useState<ProductSyncFailedDetail | null>(null);
@@ -579,36 +584,71 @@ export function AdminFeature({
     setTimeout(() => setSyncMessage(null), 3000);
   };
 
+  // ---------- Confirmation popup helpers ----------
+  const tm = t.admin.modals;
+  const money = (n?: number | null) => (n === undefined || n === null ? '—' : `৳${n.toLocaleString()}`);
+  const yesNo = (b?: boolean) => (b ? tm.valueYes : tm.valueNo);
+
+  /** Shows the popup; `action` runs only after the admin confirms. */
+  const askConfirm = (req: Omit<ConfirmRequest, 'onConfirm'>, action: () => void) =>
+    setConfirmRequest({
+      ...req,
+      onConfirm: () => {
+        setConfirmRequest(null);
+        action();
+      },
+    });
+
+  const confirmStock = (product: Product, nextStock: number, action: () => void) =>
+    askConfirm(
+      {
+        title: tm.confirmStockTitle,
+        product,
+        changes: [{ label: tm.fieldStock, from: product.stock, to: nextStock }],
+      },
+      action
+    );
+
   const handleStockDelta = (productId: string, delta: number) => {
-    productService.updateProductStock(productId, delta);
-    refreshProducts();
+    const product = products.find((p) => p.id === productId);
+    if (!product) return;
+    confirmStock(product, Math.max(0, product.stock + delta), () => {
+      productService.updateProductStock(productId, delta);
+      refreshProducts();
+    });
   };
 
   const handleMarkOneSold = (product: Product) => {
     if (product.stock <= 0) return;
     const nextStock = Math.max(0, product.stock - 1);
-    productService.updateProductStock(product.id, -1);
-    refreshProducts();
-    setSyncMessage(
-      nextStock === 0
-        ? `Sold 1 × "${product.name}" — item is now SOLD OUT (0 left).`
-        : `Sold 1 × "${product.name}" — ${nextStock} unit(s) remaining in stock.`
-    );
-    setTimeout(() => setSyncMessage(null), 3500);
+    confirmStock(product, nextStock, () => {
+      productService.updateProductStock(product.id, -1);
+      refreshProducts();
+      setSyncMessage(
+        nextStock === 0
+          ? `Sold 1 × "${product.name}" — item is now SOLD OUT (0 left).`
+          : `Sold 1 × "${product.name}" — ${nextStock} unit(s) remaining in stock.`
+      );
+      setTimeout(() => setSyncMessage(null), 3500);
+    });
   };
 
   const handleMarkSoldOut = (product: Product) => {
-    productService.setProductStock(product.id, 0);
-    refreshProducts();
-    setSyncMessage(`Marked "${product.name}" as SOLD OUT (stock set to 0).`);
-    setTimeout(() => setSyncMessage(null), 3500);
+    confirmStock(product, 0, () => {
+      productService.setProductStock(product.id, 0);
+      refreshProducts();
+      setSyncMessage(`Marked "${product.name}" as SOLD OUT (stock set to 0).`);
+      setTimeout(() => setSyncMessage(null), 3500);
+    });
   };
 
   const handleQuickRestock = (product: Product, addQty: number) => {
-    productService.updateProductStock(product.id, addQty);
-    refreshProducts();
-    setSyncMessage(`Restocked "${product.name}" (+${addQty} units).`);
-    setTimeout(() => setSyncMessage(null), 3500);
+    confirmStock(product, product.stock + addQty, () => {
+      productService.updateProductStock(product.id, addQty);
+      refreshProducts();
+      setSyncMessage(`Restocked "${product.name}" (+${addQty} units).`);
+      setTimeout(() => setSyncMessage(null), 3500);
+    });
   };
 
   const openManualOrderModal = () => {
@@ -774,7 +814,28 @@ export function AdminFeature({
   };
 
   /** Pricing page: save only the price fields that changed. Stock is never sent. */
-  const handleSavePrices = (updates: PriceUpdate[]) => {
+  const handleSavePrices = (updates: PriceUpdate[], onSaved?: () => void) => {
+    const changes: ConfirmChange[] = [];
+    let single: Product | undefined;
+    for (const update of updates) {
+      const existing = productService.getProductById(update.id);
+      if (!existing) continue;
+      single = updates.length === 1 ? existing : undefined;
+      const prefix = updates.length === 1 ? '' : `${existing.name} · `;
+      if (update.priceBDT !== undefined && update.priceBDT !== existing.priceBDT)
+        changes.push({ label: `${prefix}${tm.fieldPrice}`, from: money(existing.priceBDT), to: money(update.priceBDT) });
+      if (update.originalPriceBDT !== undefined && update.originalPriceBDT !== (existing.originalPriceBDT ?? null))
+        changes.push({ label: `${prefix}${tm.fieldOriginalPrice}`, from: money(existing.originalPriceBDT), to: money(update.originalPriceBDT) });
+      if (update.costPriceCNY !== undefined && update.costPriceCNY !== existing.costPriceCNY)
+        changes.push({ label: `${prefix}${tm.fieldCost}`, from: money(existing.costPriceCNY), to: money(update.costPriceCNY) });
+    }
+    askConfirm({ title: tm.confirmPricesTitle, product: single, changes }, () => {
+      applySavePrices(updates);
+      onSaved?.();
+    });
+  };
+
+  const applySavePrices = (updates: PriceUpdate[]) => {
     let saved = 0;
     let lastName = '';
     for (const update of updates) {
@@ -794,14 +855,23 @@ export function AdminFeature({
   };
 
   const handleToggleFeatured = (product: Product) => {
-    productService.toggleProductFeatured(product.id);
-    refreshProducts();
-    setSyncMessage(
-      product.isFeatured
-        ? `Removed "${product.name}" from featured pieces`
-        : `Marked "${product.name}" as Featured ★`
+    askConfirm(
+      {
+        title: tm.confirmFeaturedTitle,
+        product,
+        changes: [{ label: tm.fieldFeatured, from: yesNo(product.isFeatured), to: yesNo(!product.isFeatured) }],
+      },
+      () => {
+        productService.toggleProductFeatured(product.id);
+        refreshProducts();
+        setSyncMessage(
+          product.isFeatured
+            ? `Removed "${product.name}" from featured pieces`
+            : `Marked "${product.name}" as Featured ★`
+        );
+        setTimeout(() => setSyncMessage(null), 3000);
+      }
     );
-    setTimeout(() => setSyncMessage(null), 3000);
   };
 
   const handleAddProductType = (e: React.FormEvent) => {
@@ -853,12 +923,19 @@ export function AdminFeature({
       )
     );
 
+    const finish = (message: string) => {
+      refreshProducts();
+      setIsModalOpen(false);
+      setSyncMessage(message);
+      setTimeout(() => setSyncMessage(null), 3000);
+    };
+
     if (editingId) {
       const existing = productService.getProductById(editingId);
       if (existing) {
         // Fields locked in this popup keep their saved values, whatever the form holds
         const keepPrices = editLock === 'pricing';
-        productService.updateProduct({
+        const next: Product = {
           ...existing,
           name: form.name,
           category: matchedType.slug,
@@ -877,6 +954,33 @@ export function AdminFeature({
           description: form.description,
           isFeatured: form.isFeatured,
           isNew: form.isNew,
+        };
+        const changes: ConfirmChange[] = [];
+        const add = (label: string, from: string | number, to: string | number) => {
+          if (from !== to) changes.push({ label, from, to });
+        };
+        add(tm.fieldName, existing.name, next.name);
+        add(tm.fieldType, existing.categoryName, next.categoryName);
+        add(tm.fieldPrice, money(existing.priceBDT), money(next.priceBDT));
+        add(tm.fieldOriginalPrice, money(existing.originalPriceBDT), money(next.originalPriceBDT));
+        add(tm.fieldCost, money(existing.costPriceCNY), money(next.costPriceCNY));
+        add(tm.fieldStock, existing.stock, next.stock);
+        const oldImages = existing.images?.length ? existing.images : [existing.imageUrl];
+        if (existing.imageUrl !== next.imageUrl || JSON.stringify(oldImages) !== JSON.stringify(next.images)) {
+          changes.push({ label: tm.fieldImages, from: oldImages.length, to: `${next.images?.length ?? 0} (${tm.valueChanged})` });
+        }
+        if (existing.description !== next.description) {
+          changes.push({ label: tm.fieldDescription, to: tm.valueChanged });
+        }
+        add(tm.fieldFeatured, yesNo(existing.isFeatured), yesNo(next.isFeatured));
+        add(tm.fieldNewArrival, yesNo(existing.isNew), yesNo(next.isNew));
+        if (changes.length === 0) {
+          finish('No changes to save.');
+          return;
+        }
+        askConfirm({ title: tm.confirmEditTitle, product: existing, changes }, () => {
+          productService.updateProduct(next);
+          finish('Product updated successfully!');
         });
       }
     } else {
@@ -903,13 +1007,27 @@ export function AdminFeature({
             ? ['Hypoallergenic', 'Ear Clip']
             : [matchedType.name, 'Light Luxury'],
       };
-      productService.addProduct(newProd);
+      askConfirm(
+        {
+          title: tm.confirmAddTitle,
+          product: newProd,
+          changes: [
+            { label: tm.fieldName, to: newProd.name },
+            { label: tm.fieldType, to: newProd.categoryName },
+            { label: tm.fieldPrice, to: money(newProd.priceBDT) },
+            { label: tm.fieldCost, to: money(newProd.costPriceCNY) },
+            { label: tm.fieldStock, to: newProd.stock },
+            { label: tm.fieldImages, to: finalImages.length },
+            { label: tm.fieldFeatured, to: yesNo(newProd.isFeatured) },
+            { label: tm.fieldNewArrival, to: yesNo(newProd.isNew) },
+          ],
+        },
+        () => {
+          productService.addProduct(newProd);
+          finish('New product added to catalogue!');
+        }
+      );
     }
-
-    refreshProducts();
-    setIsModalOpen(false);
-    setSyncMessage(editingId ? 'Product updated successfully!' : 'New piece added to catalogue!');
-    setTimeout(() => setSyncMessage(null), 3000);
   };
 
   const handleExportCsv = (onlyFiltered = false) => {
@@ -950,9 +1068,6 @@ export function AdminFeature({
         file.name
       );
 
-      await productService.applyImportedProductsDiff(diff.mergedProducts, diff.changedProducts);
-      refreshProducts();
-
       const skippedNotice =
         diff.skippedTypes.length > 0
           ? ` (Skipped unknown product type(s): ${diff.skippedTypes.join(
@@ -960,10 +1075,41 @@ export function AdminFeature({
             )} — add them in Product Types tab first!)`
           : '';
 
-      setSyncMessage(
-        `CSV Import Complete ("${file.name}"): ${diff.updatedCount} updated, ${diff.addedCount} new added, ${diff.unchangedCount} unchanged (kept as-is).${skippedNotice}`
-      );
-      setTimeout(() => setSyncMessage(null), 6000);
+      const apply = async () => {
+        await productService.applyImportedProductsDiff(diff.mergedProducts, diff.changedProducts);
+        refreshProducts();
+        setSyncMessage(
+          `CSV Import Complete ("${file.name}"): ${diff.updatedCount} updated, ${diff.addedCount} new added, ${diff.unchangedCount} unchanged (kept as-is).${skippedNotice}`
+        );
+        setTimeout(() => setSyncMessage(null), 6000);
+      };
+
+      if (diff.changedProducts.length === 0) {
+        setSyncMessage(`Nothing to import from "${file.name}": every product is unchanged.${skippedNotice}`);
+        setTimeout(() => setSyncMessage(null), 5000);
+        return;
+      }
+
+      const changes: ConfirmChange[] = [
+        { label: tm.importUpdated, to: diff.updatedCount },
+        { label: tm.importAdded, to: diff.addedCount },
+        { label: tm.importUnchanged, to: diff.unchangedCount },
+      ];
+      if (diff.skippedTypes.length > 0) {
+        changes.push({ label: tm.importSkippedTypes, to: diff.skippedTypes.join(', ') });
+      }
+      for (const changed of diff.changedProducts) {
+        const before = productService.getProductById(changed.id);
+        if (!before) {
+          changes.push({ label: changed.name, to: `${money(changed.priceBDT)} · ${tm.fieldStock} ${changed.stock}` });
+          continue;
+        }
+        if (before.priceBDT !== changed.priceBDT)
+          changes.push({ label: `${changed.name} · ${tm.fieldPrice}`, from: money(before.priceBDT), to: money(changed.priceBDT) });
+        if (before.stock !== changed.stock)
+          changes.push({ label: `${changed.name} · ${tm.fieldStock}`, from: before.stock, to: changed.stock });
+      }
+      askConfirm({ title: tm.confirmImportTitle, subject: file.name, changes }, () => void apply());
     } catch {
       setSyncMessage('Could not parse CSV file. Please check the file format.');
       setTimeout(() => setSyncMessage(null), 4000);
@@ -1439,6 +1585,8 @@ export function AdminFeature({
           onConfirmDelete={handleConfirmDeleteProduct}
         />
       )}
+
+      {confirmRequest && <AdminConfirmActionModal request={confirmRequest} onCancel={cancelConfirm} />}
     </>
   );
 }
