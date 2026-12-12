@@ -5,7 +5,7 @@
  * Syncs categories from Supabase, listens for admin/customer auth events, and opens cart/wishlist drawers.
  */
 
-import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname, useSearchParams, useRouter } from 'next/navigation';
 import { useCart } from '@/core/services/cart.context';
@@ -19,6 +19,8 @@ import { adminService, ADMIN_AUTH_CHANGED_EVENT } from '@/core/services/admin.se
 import { customerService, CUSTOMER_AUTH_CHANGED_EVENT } from '@/core/services/customer.service';
 import { CustomerProfile } from '@/core/models/customer.model';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { useDeliverySettings, useDeliveryText } from '@/core/services/delivery-settings.service';
+import { ShopMenu, CategoryTiles, useShopCategories } from './shop-menu.component';
 import {
   ShoppingBag,
   Search,
@@ -26,6 +28,7 @@ import {
   X,
   Sparkles,
   User,
+  Home,
   ShieldCheck,
   Heart,
   Globe,
@@ -60,6 +63,8 @@ export function Navbar() {
   const { totalQuantity, setIsCartDrawerOpen } = useCart();
   const { totalWishlist, setIsWishlistDrawerOpen } = useWishlist();
   const { language, setLanguage, t } = useI18n();
+  const { freeDeliveryFrom } = useDeliverySettings();
+  const dt = useDeliveryText();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -141,28 +146,24 @@ export function Navbar() {
     };
   }, [mobileMenuOpen, searchOpen, langDropdownOpen]);
 
+  const getTypeLabel = useCallback(
+    (slug: string, fallbackName: string): string => {
+      if (slug === 'earrings') return t.nav.earrings;
+      if (slug === 'rings') return t.nav.rings;
+      if (slug === 'bracelets') return t.nav.bracelets;
+      return fallbackName;
+    },
+    [t]
+  );
+  const { categories: shopCategories, total: totalProducts } = useShopCategories(productTypes, getTypeLabel);
+
   // Hide storefront navbar on admin dashboard
   if (pathname?.startsWith('/admin')) {
     return null;
   }
 
-  const getTypeLabel = (slug: string, fallbackName: string): string => {
-    if (slug === 'earrings') return t.nav.earrings;
-    if (slug === 'rings') return t.nav.rings;
-    if (slug === 'bracelets') return t.nav.bracelets;
-    return fallbackName;
-  };
-
-  // Dedicated collection navigation links (clean, non-redundant)
-  const navLinks = [
-    { label: t.nav.home, href: '/', match: pathname === '/' },
-    { label: t.nav.shop, href: '/shop', match: pathname === '/shop' && !currentCategory },
-    ...productTypes.map((pt) => ({
-      label: getTypeLabel(pt.slug, pt.name),
-      href: `/shop?category=${pt.slug}`,
-      match: pathname === '/shop' && currentCategory === pt.slug,
-    })),
-  ];
+  const isHome = pathname === '/';
+  const isShop = pathname === '/shop';
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -196,7 +197,10 @@ export function Navbar() {
       <div className="relative bg-night text-canvas">
         <div className="mx-auto flex max-w-7xl items-center justify-center gap-2.5 px-4 py-2 text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.18em]">
           <Sparkles className="w-3 h-3 text-accent shrink-0" />
-          <span className="truncate">{t.nav.announcement}</span>
+          <span className="truncate">
+            {t.nav.announcement}
+            {freeDeliveryFrom > 0 && ` • ${dt(t.nav.freeDeliveryNote)}`}
+          </span>
           <Sparkles className="hidden sm:inline w-3 h-3 text-accent shrink-0" />
         </div>
         <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent" />
@@ -214,34 +218,38 @@ export function Navbar() {
             <Menu className="w-5 h-5" />
           </button>
 
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2 overflow-x-auto no-scrollbar">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`group relative px-2.5 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap transition-colors ${
-                  link.match ? 'text-ink' : 'text-ink-muted hover:text-ink'
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-2" aria-label="Main">
+            <Link
+              href="/"
+              aria-current={isHome ? 'page' : undefined}
+              className={`group relative px-2.5 py-2 text-[11px] font-semibold uppercase tracking-[0.16em] whitespace-nowrap transition-colors ${
+                isHome ? 'text-ink' : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              {t.nav.home}
+              <span
+                className={`absolute left-1/2 bottom-0.5 h-px -translate-x-1/2 bg-accent transition-all duration-300 ${
+                  isHome ? 'w-[calc(100%-1.25rem)]' : 'w-0 group-hover:w-[calc(100%-1.25rem)]'
                 }`}
-              >
-                {link.label}
-                <span
-                  className={`absolute left-1/2 bottom-0.5 h-px -translate-x-1/2 bg-accent transition-all duration-300 ${
-                    link.match ? 'w-[calc(100%-1.25rem)]' : 'w-0 group-hover:w-[calc(100%-1.25rem)]'
-                  }`}
-                />
-              </Link>
-            ))}
+              />
+            </Link>
+            <ShopMenu
+              categories={shopCategories}
+              total={totalProducts}
+              activeSlug={currentCategory}
+              isActive={isShop}
+            />
           </nav>
         </div>
 
         {/* Center: wordmark */}
         <Link href="/" className="group flex items-center px-1" aria-label="MELO home">
           <span className="flex flex-col items-center leading-none">
-            <span className="font-serif-display text-[26px] sm:text-[28px] lg:text-[32px] font-semibold tracking-[0.2em] text-ink transition-colors group-hover:text-accent-strong">
+            <span className="font-serif-display text-[26px] sm:text-[28px] lg:text-[30px] font-semibold tracking-[0.14em] text-ink transition-colors group-hover:text-accent-strong">
               MELO
             </span>
             <span className="hidden sm:block mt-1 text-[8.5px] lg:text-[9px] font-medium tracking-[0.28em] text-accent-muted uppercase whitespace-nowrap">
-              Fine &amp; Light Luxury • Dhaka
+              {t.footer.brandTagline}
             </span>
           </span>
         </Link>
@@ -460,9 +468,9 @@ export function Navbar() {
         <div className="relative flex items-center justify-between px-5 py-4 border-b border-line">
           <Link href="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center">
             <span className="flex flex-col leading-none">
-              <span className="font-serif-display text-2xl font-semibold tracking-[0.2em] text-ink">MELO</span>
+              <span className="font-serif-display text-2xl font-semibold tracking-[0.14em] text-ink">MELO</span>
               <span className="mt-1 text-[8.5px] font-medium tracking-[0.26em] text-accent-muted uppercase">
-                Fine &amp; Light Luxury • Dhaka
+                {t.footer.brandTagline}
               </span>
             </span>
           </Link>
@@ -489,33 +497,27 @@ export function Navbar() {
           <div>
             <div className="flex items-center gap-2 px-1 mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-accent-muted">
               <span className="h-px w-4 bg-accent" />
-              Collections
+              {t.nav.shopByCategory}
             </div>
-            <nav className="space-y-0.5">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`group flex items-center justify-between rounded-xl px-3 py-3 text-xs font-semibold uppercase tracking-[0.16em] transition ${
-                    link.match ? 'bg-muted text-accent-strong' : 'text-ink hover:bg-muted/70'
-                  }`}
-                >
-                  <span className="flex items-center gap-3">
-                    <span
-                      className={`h-1.5 w-1.5 rounded-full transition ${
-                        link.match ? 'bg-accent' : 'bg-line-strong group-hover:bg-accent'
-                      }`}
-                    />
-                    {link.label}
-                  </span>
-                  <ChevronRight
-                    className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 ${
-                      link.match ? 'text-accent-strong' : 'text-ink-subtle'
-                    }`}
-                  />
-                </Link>
-              ))}
+            <nav aria-label="Categories" className="space-y-2.5">
+              <Link
+                href="/"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-current={isHome ? 'page' : undefined}
+                className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-sm font-semibold transition ${
+                  isHome ? 'border-accent/50 bg-muted text-accent-strong' : 'border-line bg-white text-ink hover:border-accent'
+                }`}
+              >
+                <Home className="h-4 w-4 text-accent-strong" />
+                {t.nav.home}
+              </Link>
+              <CategoryTiles
+                categories={shopCategories}
+                total={totalProducts}
+                activeSlug={currentCategory}
+                isActive={isShop}
+                onNavigate={() => setMobileMenuOpen(false)}
+              />
             </nav>
           </div>
 
@@ -594,7 +596,7 @@ export function Navbar() {
         {/* Drawer footer notice */}
         <div className="flex items-center justify-center gap-2 px-4 py-3.5 border-t border-line bg-muted/60 text-[10px] font-medium uppercase tracking-wider text-ink-muted">
           <Truck className="w-3.5 h-3.5 text-accent-strong" />
-          <span>Cash on Delivery Nationwide • Dhaka in 24–48h</span>
+          <span>{dt(t.nav.drawerNotice)}</span>
         </div>
       </aside>
     </header>

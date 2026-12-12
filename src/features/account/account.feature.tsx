@@ -59,7 +59,7 @@ function AccountContent() {
   const { t } = useI18n();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams?.get('redirect');
-  const initialQuery = searchParams?.get('orderNumber') || searchParams?.get('phone') || '';
+  const initialQuery = searchParams?.get('orderNumber') || '';
 
   const [customer, setCustomer] = useState<CustomerProfile | null>(() =>
     customerService.getCurrentCustomer()
@@ -91,27 +91,23 @@ function AccountContent() {
   const [lookupResults, setLookupResults] = useState<Order[]>([]);
   const [lookupError, setLookupError] = useState<string | null>(null);
 
-  // Pull latest orders from Supabase for the signed-in customer or an incoming URL lookup query
+  // The signed-in customer's own orders come from the server; a link with ?orderNumber= tracks one order.
+  const customerPhone = customer?.phone;
   useEffect(() => {
-    if (!customer) {
+    if (!customerPhone) {
       if (initialQuery) {
-        void orderService.syncFromDatabase().then(() => {
-          const found = orderService.trackOrders(initialQuery);
-          if (found.length > 0) {
-            setLookupResults(found);
-          }
+        void orderService.trackOnServer(initialQuery).then((found) => {
+          if (found && found.length > 0) setLookupResults(found);
         });
       }
       return;
     }
-
-    const loadCustomerOrders = async () => {
-      await orderService.syncFromDatabase();
-      const matched = orderService.getOrdersByPhone(customer.phone);
-      setOrders(matched);
-    };
-    void loadCustomerOrders();
-  }, [customer, initialQuery]);
+    void orderService.fetchMyOrders(customerPhone).then(setOrders);
+    // Order count and money spent are kept by the server.
+    void customerService.refreshCurrentCustomer().then((fresh) => {
+      if (fresh && fresh.phone === customerPhone) setCustomer(fresh);
+    });
+  }, [customerPhone, initialQuery]);
 
   const handleAuthenticated = (signedIn: CustomerProfile, mode: AuthMode) => {
     setCustomer(signedIn);
@@ -129,23 +125,20 @@ function AccountContent() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
-  const handleSaveOrderTrx = async (orderId: string) => {
-    const val = editingOrderTrx[orderId]?.trim().toUpperCase();
+  const handleSaveOrderTrx = async (order: Order) => {
+    const val = editingOrderTrx[order.id]?.trim().toUpperCase();
     if (!val) return;
-    orderService.updateOrderTrxId(orderId, val, customer?.phone);
-    if (customer?.phone) {
-      await customerService.addTrxIdToCustomer(customer.phone, val);
+    const result = await orderService.addOrderTrxId(order.orderNumber, val);
+    if (result === 'ok') {
+      if (customer?.phone) await customerService.addTrxIdToCustomer(customer.phone, val);
+      const update = (list: Order[]) => list.map((o) => (o.id === order.id ? { ...o, trxId: val } : o));
+      setOrders(update);
+      setLookupResults(update);
+      setEditingOrderTrx({ ...editingOrderTrx, [order.id]: '' });
     }
-    await orderService.syncFromDatabase();
-    if (customer?.phone) {
-      setOrders(orderService.getOrdersByPhone(customer.phone));
-    }
-    // Also update lookupResults if present
-    setLookupResults((prev) =>
-      prev.map((o) => (o.id === orderId ? { ...o, trxId: val } : o))
+    setToastMessage(
+      result === 'ok' ? t.account.trxSaved.replace('{trx}', val) : result === 'not_allowed' ? t.account.trxNotAllowed : t.account.trackUnavailable
     );
-    setEditingOrderTrx({ ...editingOrderTrx, [orderId]: '' });
-    setToastMessage(`bKash TrxID ${val} submitted for verification!`);
     setTimeout(() => setToastMessage(null), 3500);
   };
 
@@ -156,14 +149,11 @@ function AccountContent() {
     const q = lookupOrderNo.trim();
     if (!q) return;
 
-    await orderService.syncFromDatabase();
-    const found = orderService.trackOrders(q);
-    if (found.length > 0) {
+    const found = await orderService.trackOnServer(q);
+    if (found && found.length > 0) {
       setLookupResults(found);
     } else {
-      setLookupError(
-        'No orders found matching that Order Number or Phone Number. Please check your reference or sign in.'
-      );
+      setLookupError(found ? t.account.trackNotFound : t.account.trackUnavailable);
     }
   };
 
@@ -179,8 +169,8 @@ function AccountContent() {
   const deliveredCount = orders.filter((o) => o.status === 'delivered').length;
 
   const lookupForm = (
-    <form onSubmit={(e) => void handleQuickLookup(e)} className="flex gap-2">
-      <div className="relative min-w-0 flex-1">
+    <form onSubmit={(e) => void handleQuickLookup(e)} className="flex flex-wrap gap-2">
+      <div className="relative min-w-[13rem] flex-1">
         <label htmlFor="order-lookup" className="sr-only">
           {t.account.trackSearchPlaceholder}
         </label>
@@ -194,7 +184,7 @@ function AccountContent() {
           className={fieldInputClass(false, 'pl-9 font-mono uppercase placeholder:font-sans placeholder:normal-case')}
         />
       </div>
-      <button type="submit" className="boutique-btn-primary shrink-0 cursor-pointer px-4 sm:px-5">
+      <button type="submit" className="boutique-btn-primary shrink-0 cursor-pointer px-4 py-2.5 sm:px-5">
         {t.account.trackButton}
       </button>
     </form>
@@ -219,7 +209,7 @@ function AccountContent() {
               order={order}
               editingTrx={editingOrderTrx[order.id] || ''}
               onChangeTrx={(val) => setEditingOrderTrx({ ...editingOrderTrx, [order.id]: val })}
-              onSaveTrx={() => void handleSaveOrderTrx(order.id)}
+              onSaveTrx={() => void handleSaveOrderTrx(order)}
             />
           ))}
         </div>
@@ -294,82 +284,76 @@ function AccountContent() {
         </div>
       ) : (
         /* Signed-in customer */
-        <div className="space-y-6 md:space-y-8">
-          {/* Profile */}
-          <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
-            <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-7">
-              <div className="flex min-w-0 items-start gap-4">
-                <div
-                  aria-hidden="true"
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent-soft font-serif-display text-xl font-semibold text-accent-deep"
-                >
-                  {initials}
-                </div>
-                <div className="min-w-0">
-                  <p className="eyebrow">My account</p>
-                  <h1 className="mt-1 font-serif-display text-2xl font-medium leading-tight text-ink sm:text-3xl">
-                    {customer.fullName}
-                  </h1>
-                  <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
-                    <BadgeCheck className="h-3.5 w-3.5" />
-                    Verified member
-                  </span>
-                </div>
-              </div>
-              <button
-                onClick={handleLogout}
-                className="boutique-btn-outline inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 self-stretch px-4 py-2.5 sm:self-start"
-              >
-                <LogOut className="h-4 w-4" />
-                <span>{t.account.signOut}</span>
-              </button>
-            </div>
-
-            <dl className="grid gap-3 border-t border-line px-5 py-4 text-sm sm:grid-cols-2 sm:px-7">
-              <div className="flex items-start gap-2.5">
-                <Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
-                <div>
-                  <dt className="text-xs text-ink-subtle">Mobile</dt>
-                  <dd className="font-medium text-ink">{customer.phone}</dd>
-                </div>
-              </div>
-              {customer.defaultAddress && (
-                <div className="flex items-start gap-2.5">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
+          {/* Desktop: profile and order lookup on the left, orders on the right.
+              Phones: profile, then orders, then lookup. */}
+          <aside className="lg:col-span-4">
+            {/* Profile */}
+            <section className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">
+              <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-start sm:justify-between sm:p-7 lg:flex-col lg:items-stretch lg:p-6">
+                <div className="flex min-w-0 items-start gap-4">
+                  <div
+                    aria-hidden="true"
+                    className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent-soft font-serif-display text-xl font-semibold text-accent-deep"
+                  >
+                    {initials}
+                  </div>
                   <div className="min-w-0">
-                    <dt className="text-xs text-ink-subtle">Default address</dt>
-                    <dd className="font-medium text-ink">{customer.defaultAddress}</dd>
+                    <p className="eyebrow">My account</p>
+                    <h1 className="mt-1 font-serif-display text-2xl font-medium leading-tight text-ink sm:text-3xl">
+                      {customer.fullName}
+                    </h1>
+                    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
+                      <BadgeCheck className="h-3.5 w-3.5" />
+                      Verified member
+                    </span>
                   </div>
                 </div>
-              )}
-            </dl>
+                <button
+                  onClick={handleLogout}
+                  className="boutique-btn-outline inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 self-stretch px-4 py-2.5 sm:self-start lg:self-stretch"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>{t.account.signOut}</span>
+                </button>
+              </div>
 
-            <div className="grid grid-cols-3 divide-x divide-line border-t border-line bg-muted/40">
-              {[
-                { label: 'Orders', value: orders.length },
-                { label: 'In progress', value: activeCount },
-                { label: 'Delivered', value: deliveredCount },
-              ].map((stat) => (
-                <div key={stat.label} className="px-3 py-3.5 text-center sm:py-4">
-                  <div className="font-serif-display text-2xl font-semibold text-ink">{stat.value}</div>
-                  <div className="mt-0.5 text-xs text-ink-muted">{stat.label}</div>
+              <dl className="grid gap-3 border-t border-line px-5 py-4 text-sm sm:grid-cols-2 sm:px-7 lg:grid-cols-1 lg:px-6">
+                <div className="flex items-start gap-2.5">
+                  <Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
+                  <div>
+                    <dt className="text-xs text-ink-subtle">Mobile</dt>
+                    <dd className="font-medium text-ink">{customer.phone}</dd>
+                  </div>
                 </div>
-              ))}
-            </div>
-          </section>
+                {customer.defaultAddress && (
+                  <div className="flex items-start gap-2.5">
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
+                    <div className="min-w-0">
+                      <dt className="text-xs text-ink-subtle">Default address</dt>
+                      <dd className="font-medium text-ink">{customer.defaultAddress}</dd>
+                    </div>
+                  </div>
+                )}
+              </dl>
 
-          {/* Quick order lookup */}
-          <section className="space-y-4 rounded-xl border border-line bg-white p-5 shadow-sm sm:p-6">
-            <div>
-              <h2 className="font-serif-display text-xl font-medium text-ink">{t.account.trackQuickTitle}</h2>
-              <p className="mt-1 text-sm text-ink-muted">{t.account.trackQuickSubtitle}</p>
-            </div>
-            <div className="max-w-lg">{lookupForm}</div>
-            {lookupFeedback}
-          </section>
+              <div className="grid grid-cols-3 divide-x divide-line border-t border-line bg-muted/40">
+                {[
+                  { label: 'Orders', value: orders.length },
+                  { label: 'In progress', value: activeCount },
+                  { label: 'Delivered', value: deliveredCount },
+                ].map((stat) => (
+                  <div key={stat.label} className="px-3 py-3.5 text-center sm:py-4">
+                    <div className="font-serif-display text-2xl font-semibold text-ink">{stat.value}</div>
+                    <div className="mt-0.5 text-xs text-ink-muted">{stat.label}</div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </aside>
 
           {/* Orders */}
-          <section className="space-y-4">
+          <section className="space-y-4 lg:col-span-8 lg:row-span-2">
             <div>
               <div className="flex items-center gap-2.5">
                 <h2 className="font-serif-display text-2xl font-medium text-ink sm:text-3xl">{t.account.myOrders}</h2>
@@ -401,10 +385,20 @@ function AccountContent() {
                   order={order}
                   editingTrx={editingOrderTrx[order.id] || ''}
                   onChangeTrx={(val) => setEditingOrderTrx({ ...editingOrderTrx, [order.id]: val })}
-                  onSaveTrx={() => void handleSaveOrderTrx(order.id)}
+                  onSaveTrx={() => void handleSaveOrderTrx(order)}
                 />
               ))
             )}
+          </section>
+
+          {/* Quick order lookup */}
+          <section className="space-y-4 rounded-xl border border-line bg-white p-5 shadow-sm sm:p-6 lg:col-span-4">
+            <div>
+              <h2 className="font-serif-display text-xl font-medium text-ink">{t.account.trackQuickTitle}</h2>
+              <p className="mt-1 text-sm text-ink-muted">{t.account.trackQuickSubtitle}</p>
+            </div>
+            <div>{lookupForm}</div>
+            {lookupFeedback}
           </section>
         </div>
       )}
@@ -474,7 +468,8 @@ function OrderTrackingDisplayCard({
   const style = STATUS_STYLES[order.status] ?? STATUS_STYLES.pending;
   const trxInputId = `trx-${order.id}`;
   // A TrxID can be added or corrected until the payment is verified; not on cancelled orders.
-  const canEditTrx = order.status !== 'cancelled' && order.paymentStatus !== 'verified';
+  // Same rule as the server (/api/orders/payment): unpaid bKash orders only.
+  const canEditTrx = order.paymentMethod === 'bkash' && order.status !== 'cancelled' && order.paymentStatus !== 'verified';
 
   return (
     <article className="overflow-hidden rounded-xl border border-line bg-white shadow-sm">

@@ -1,9 +1,12 @@
 /**
  * Product catalogue repository: persists products in `public.products` and `localStorage`
  * (`melo_products_catalogue_v3`), with partial PATCH updates and compare-and-set stock adjustments.
+ * Reads use the public key. Admin writes go through `/api/admin/products` (admin cookie required).
  */
 
 import { Product } from '../models/product.model';
+import { adminApi, adminPath } from './admin-api.client';
+import { adminRepository } from './admin.repository';
 import { supabaseClient } from './supabase.client';
 
 export const PRODUCTS_STORAGE_KEY = 'melo_products_catalogue_v3';
@@ -146,21 +149,10 @@ export class ProductRepository {
     }
   }
 
-  /** Upserts a full product row in Supabase (overwrites all columns including `stock`). */
+  /** Upserts a full product row through `/api/admin/products` (overwrites all columns including `stock`). */
   async upsertInDb(product: Product): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
-    try {
-      const res = await fetch(`${supabaseClient.baseUrl}/rest/v1/products`, {
-        method: 'POST',
-        headers: supabaseClient.getHeaders({
-          Prefer: 'resolution=merge-duplicates,return=representation',
-        }),
-        body: JSON.stringify(product),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    return (await adminApi('/api/admin/products', 'POST', { products: [product] })).ok;
   }
 
   /**
@@ -171,21 +163,9 @@ export class ProductRepository {
   async patchInDb(productId: string, fields: ProductFields): Promise<DbWriteResult> {
     if (!supabaseClient.isConfigured()) return 'skipped';
     if (Object.keys(fields).length === 0) return 'ok';
-    try {
-      const res = await fetch(
-        `${supabaseClient.baseUrl}/rest/v1/products?id=eq.${encodeURIComponent(productId)}`,
-        {
-          method: 'PATCH',
-          headers: supabaseClient.getHeaders({ Prefer: 'return=representation' }),
-          body: JSON.stringify(fields),
-        }
-      );
-      if (!res.ok) return 'failed';
-      const rows = (await res.json()) as unknown[];
-      return Array.isArray(rows) && rows.length > 0 ? 'ok' : 'missing';
-    } catch {
-      return 'failed';
-    }
+    const res = await adminApi<{ found: boolean }>(adminPath('products', productId), 'PATCH', { fields });
+    if (!res.ok) return 'failed';
+    return res.data?.found === false ? 'missing' : 'ok';
   }
 
   /**
@@ -194,9 +174,18 @@ export class ProductRepository {
    * what was read ("compare and set"). If another order or admin changed it in
    * between, nothing is written and it tries again with the fresh value.
    * Stock never goes below 0.
+   *
+   * In the admin dashboard this runs on the server (`/api/admin/products/[id]/stock`). Checkout
+   * still lowers stock from the browser until it moves into `/api/orders`.
    */
   async adjustStockInDb(productId: string, delta: number): Promise<StockWriteResult> {
     if (!supabaseClient.isConfigured()) return { status: 'skipped' };
+    if (adminRepository.isSessionAuthenticated()) {
+      const res = await adminApi<{ stock: number | null }>(adminPath('products', productId, '/stock'), 'POST', { delta });
+      if (!res.ok) return { status: 'failed' };
+      const stock = res.data?.stock;
+      return typeof stock === 'number' ? { status: 'ok', stock } : { status: 'missing' };
+    }
     const idFilter = `id=eq.${encodeURIComponent(productId)}`;
     try {
       for (let attempt = 0; attempt < STOCK_RETRY_LIMIT; attempt++) {
@@ -244,39 +233,17 @@ export class ProductRepository {
     }
   }
 
-  /** Batch-upserts full or stock-omitted (`withoutStock`) product rows in Supabase. */
+  /** Batch-upserts full or stock-omitted (`withoutStock`) product rows through `/api/admin/products`. */
   async upsertBatchInDb(products: Array<Product | Omit<Product, 'stock'>>): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
     if (products.length === 0) return true;
-    try {
-      const res = await fetch(`${supabaseClient.baseUrl}/rest/v1/products`, {
-        method: 'POST',
-        headers: supabaseClient.getHeaders({
-          Prefer: 'resolution=merge-duplicates',
-        }),
-        body: JSON.stringify(products),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    return (await adminApi('/api/admin/products', 'POST', { products })).ok;
   }
 
-  /** Deletes a product row by `id` from Supabase. */
+  /** Deletes a product row by `id` through `/api/admin/products/[id]`. */
   async deleteFromDb(productId: string): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
-    try {
-      const res = await fetch(
-        `${supabaseClient.baseUrl}/rest/v1/products?id=eq.${encodeURIComponent(productId)}`,
-        {
-          method: 'DELETE',
-          headers: supabaseClient.getHeaders(),
-        }
-      );
-      return res.ok;
-    } catch {
-      return false;
-    }
+    return (await adminApi(adminPath('products', productId), 'DELETE')).ok;
   }
 }
 

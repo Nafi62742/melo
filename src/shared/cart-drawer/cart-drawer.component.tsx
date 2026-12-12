@@ -9,7 +9,8 @@
 import React from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
-import { useCart, FREE_DELIVERY_THRESHOLD } from '@/core/services/cart.context';
+import { useCart } from '@/core/services/cart.context';
+import { useDeliverySettings, useDeliveryText } from '@/core/services/delivery-settings.service';
 import { useI18n } from '@/core/i18n/i18n.context';
 import { formatBDT } from '@/core/utils/currency.util';
 import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag, Truck } from 'lucide-react';
@@ -30,8 +31,10 @@ export function CartDrawer() {
     setIsCartDrawerOpen,
   } = useCart();
   const { t } = useI18n();
-  const freeDeliveryRemaining = Math.max(0, FREE_DELIVERY_THRESHOLD - subtotal);
-  const freeDeliveryProgress = Math.min(100, Math.round((subtotal / FREE_DELIVERY_THRESHOLD) * 100));
+  const dt = useDeliveryText();
+  const { freeDeliveryFrom } = useDeliverySettings();
+  const freeDeliveryRemaining = Math.max(0, freeDeliveryFrom - subtotal);
+  const freeDeliveryProgress = freeDeliveryFrom > 0 ? Math.min(100, Math.round((subtotal / freeDeliveryFrom) * 100)) : 0;
 
   if (!isCartDrawerOpen) return null;
 
@@ -216,7 +219,7 @@ export function CartDrawer() {
                     onChange={() => setDeliveryZone('inside_dhaka')}
                     className="accent-brand"
                   />
-                  <span>{t.checkout.insideDhaka}</span>
+                  <span>{dt(t.checkout.insideDhaka)}</span>
                 </label>
                 <label
                   className={`flex items-center gap-2 border px-2.5 py-2 cursor-pointer transition ${
@@ -232,7 +235,7 @@ export function CartDrawer() {
                     onChange={() => setDeliveryZone('outside_dhaka')}
                     className="accent-brand"
                   />
-                  <span>{t.checkout.outsideDhaka}</span>
+                  <span>{dt(t.checkout.outsideDhaka)}</span>
                 </label>
               </div>
             </div>
@@ -245,9 +248,9 @@ export function CartDrawer() {
               <div className="flex justify-between items-center">
                 <span>{t.cart.estimatedDelivery}</span>
                 <span className="font-medium text-ink">
-                  {subtotal >= FREE_DELIVERY_THRESHOLD ? (
+                  {subtotal >= freeDeliveryFrom ? (
                     <span className="text-emerald-700 font-semibold uppercase tracking-wider text-[11px]">
-                      {t.cart.complimentary}
+                      {dt(t.cart.complimentary)}
                     </span>
                   ) : (
                     formatBDT(deliveryFee)

@@ -231,233 +231,189 @@ export function CatalogFeature() {
     });
   };
 
+  const currentCategoryName =
+    selectedCategory === 'all' ? t.catalog.title : categories.find((c) => c.id === selectedCategory)?.name || t.catalog.title;
+  const fieldClass =
+    'w-full appearance-none rounded-md border border-line-strong bg-white py-2.5 text-[13px] font-medium text-ink transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 cursor-pointer';
+
   return (
     <div className="pb-20" data-store-theme={storeThemeForCategory(selectedCategory)}>
-      {/* Editorial Header Banner */}
-      <div className="relative overflow-hidden bg-muted/70 border-b border-line py-7 sm:py-12 mb-5 sm:mb-8">
-        <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-20 h-64 w-64 rounded-full bg-accent-soft/40 blur-3xl" />
-        <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
-          <div className="eyebrow mb-2">
-            <Link href="/" className="hover:underline">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* Header */}
+        <header className="pt-5 pb-5 sm:pt-8 sm:pb-6">
+          <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-xs text-ink-subtle">
+            <Link href="/" className="hover:text-ink">
               {t.nav.home}
             </Link>
-            <span className="mx-2">/</span>
-            <span>{t.catalog.breadcrumb}</span>
+            <span aria-hidden="true">/</span>
+            <span className="text-ink-muted" aria-current="page">
+              {t.catalog.breadcrumb}
+            </span>
+          </nav>
+          <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+            <h1 className="font-serif-display text-3xl text-ink sm:text-4xl">{currentCategoryName}</h1>
+            <p className="max-w-md text-[13px] leading-relaxed text-ink-muted sm:text-right">{t.catalog.subtitle}</p>
           </div>
-          <h1 className="font-serif-display text-3xl sm:text-5xl font-normal text-ink">
-            {t.catalog.title}
-          </h1>
-          <p className="mt-2.5 text-[13px] sm:text-sm text-ink-muted max-w-lg mx-auto leading-relaxed">
-            {t.catalog.subtitle}
-          </p>
-        </div>
-      </div>
+        </header>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        {/* ========================================================================= */}
-        {/* 1. CATEGORY NAVIGATION TABS (LUXURY HORIZONTAL PILLS)                     */}
-        {/* ========================================================================= */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none mb-4 -mx-4 px-4 sm:mx-0 sm:px-0">
-          {categories.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => handleSelectCategory(cat.id)}
-              aria-pressed={selectedCategory === cat.id}
-              className={`inline-flex items-center gap-1.5 rounded-md border px-3.5 py-2 text-[13px] font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                selectedCategory === cat.id
-                  ? 'border-brand bg-brand text-canvas shadow-sm'
-                  : 'border-line bg-white text-ink-muted hover:border-brand hover:text-ink'
-              }`}
-            >
-              {cat.name}
-              <span
-                className={`rounded px-1.5 text-[11px] tabular-nums ${
-                  selectedCategory === cat.id ? 'bg-white/15 text-canvas' : 'bg-muted text-ink-muted'
+        {/* Category switcher (scrolls sideways on phones) */}
+        <div className="-mx-4 mb-3 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0">
+          <div className="inline-flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Category">
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => handleSelectCategory(cat.id)}
+                aria-pressed={selectedCategory === cat.id}
+                className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-2 text-[13px] font-semibold transition cursor-pointer ${
+                  selectedCategory === cat.id ? 'bg-brand text-canvas shadow-sm' : 'text-ink-muted hover:text-ink'
                 }`}
               >
-                {cat.count}
-              </span>
-            </button>
-          ))}
+                {cat.name}
+                <span className={`text-[11px] tabular-nums ${selectedCategory === cat.id ? 'text-canvas/70' : 'text-ink-subtle'}`}>
+                  {cat.count}
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
 
-        {/* ========================================================================= */}
-        {/* 2. PROPER REFINEMENT TOOLBAR (SPACIOUS, UN-CRAMPED, NO CUTOFFS)           */}
-        {/* ========================================================================= */}
-        <div className="rounded-lg bg-white border border-line p-3 sm:p-4 mb-5 sm:mb-6 shadow-2xs">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-            {/* Left Controls: Search, Price, In Stock */}
-            <div className="flex flex-wrap items-center gap-2.5 flex-1">
-              {/* Search Box */}
-              <div className="relative w-full sm:w-64">
-                <input
-                  type="text"
-                  placeholder={t.catalog.searchPlaceholder}
-                  value={searchQuery}
-                  onChange={(e) => setCustomSearchQuery(e.target.value)}
-                  className="w-full rounded-md border border-line-strong bg-white pl-9 pr-7 py-2 text-[13px] text-ink placeholder-ink-subtle focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition"
-                />
-                <Search className="absolute left-3 top-2.5 w-3.5 h-3.5 text-ink-muted" />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setCustomSearchQuery('')}
-                    className="absolute right-2.5 top-2 text-ink-subtle hover:text-ink p-0.5 cursor-pointer"
-                    aria-label="Clear search"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                )}
-              </div>
-
-              {/* Dynamic Price Range Selector */}
-              <div className="relative min-w-0 flex-1 sm:min-w-[210px] sm:flex-initial">
-                <select
-                  value={pricePreset}
-                  onChange={(e) => setPricePreset(e.target.value as PricePreset)}
-                  className="w-full appearance-none rounded-md border border-line-strong bg-white px-3 py-2 pr-8 text-[13px] font-medium text-ink focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition cursor-pointer"
-                >
-                  <option value="all">
-                    {t.catalog.priceAll} (৳{catalogMinPrice} – ৳{catalogMaxPrice})
-                  </option>
-                  <option value="tier1">{t.catalog.priceUnder} ৳{priceBrackets.tier1}</option>
-                  <option value="tier2">
-                    {t.catalog.priceBetween} ৳{priceBrackets.tier1} – ৳{priceBrackets.tier2}
-                  </option>
-                  <option value="tier3">{t.catalog.priceAbove} ৳{priceBrackets.tier2}</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 w-3.5 h-3.5 text-accent-strong" />
-              </div>
-
-              {/* In Stock Only Pill Switch */}
+        {/* Filters: search on its own row on phones, then price / stock / sort */}
+        <div className="mb-3 grid grid-cols-2 gap-2 rounded-xl border border-line bg-white p-2.5 sm:p-3 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto] lg:items-center">
+          <div className="relative col-span-2 lg:col-span-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+            <input
+              type="search"
+              placeholder={t.catalog.searchPlaceholder}
+              value={searchQuery}
+              onChange={(e) => setCustomSearchQuery(e.target.value)}
+              aria-label={t.catalog.searchPlaceholder}
+              className="w-full rounded-md border border-line-strong bg-white py-2.5 pl-9 pr-8 text-[13px] text-ink placeholder-ink-subtle transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {searchQuery && (
               <button
                 type="button"
-                onClick={() => setInStockOnly((prev) => !prev)}
-                aria-pressed={inStockOnly}
-                className={`inline-flex items-center gap-2 rounded-md px-3.5 py-2 text-[13px] font-medium border transition cursor-pointer ${
-                  inStockOnly
-                    ? 'border-accent-strong bg-brand text-canvas'
-                    : 'border-line-strong bg-white text-ink-muted hover:border-brand'
-                }`}
+                onClick={() => setCustomSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-ink-subtle hover:text-ink cursor-pointer"
+                aria-label="Clear search"
               >
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    inStockOnly ? 'bg-emerald-400' : 'bg-line-strong'
-                  }`}
-                />
-                <span className="whitespace-nowrap">{t.catalog.inStockOnly}</span>
+                <X className="h-3.5 w-3.5" />
               </button>
-            </div>
-
-            {/* Right Controls: Sort & The ONE Reset Button */}
-            <div className="flex items-center gap-2.5 shrink-0 justify-between sm:justify-end border-t lg:border-t-0 pt-2 lg:pt-0 border-muted">
-              {/* Sort Dropdown */}
-              <div className="relative min-w-[165px]">
-                <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="w-full appearance-none rounded-md border border-line-strong bg-white pl-8 pr-8 py-2 text-[13px] font-medium text-ink focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/15 transition cursor-pointer"
-                >
-                  <option value="featured">{t.catalog.sortBy}: {t.catalog.sortFeatured}</option>
-                  <option value="price-asc">{t.catalog.sortPriceAsc}</option>
-                  <option value="price-desc">{t.catalog.sortPriceDesc}</option>
-                  <option value="name">{t.catalog.sortName}</option>
-                </select>
-                <ArrowUpDown className="pointer-events-none absolute left-2.5 top-2.5 w-3.5 h-3.5 text-accent-strong" />
-                <ChevronDown className="pointer-events-none absolute right-2.5 top-2.5 w-3.5 h-3.5 text-accent-strong" />
-              </div>
-
-              {/* The ONE Reset Button */}
-              {isAnyFilterActive && (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-[13px] font-semibold text-accent-strong hover:text-ink bg-canvas hover:bg-muted border border-accent transition cursor-pointer"
-                  title="Reset all filters"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>{t.catalog.resetFilters} ({activeFilterCount})</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Clean Results Count */}
-          <div className="mt-3 pt-2.5 border-t border-muted flex items-center justify-between text-xs text-ink-muted">
-            <div>
-              {t.catalog.showing} <span className="font-semibold text-ink">{filteredProducts.length}</span> {t.catalog.pieces}
-              {selectedCategory !== 'all' && (
-                <span> &bull; <span className="text-accent-strong font-medium">{categories.find((c) => c.id === selectedCategory)?.name}</span></span>
-              )}
-            </div>
-            {isAnyFilterActive && (
-              <span className="text-[11px] font-semibold text-accent-strong">
-                {t.catalog.activeFilters}
-              </span>
             )}
           </div>
+
+          <div className="relative col-span-2 lg:col-span-1 lg:min-w-[200px]">
+            <select
+              value={pricePreset}
+              onChange={(e) => setPricePreset(e.target.value as PricePreset)}
+              aria-label="Price"
+              className={`${fieldClass} pl-3 pr-8`}
+            >
+              <option value="all">
+                {t.catalog.priceAll} (৳{catalogMinPrice} – ৳{catalogMaxPrice})
+              </option>
+              <option value="tier1">
+                {t.catalog.priceUnder} ৳{priceBrackets.tier1}
+              </option>
+              <option value="tier2">
+                {t.catalog.priceBetween} ৳{priceBrackets.tier1} – ৳{priceBrackets.tier2}
+              </option>
+              <option value="tier3">
+                {t.catalog.priceAbove} ৳{priceBrackets.tier2}
+              </option>
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+          </div>
+
+          <div className="relative lg:min-w-[170px]">
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as SortOption)}
+              aria-label={t.catalog.sortBy}
+              className={`${fieldClass} pl-8 pr-8`}
+            >
+              <option value="featured">
+                {t.catalog.sortFeatured}
+              </option>
+              <option value="price-asc">{t.catalog.sortPriceAsc}</option>
+              <option value="price-desc">{t.catalog.sortPriceDesc}</option>
+              <option value="name">{t.catalog.sortName}</option>
+            </select>
+            <ArrowUpDown className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+            <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setInStockOnly((prev) => !prev)}
+            aria-pressed={inStockOnly}
+            className={`inline-flex items-center justify-center gap-2 rounded-md border px-3.5 py-2.5 text-[13px] font-medium transition cursor-pointer ${
+              inStockOnly ? 'border-brand bg-brand text-canvas' : 'border-line-strong bg-white text-ink-muted hover:border-brand'
+            }`}
+          >
+            <span className={`h-2 w-2 rounded-full ${inStockOnly ? 'bg-emerald-400' : 'bg-line-strong'}`} />
+            <span className="whitespace-nowrap">{t.catalog.inStockOnly}</span>
+          </button>
         </div>
 
-        {/* ========================================================================= */}
-        {/* PRODUCTS GRID OR ZERO STATE                                               */}
-        {/* ========================================================================= */}
-        {filteredProducts.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-line-strong bg-white p-10 sm:p-14 text-center my-8">
-            <Sparkles className="mx-auto h-7 w-7 text-accent mb-3" />
-            <h3 className="font-serif-display text-2xl text-ink">
-              {t.catalog.noResultsTitle}
-            </h3>
-            <p className="mt-1.5 text-xs text-ink-muted max-w-md mx-auto leading-relaxed">
-              {t.catalog.noResultsDesc}
-            </p>
+        {/* Result count; the reset sits here unless the empty state already offers it */}
+        <div className="mb-5 flex min-h-8 flex-wrap items-center justify-between gap-2 text-xs text-ink-muted sm:mb-6">
+          <span>
+            {t.catalog.showing} <span className="font-semibold text-ink">{filteredProducts.length}</span> {t.catalog.pieces}
+          </span>
+          {isAnyFilterActive && filteredProducts.length > 0 && (
             <button
               type="button"
               onClick={handleResetFilters}
-              className="mt-5 boutique-btn-primary px-5 py-2.5 cursor-pointer inline-flex items-center gap-2"
+              className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[13px] font-semibold text-accent-strong transition hover:bg-muted hover:text-ink cursor-pointer"
             >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>{t.catalog.resetFilters}</span>
+              <RotateCcw className="h-3.5 w-3.5" />
+              {t.catalog.resetFilters} ({activeFilterCount})
             </button>
+          )}
+        </div>
+
+        {filteredProducts.length === 0 ? (
+          <div className="my-8 rounded-xl border border-dashed border-line-strong bg-white p-10 text-center sm:p-14">
+            <Sparkles className="mx-auto mb-3 h-7 w-7 text-accent" />
+            <h2 className="font-serif-display text-2xl text-ink">{t.catalog.noResultsTitle}</h2>
+            <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-ink-muted">{t.catalog.noResultsDesc}</p>
+            {isAnyFilterActive && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="mt-5 inline-flex items-center gap-2 boutique-btn-primary px-5 py-2.5 cursor-pointer"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {t.catalog.resetFilters}
+              </button>
+            )}
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-7 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6 lg:gap-y-10">
               {displayedProducts.map((product) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  onQuickView={setQuickViewProduct}
-                />
+                <ProductCard key={product.id} product={product} onQuickView={setQuickViewProduct} />
               ))}
             </div>
 
-            {/* Pagination & Load More Section */}
             {hasMore ? (
-              <div className="mt-12 text-center flex flex-col items-center">
-                <div className="text-xs text-ink-muted mb-2 font-medium">
+              <div className="mt-12 flex flex-col items-center text-center">
+                <div className="mb-2 text-xs font-medium text-ink-muted">
                   {t.catalog.showing} {displayedProducts.length} {t.catalog.of} {filteredProducts.length} {t.catalog.pieces}
                 </div>
-                <div className="w-48 h-1 bg-line rounded-full overflow-hidden mb-5">
+                <div className="mb-5 h-1 w-48 overflow-hidden rounded-full bg-line">
                   <div
                     className="h-full bg-accent-strong transition-all duration-300"
-                    style={{
-                      width: `${(displayedProducts.length / filteredProducts.length) * 100}%`,
-                    }}
+                    style={{ width: `${(displayedProducts.length / filteredProducts.length) * 100}%` }}
                   />
                 </div>
-                <button
-                  type="button"
-                  onClick={handleLoadMore}
-                  className="boutique-btn-outline px-8 py-3 cursor-pointer"
-                >
+                <button type="button" onClick={handleLoadMore} className="boutique-btn-outline px-8 py-3 cursor-pointer">
                   {t.catalog.loadMore}
                 </button>
               </div>
             ) : filteredProducts.length > PAGE_SIZE ? (
-              <div className="mt-12 text-center text-xs text-ink-muted font-serif-display italic border-t border-muted pt-6">
-                {t.catalog.allLoaded}
-              </div>
+              <div className="mt-12 border-t border-line pt-6 text-center text-xs text-ink-muted">{t.catalog.allLoaded}</div>
             ) : null}
           </>
         )}

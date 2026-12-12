@@ -6,13 +6,11 @@ import { Product } from '../models/product.model';
 import { ProductType } from '../models/product-type.model';
 import { Order, OrderStatus, PaymentStatus } from '../models/order.model';
 import { StoreLink } from '../models/store-link.model';
-import { CustomerProfile } from '../models/customer.model';
 import { supabaseClient } from '../repositories/supabase.client';
 import { adminRepository } from '../repositories/admin.repository';
 import { productRepository } from '../repositories/product.repository';
 import { productTypeRepository } from '../repositories/product-type.repository';
 import { orderRepository } from '../repositories/order.repository';
-import { customerRepository } from '../repositories/customer.repository';
 import { storeLinkRepository } from '../repositories/store-link.repository';
 
 /**
@@ -80,14 +78,6 @@ class SupabaseService {
     return orderRepository.updatePaymentStatusInDb(orderId, paymentStatus);
   }
 
-  async updateOrderTrxId(
-    orderId: string,
-    trxId: string,
-    bkashSenderNumber?: string
-  ): Promise<boolean> {
-    return orderRepository.updateTrxIdInDb(orderId, trxId, bkashSenderNumber);
-  }
-
   async fetchStoreLinks(): Promise<StoreLink[] | null> {
     return storeLinkRepository.fetchAllFromDb();
   }
@@ -102,10 +92,6 @@ class SupabaseService {
 
   async deleteStoreLink(key: string): Promise<boolean> {
     return storeLinkRepository.deleteFromDb(key);
-  }
-
-  async upsertCustomer(customer: CustomerProfile): Promise<CustomerProfile | null> {
-    return customerRepository.upsertInDb(customer);
   }
 }
 

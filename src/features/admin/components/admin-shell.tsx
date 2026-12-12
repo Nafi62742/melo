@@ -67,6 +67,11 @@ interface AdminShellProps<K extends string> {
   description?: string;
   /** Buttons shown on the right of the top bar. */
   actions?: React.ReactNode;
+  /**
+   * Table pages: on large screens the page fills the window and does not scroll; the page's own
+   * table area (marked with `flex-1 min-h-0 overflow-auto`) scrolls instead.
+   */
+  fill?: boolean;
   adminEmail: string;
   onSignOut: () => void;
   labels: {
@@ -138,7 +143,9 @@ function writeStored(key: string, value: string) {
  * - a grouped sidebar whose sections open and close like dropdowns,
  * - on desktop the sidebar collapses to an icon rail (remembered in localStorage),
  * - below `lg` the sidebar is a slide-out drawer,
- * - a sticky top bar with the page title and actions, and a fixed-width content column.
+ * - a top bar with the page title and actions, and a fixed-width content column.
+ * - from `lg` the window itself never scrolls: the content area scrolls, or (with `fill`) the
+ *   page's table scrolls inside it, ERP-style.
  *
  * Rendered client-only (the admin is loaded with `ssr: false`), so reading localStorage
  * in the state initialisers is safe.
@@ -150,6 +157,7 @@ export function AdminShell<K extends string>({
   title,
   description,
   actions,
+  fill = false,
   adminEmail,
   onSignOut,
   labels,
@@ -225,7 +233,7 @@ export function AdminShell<K extends string>({
         >
           <Icon className={nested ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
         </span>
-        <span className={`truncate ${c('lg:hidden')}`}>{item.label}</span>
+        <span className={`wrap-anywhere ${c('lg:hidden')}`}>{item.label}</span>
         {showBadge && (
           <>
             <span
@@ -282,7 +290,7 @@ export function AdminShell<K extends string>({
           >
             <Icon className="h-4 w-4" />
           </span>
-          <span className="flex-1 truncate text-left">{item.label}</span>
+          <span className="flex-1 wrap-anywhere text-left">{item.label}</span>
           {item.badge !== undefined && item.badge > 0 && (
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-slate-600">
               {item.badge}
@@ -315,7 +323,7 @@ export function AdminShell<K extends string>({
 
   return (
     <div
-      className={`min-h-screen bg-slate-50 text-slate-900 transition-[padding] duration-200 ${c('lg:pl-[76px]', 'lg:pl-64')}`}
+      className={`min-h-screen bg-slate-50 text-slate-900 transition-[padding] duration-200 lg:flex lg:h-dvh lg:min-h-0 lg:flex-col lg:overflow-hidden ${c('lg:pl-[76px]', 'lg:pl-64')}`}
     >
       {/* Sidebar */}
       <aside
@@ -425,7 +433,7 @@ export function AdminShell<K extends string>({
             </div>
             <div className={`min-w-0 ${c('lg:hidden')}`}>
               <div className="text-[11px] text-slate-400">{labels.signedInAs}</div>
-              <div className="truncate text-sm font-medium text-slate-700" title={adminEmail}>
+              <div className="wrap-anywhere text-sm font-medium text-slate-700" title={adminEmail}>
                 {adminEmail}
               </div>
             </div>
@@ -439,7 +447,7 @@ export function AdminShell<K extends string>({
             className={`flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 ${c('lg:justify-center lg:px-0')}`}
           >
             <ExternalLink className="h-4 w-4 shrink-0 text-slate-400" />
-            <span className={`truncate ${c('lg:hidden')}`}>{labels.viewStorefront}</span>
+            <span className={`wrap-anywhere ${c('lg:hidden')}`}>{labels.viewStorefront}</span>
           </Link>
           <button
             type="button"
@@ -463,8 +471,8 @@ export function AdminShell<K extends string>({
       )}
 
       {/* Top bar */}
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur">
-        <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/90 backdrop-blur lg:shrink-0">
+        <div className="flex min-h-16 items-center gap-3 px-4 py-2 sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => setIsMenuOpen(true)}
@@ -484,15 +492,17 @@ export function AdminShell<K extends string>({
             {isCollapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
           </button>
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-base font-semibold text-slate-900 sm:text-lg">{title}</h1>
-            {description && <p className="hidden truncate text-xs text-slate-500 md:block">{description}</p>}
+            <h1 className="wrap-anywhere text-base font-semibold text-slate-900 sm:text-lg">{title}</h1>
+            {description && <p className="hidden text-xs text-slate-500 md:block">{description}</p>}
           </div>
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </div>
       </header>
 
-      <main className="px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mx-auto w-full max-w-7xl">{children}</div>
+      <main
+        className={`px-4 py-6 sm:px-6 lg:min-h-0 lg:flex-1 lg:px-8 ${fill ? 'lg:flex lg:flex-col lg:overflow-hidden lg:py-5' : 'lg:overflow-y-auto'}`}
+      >
+        <div className={`mx-auto w-full max-w-7xl ${fill ? 'lg:flex lg:min-h-0 lg:flex-1 lg:flex-col' : ''}`}>{children}</div>
       </main>
     </div>
   );

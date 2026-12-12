@@ -3,6 +3,7 @@
 /**
  * Storefront product grid card used on Home, Catalog, and Product Detail (related pieces).
  * Applies a category-scoped theme (`data-theme-scope`) and wires stock-capped cart/wishlist actions.
+ * Each card has one bag control: "Add to bag", which turns into a stepper once the item is in the bag.
  */
 
 import React from 'react';
@@ -22,7 +23,7 @@ interface ProductCardProps {
   onQuickView?: (product: Product) => void;
 }
 
-/** Renders a product card with image, status badge, wishlist/quick-view buttons, and inline bag stepper. */
+/** Renders a product card: image with badge, wishlist and quick view, then name, price and the bag control. */
 export function ProductCard({ product, className = '', onQuickView }: ProductCardProps) {
   const { t } = useI18n();
   const { addItem, updateQuantity, getItemQuantity } = useCart();
@@ -61,10 +62,10 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
   return (
     <div
       data-theme-scope={storeThemeForCategory(product.category)}
-      className={`group relative flex flex-col overflow-hidden rounded-lg border border-line bg-white transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-[0_16px_32px_-14px_color-mix(in_srgb,var(--store-ink)_22%,transparent)] ${className}`}
+      className={`group relative flex flex-col ${className}`}
     >
       {/* Image (4:5) */}
-      <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted/60">
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-lg bg-muted">
         <Link href={`/product/${product.slug}`} className="relative block h-full w-full" tabIndex={-1} aria-hidden="true">
           <SafeImage
             src={product.imageUrl}
@@ -79,9 +80,15 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
 
         {badge && (
           <span
-            className={`pointer-events-none absolute left-2.5 top-2.5 z-10 max-w-[70%] truncate rounded px-2 py-0.5 text-[10px] font-semibold tracking-wide shadow-xs sm:left-3 sm:top-3 sm:text-[11px] ${badge.className}`}
+            className={`pointer-events-none absolute left-2.5 top-2.5 z-10 max-w-[70%] truncate rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide shadow-xs sm:left-3 sm:top-3 sm:text-[11px] ${badge.className}`}
           >
             {badge.text}
+          </span>
+        )}
+
+        {discountPercent > 0 && !isOutOfStock && (
+          <span className="pointer-events-none absolute bottom-2.5 left-2.5 z-10 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold tabular-nums text-canvas sm:bottom-3 sm:left-3 sm:text-[11px]">
+            −{discountPercent}%
           </span>
         )}
 
@@ -105,7 +112,7 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
             <Heart className={`h-3.5 w-3.5 transition-colors ${isFavorite ? 'fill-current' : ''}`} />
           </button>
 
-          {onQuickView ? (
+          {onQuickView && (
             <button
               type="button"
               onClick={(e) => {
@@ -114,58 +121,18 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
                 onQuickView(product);
               }}
               aria-label={`Quick view ${product.name}`}
-              className={`${iconButton} hidden text-ink opacity-0 translate-y-1 group-hover:translate-y-0 group-hover:opacity-100 hover:bg-brand hover:text-canvas sm:flex`}
+              className={`${iconButton} hidden text-ink opacity-0 translate-y-1 group-hover:translate-y-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-brand hover:text-canvas sm:flex`}
             >
               <Eye className="h-3.5 w-3.5" />
-            </button>
-          ) : (
-            <Link
-              href={`/product/${product.slug}`}
-              aria-label={`View ${product.name}`}
-              className={`${iconButton} hidden text-ink opacity-0 translate-y-1 group-hover:translate-y-0 group-hover:opacity-100 hover:bg-brand hover:text-canvas sm:flex`}
-            >
-              <Eye className="h-3.5 w-3.5" />
-            </Link>
-          )}
-        </div>
-
-        {/* Add to bag on hover (desktop) */}
-        <div className="absolute inset-x-0 bottom-0 z-20 hidden translate-y-full p-2.5 opacity-0 transition-all duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100 sm:block">
-          {isOutOfStock ? (
-            <button
-              type="button"
-              disabled
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-night-raised/90 px-4 py-2.5 text-xs font-semibold text-line-strong cursor-not-allowed"
-            >
-              {t.common.outOfStock}
-            </button>
-          ) : isMaxReached ? (
-            <button
-              type="button"
-              disabled
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-night-raised/95 px-4 py-2.5 text-xs font-semibold text-accent-soft cursor-not-allowed"
-            >
-              <Lock className="h-3.5 w-3.5" />
-              <span>{t.common.maxLimit}</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={handleAdd}
-              aria-label={`Add ${product.name} to bag`}
-              className="flex w-full items-center justify-center gap-2 rounded-md bg-night/95 px-4 py-2.5 text-xs font-semibold text-canvas shadow-lg backdrop-blur-xs transition-colors hover:bg-accent-strong cursor-pointer"
-            >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              <span>{inBagQty > 0 ? `${t.common.inBag} (${inBagQty})` : t.common.addToBag}</span>
             </button>
           )}
         </div>
       </div>
 
       {/* Details */}
-      <div className="flex flex-1 flex-col justify-between gap-2.5 p-3 sm:p-4">
+      <div className="flex flex-1 flex-col gap-2 px-0.5 pt-3">
         <div className="min-w-0">
-          <div className="mb-1 truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-accent-strong sm:text-[11px]">
+          <div className="mb-0.5 truncate text-[10px] font-semibold uppercase tracking-[0.14em] text-accent-strong sm:text-[11px]">
             {product.categoryName}
           </div>
           <Link
@@ -177,26 +144,29 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
           </Link>
         </div>
 
-        {/* Price and bag controls */}
-        <div className="flex items-end justify-between gap-2">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-baseline gap-x-1.5">
-              <span className={`text-sm font-bold tabular-nums sm:text-base ${isOutOfStock ? 'text-ink-subtle' : 'text-ink'}`}>
-                {formatBDT(product.priceBDT)}
-              </span>
-              {discountPercent > 0 && (
-                <span className="text-[11px] tabular-nums text-ink-subtle line-through">
-                  {formatBDT(product.originalPriceBDT ?? 0)}
-                </span>
-              )}
-            </div>
-            {discountPercent > 0 && !isOutOfStock && (
-              <div className="mt-0.5 text-[11px] font-semibold text-accent-deep">{discountPercent}% off</div>
-            )}
-          </div>
+        <div className="flex flex-wrap items-baseline gap-x-1.5">
+          <span className={`text-sm font-bold tabular-nums sm:text-base ${isOutOfStock ? 'text-ink-subtle' : 'text-ink'}`}>
+            {formatBDT(product.priceBDT)}
+          </span>
+          {discountPercent > 0 && (
+            <span className="text-[11px] tabular-nums text-ink-subtle line-through">
+              {formatBDT(product.originalPriceBDT ?? 0)}
+            </span>
+          )}
+        </div>
 
-          {isOutOfStock ? null : inBagQty > 0 ? (
-            <div className="flex shrink-0 items-center overflow-hidden rounded-md border border-brand bg-canvas">
+        {/* The one bag control: add, then a stepper once it is in the bag */}
+        <div className="mt-auto pt-1">
+          {isOutOfStock ? (
+            <button
+              type="button"
+              disabled
+              className="flex h-9 w-full items-center justify-center rounded-md border border-line text-xs font-semibold text-ink-subtle cursor-not-allowed"
+            >
+              {t.common.outOfStock}
+            </button>
+          ) : inBagQty > 0 ? (
+            <div className="flex h-9 w-full items-center justify-between overflow-hidden rounded-md border border-brand bg-white">
               <button
                 type="button"
                 onClick={(e) => {
@@ -204,39 +174,40 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
                   e.stopPropagation();
                   updateQuantity(product.id, inBagQty - 1);
                 }}
-                aria-label="Decrease quantity"
-                className="p-1.5 text-ink transition hover:bg-line cursor-pointer"
+                aria-label={`Remove one ${product.name}`}
+                className="flex h-full w-10 items-center justify-center text-ink transition hover:bg-muted cursor-pointer"
               >
-                <Minus className="h-3 w-3" />
+                <Minus className="h-3.5 w-3.5" />
               </button>
-              <span className="min-w-6 px-1.5 text-center text-xs font-bold tabular-nums text-ink">{inBagQty}</span>
+              <span className="text-xs font-semibold tabular-nums text-ink" aria-live="polite">
+                {inBagQty} {t.common.inBag.toLowerCase()}
+              </span>
               <button
                 type="button"
                 disabled={isMaxReached}
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  if (!isMaxReached) {
-                    updateQuantity(product.id, inBagQty + 1);
-                  }
+                  if (!isMaxReached) updateQuantity(product.id, inBagQty + 1);
                 }}
-                aria-label="Increase quantity"
-                title={isMaxReached ? 'Maximum quantity reached' : 'Increase quantity'}
-                className={`p-1.5 transition ${
-                  isMaxReached ? 'cursor-not-allowed bg-muted text-ink-subtle opacity-50' : 'text-ink hover:bg-line cursor-pointer'
+                aria-label={`Add one more ${product.name}`}
+                title={isMaxReached ? t.common.maxLimit : undefined}
+                className={`flex h-full w-10 items-center justify-center transition ${
+                  isMaxReached ? 'cursor-not-allowed text-ink-subtle' : 'text-ink hover:bg-muted cursor-pointer'
                 }`}
               >
-                <Plus className="h-3 w-3" />
+                {isMaxReached ? <Lock className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
               </button>
             </div>
           ) : (
             <button
               type="button"
               onClick={handleAdd}
-              aria-label={`Add ${product.name} to cart`}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-line bg-canvas text-ink transition-all hover:border-brand hover:bg-brand hover:text-canvas active:scale-95 cursor-pointer"
+              aria-label={`Add ${product.name} to bag`}
+              className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-brand text-xs font-semibold text-ink transition-colors hover:bg-brand hover:text-canvas active:scale-[0.98] cursor-pointer"
             >
               <ShoppingBag className="h-3.5 w-3.5" />
+              {t.common.addToBag}
             </button>
           )}
         </div>

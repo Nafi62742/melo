@@ -2,7 +2,7 @@
 
 /**
  * Shared Products admin tab for both Pricing and Stock sub-pages (`mode="pricing" | "stock"`).
- * Keeps unsaved inline price drafts across mode switches; shows a table from 1360px and cards below.
+ * Keeps unsaved inline price drafts across mode switches; shows a table from 1024px (lg) and cards below.
  */
 
 import React, { useState } from 'react';
@@ -33,7 +33,8 @@ export interface PriceUpdate {
 
 interface AdminProductsTabProps {
   mode: ProductsTabMode;
-  onSavePrices: (updates: PriceUpdate[]) => void;
+  /** Asks the admin to confirm; `onSaved` runs only once the prices are saved (unsaved edits stay on cancel). */
+  onSavePrices: (updates: PriceUpdate[], onSaved: () => void) => void;
   products: Product[];
   filteredProducts: Product[];
   productTypes: ProductType[];
@@ -45,8 +46,6 @@ interface AdminProductsTabProps {
   onChangeSearchQuery: (query: string) => void;
   lowStockCount: number;
   soldOutCount: number;
-  onTriggerCsvImport?: () => void;
-  onExportCsv?: (onlyFiltered: boolean) => void;
   getUnitLandedCost: (p: Product) => number;
   getUnitMinSellPrice: (p: Product) => number;
   getUnitNetProfit: (p: Product) => number;
@@ -84,7 +83,10 @@ type ProductLabels = {
 
 const formatTaka = (value: number) => `৳${value.toLocaleString('en-US')}`;
 
-const TH = 'sticky top-16 z-10 whitespace-nowrap bg-slate-50 py-2.5 font-medium';
+// Headings stick to the top of the table's own scroll area
+const TH = 'sticky top-0 z-10 whitespace-nowrap bg-slate-50 py-2.5 font-medium';
+// Action column: frozen on the right so it stays visible when the table scrolls sideways
+const FROZEN_RIGHT = 'sticky right-0 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)]';
 
 /* ---------- Small building blocks shared by the table and the mobile cards ---------- */
 
@@ -505,8 +507,7 @@ export function AdminProductsTab({
   const saveRows = (rows: Product[]) => {
     const updates = rows.map((p) => draftToUpdate(p, draftOf(p)));
     if (updates.some((u) => u === null)) return;
-    onSavePrices(updates as PriceUpdate[]);
-    dropDrafts(rows.map((p) => p.id));
+    onSavePrices(updates as PriceUpdate[], () => dropDrafts(rows.map((p) => p.id)));
   };
 
   const stockHint = pt.stockReadOnlyHint;
@@ -566,7 +567,7 @@ export function AdminProductsTab({
       : 0;
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-xs">
+    <div className="rounded-xl border border-slate-200 bg-white shadow-xs lg:flex lg:min-h-0 lg:flex-1 lg:flex-col lg:overflow-hidden">
       {/* Unsaved price changes (Pricing) */}
       {isPricing && dirtyProducts.length > 0 && (
         <div
@@ -606,7 +607,7 @@ export function AdminProductsTab({
       )}
 
       {/* Toolbar */}
-      <div className="space-y-3 border-b border-slate-200 px-4 py-3 sm:px-5">
+      <div className="space-y-3 border-b border-slate-200 px-4 py-3 sm:px-5 lg:shrink-0">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex w-full items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 shadow-2xs focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-900/10 lg:max-w-xs">
             <Search className="h-4 w-4 shrink-0 text-slate-400" />
@@ -631,8 +632,8 @@ export function AdminProductsTab({
           </div>
 
           {/* Category segmented control */}
-          <div className="-mx-1 flex items-center gap-1 overflow-x-auto px-1">
-            <div className="inline-flex items-center gap-0.5 rounded-lg bg-slate-100 p-1">
+          <div className="flex items-center gap-1">
+            <div className="inline-flex flex-wrap items-center gap-0.5 rounded-lg bg-slate-100 p-1">
               {categoryOptions.map((opt) => {
                 const isActive = selectedCategory === opt.key;
                 return (
@@ -658,7 +659,7 @@ export function AdminProductsTab({
 
         {/* Stock filter chips */}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             {stockOptions.map((opt) => {
               const isActive = stockFilter === opt.key;
               const countTone =
@@ -716,18 +717,19 @@ export function AdminProductsTab({
           <p className="text-sm font-medium text-slate-900">{pt.noMatch}</p>
         </div>
       ) : (
-        <>
-          {/* Desktop / tablet table */}
-          <div className="hidden min-[1360px]:block">
-            <table className="w-full text-left text-sm">
+        // On large screens only this area scrolls (down and sideways); the page stays put
+        <div className="lg:min-h-0 lg:flex-1 lg:overflow-auto">
+          {/* Desktop / laptop table */}
+          <div className="hidden lg:block">
+            <table className="w-full min-w-[960px] text-left text-sm">
               <thead>
                 <tr className="text-xs font-medium text-slate-500">
                   <th className={`${TH} pl-5 pr-3`}>{pt.colPiece}</th>
                   {isPricing ? (
                     <>
-                      <th className={`${TH} w-32 px-2`}>{pt.colCostInput}</th>
-                      <th className={`${TH} w-32 px-2`}>{pt.colPriceInput}</th>
-                      <th className={`${TH} w-32 px-2`}>{pt.colOriginalInput}</th>
+                      <th className={`${TH} w-28 px-2 2xl:w-32`}>{pt.colCostInput}</th>
+                      <th className={`${TH} w-28 px-2 2xl:w-32`}>{pt.colPriceInput}</th>
+                      <th className={`${TH} w-28 px-2 2xl:w-32`}>{pt.colOriginalInput}</th>
                       <th className={`${TH} px-2.5`}>{pt.colProfit}</th>
                       <th className={`${TH} px-2.5`}>
                         <ReadOnlyHeading label={pt.colControls} readOnly={pt.readOnly} hint={stockHint} />
@@ -742,12 +744,9 @@ export function AdminProductsTab({
                         <ReadOnlyHeading label={pt.colPrice} readOnly={pt.readOnly} hint={priceHint} />
                       </th>
                       <th className={`${TH} px-2.5`}>{pt.colControls}</th>
-                      <th className={`${TH} px-2.5`}>
-                        <span className="sr-only">Quick stock updates</span>
-                      </th>
                     </>
                   )}
-                  <th className={`${TH} pl-3 pr-5 text-right`}>
+                  <th className={`${TH} ${FROZEN_RIGHT} z-20 pl-3 pr-5 text-right`}>
                     <span className="sr-only">{pt.colActions}</span>
                   </th>
                 </tr>
@@ -762,14 +761,14 @@ export function AdminProductsTab({
                   const discount = discountOf(shown);
                   const inputs = isPricing ? renderPriceInputs(p, 'table') : null;
                   return (
-                    <tr key={p.id} className={`transition-colors ${dirty ? 'bg-amber-50/40' : 'hover:bg-slate-50/70'}`}>
+                    <tr key={p.id} className={`group transition-colors ${dirty ? 'bg-amber-50/40' : 'hover:bg-slate-50/70'}`}>
                       <td className="py-2.5 pl-5 pr-3">
                         <div className="flex items-center gap-3">
                           <ProductThumb product={p} onZoomImage={onZoomImage} size="sm" />
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <FeaturedToggle product={p} onToggleFeatured={onToggleFeatured} />
-                              <span className="max-w-[200px] truncate font-medium text-slate-900 2xl:max-w-[280px]" title={p.name}>
+                              <span className="min-w-0 max-w-[240px] wrap-anywhere font-medium text-slate-900 2xl:max-w-[320px]">
                                 {p.name}
                               </span>
                             </div>
@@ -820,18 +819,16 @@ export function AdminProductsTab({
                             <ProfitLine profit={profit} />
                           </td>
                           <td className="whitespace-nowrap px-2.5 py-2.5">
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex flex-col items-start gap-1.5 2xl:flex-row 2xl:items-center 2xl:gap-2.5">
                               <StockStepper product={p} onStockDelta={onStockDelta} />
                               <StockBadge stock={p.stock} />
                             </div>
                           </td>
-                          <td className="whitespace-nowrap px-2.5 py-2.5">
-                            <QuickStockActions product={p} handlers={handlers} labels={labels} />
-                          </td>
                         </>
                       )}
-                      <td className="whitespace-nowrap py-2.5 pl-3 pr-5 text-right">
+                      <td className={`${FROZEN_RIGHT} whitespace-nowrap py-2.5 pl-3 pr-5 text-right ${dirty ? 'bg-amber-50' : 'bg-white group-hover:bg-slate-50'}`}>
                         <div className="inline-flex items-center gap-1.5">
+                          {!isPricing && <QuickStockActions product={p} handlers={handlers} labels={labels} />}
                           {dirty && (
                             <RowSaveButtons
                               onSave={() => saveRows([p])}
@@ -851,7 +848,7 @@ export function AdminProductsTab({
           </div>
 
           {/* Card list (phones, tablets and laptops where the sidebar leaves too little room for the table) */}
-          <ul className="divide-y divide-slate-100 min-[1360px]:hidden">
+          <ul className="divide-y divide-slate-100 lg:hidden">
             {filteredProducts.map((p) => {
               const dirty = isPricing && isDirty(p);
               const shown = isPricing ? withDraft(p, draftOf(p)) : p;
@@ -871,7 +868,7 @@ export function AdminProductsTab({
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-1.5">
                           <FeaturedToggle product={p} onToggleFeatured={onToggleFeatured} />
-                          <span className="truncate font-medium text-slate-900">{p.name}</span>
+                          <span className="wrap-anywhere font-medium text-slate-900">{p.name}</span>
                         </div>
                         {inputs ? (
                           <span className="inline-flex shrink-0 items-center gap-1.5" title={stockHint}>
@@ -940,7 +937,7 @@ export function AdminProductsTab({
               );
             })}
           </ul>
-        </>
+        </div>
       )}
     </div>
   );

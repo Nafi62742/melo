@@ -1,9 +1,10 @@
 /**
  * Store-link repository: persists chat and social URLs in `public.store_links` and `localStorage`,
- * broadcasting `STORE_LINKS_UPDATED_EVENT` on local saves.
+ * broadcasting `STORE_LINKS_UPDATED_EVENT` on local saves. Writes go through `/api/admin/store-links`.
  */
 
 import { StoreLink, StoreLinkCategory } from '../models/store-link.model';
+import { adminApi, adminPath } from './admin-api.client';
 import { supabaseClient } from './supabase.client';
 
 const STORE_LINKS_STORAGE_KEY = 'melo_store_links';
@@ -77,71 +78,29 @@ export class StoreLinkRepository {
     }
   }
 
-  /** Upserts a single store link by `key` in Supabase. */
+  /** Upserts a single store link by `key` through `/api/admin/store-links`. */
   async upsertInDb(link: StoreLink): Promise<boolean> {
-    if (!supabaseClient.isConfigured()) return false;
-    try {
-      const payload: StoreLinkRow = {
-        key: link.key,
-        label: link.label,
-        url: link.url,
-        category: link.category,
-        is_active: link.isActive,
-        updated_at: new Date().toISOString(),
-      };
-      const res = await fetch(`${supabaseClient.baseUrl}/rest/v1/store_links`, {
-        method: 'POST',
-        headers: supabaseClient.getHeaders({
-          Prefer: 'resolution=merge-duplicates,return=representation',
-        }),
-        body: JSON.stringify(payload),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    return this.upsertBatchInDb([link]);
   }
 
-  /** Batch-upserts store links by `key` in Supabase. */
+  /** Batch-upserts store links by `key` through `/api/admin/store-links` (the server stamps `updated_at`). */
   async upsertBatchInDb(links: StoreLink[]): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
-    try {
-      const payload: StoreLinkRow[] = links.map((l) => ({
-        key: l.key,
-        label: l.label,
-        url: l.url,
-        category: l.category,
-        is_active: l.isActive,
-        updated_at: new Date().toISOString(),
-      }));
-      const res = await fetch(`${supabaseClient.baseUrl}/rest/v1/store_links`, {
-        method: 'POST',
-        headers: supabaseClient.getHeaders({
-          Prefer: 'resolution=merge-duplicates',
-        }),
-        body: JSON.stringify(payload),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    if (links.length === 0) return true;
+    const payload: StoreLinkRow[] = links.map((l) => ({
+      key: l.key,
+      label: l.label,
+      url: l.url,
+      category: l.category,
+      is_active: l.isActive,
+    }));
+    return (await adminApi('/api/admin/store-links', 'POST', { links: payload })).ok;
   }
 
-  /** Deletes a store link row by `key` from Supabase. */
+  /** Deletes a store link by `key` through `/api/admin/store-links/[key]`. */
   async deleteFromDb(key: string): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
-    try {
-      const res = await fetch(
-        `${supabaseClient.baseUrl}/rest/v1/store_links?key=eq.${encodeURIComponent(key)}`,
-        {
-          method: 'DELETE',
-          headers: supabaseClient.getHeaders(),
-        }
-      );
-      return res.ok;
-    } catch {
-      return false;
-    }
+    return (await adminApi(adminPath('store-links', key), 'DELETE')).ok;
   }
 }
 

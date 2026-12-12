@@ -2,13 +2,14 @@
 
 /**
  * Admin sign-in card rendered before authentication succeeds.
- * Styled with the storefront palette rather than the neutral admin slate theme.
+ * Uses the admin slate palette, so it follows the light/dark switch.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { Lock, ArrowLeft } from 'lucide-react';
+import { Lock, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { adminTheme } from '../admin.palette';
 
 interface AdminLoginProps {
   loginId: string;
@@ -31,78 +32,89 @@ export function AdminLogin({
   onSubmitLogin,
 }: AdminLoginProps) {
   const { t } = useI18n();
+  const [showPassword, setShowPassword] = useState(false);
+  const input = `${adminTheme.input.base} h-10`;
   return (
-    <div className="mx-auto max-w-md px-4 py-16 md:py-24">
-      <div className="border border-[#C5A059] bg-white p-8 shadow-xl rounded-2xl">
-        <div className="flex h-12 w-12 items-center justify-center border border-[#E6D5B8] bg-[#FAF7F2] text-[#9A7B3E] mb-5 rounded-xl">
-          <Lock className="w-5 h-5" />
+    <div className="flex min-h-screen items-center justify-center px-4 py-12">
+      <div className="w-full max-w-sm">
+        <div className="mb-6 flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-sm font-bold text-white">M</div>
+          <div className="leading-tight">
+            <div className="text-sm font-semibold text-slate-900">MELO</div>
+            <div className="text-xs text-slate-500">{t.admin.login.protectedArea}</div>
+          </div>
         </div>
 
-        <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9A7B3E] block">
-          {t.admin.login.protectedArea}
-        </span>
-        <h1 className="mt-1 font-serif-display text-3xl font-medium text-[#1C1917]">
-          {t.admin.login.title}
-        </h1>
-        <p className="mt-1.5 text-xs text-[#78716C] leading-relaxed">
-          {t.admin.login.subtitle}
-        </p>
+        <div className={`${adminTheme.card.base} p-6 sm:p-7`}>
+          <h1 className="text-xl font-semibold text-slate-900">{t.admin.login.title}</h1>
+          <p className="mt-1 text-sm leading-relaxed text-slate-500">{t.admin.login.subtitle}</p>
 
-        {loginError && (
-          <div className="mt-4 border border-red-300 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800 rounded-lg">
-            {loginError}
-          </div>
-        )}
+          {loginError && (
+            <div role="alert" className="mt-4 flex gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{loginError}</span>
+            </div>
+          )}
 
-        <form onSubmit={onSubmitLogin} className="mt-6 space-y-4 text-xs">
-          <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917] mb-1.5">
-              {t.admin.login.emailLabel}
-            </label>
-            <input
-              type="email"
-              required
-              placeholder={t.admin.login.emailPlaceholder}
-              value={loginId}
-              onChange={(e) => onChangeLoginId(e.target.value)}
-              className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 px-3.5 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059] rounded-lg"
-            />
-          </div>
+          <form onSubmit={onSubmitLogin} className="mt-5 space-y-4">
+            <div>
+              <label htmlFor="admin-login-email" className="mb-1.5 block text-sm font-medium text-slate-700">
+                {t.admin.login.emailLabel}
+              </label>
+              <input
+                id="admin-login-email"
+                type="email"
+                required
+                autoComplete="username"
+                placeholder={t.admin.login.emailPlaceholder}
+                value={loginId}
+                onChange={(e) => onChangeLoginId(e.target.value)}
+                className={input}
+              />
+            </div>
 
-          <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917] mb-1.5">
-              {t.admin.login.passwordLabel}
-            </label>
-            <input
-              type="password"
-              required
-              placeholder="••••••••••••"
-              value={loginPass}
-              onChange={(e) => onChangeLoginPass(e.target.value)}
-              className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 px-3.5 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059] rounded-lg"
-            />
-          </div>
+            <div>
+              <label htmlFor="admin-login-password" className="mb-1.5 block text-sm font-medium text-slate-700">
+                {t.admin.login.passwordLabel}
+              </label>
+              <div className="relative">
+                <input
+                  id="admin-login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  placeholder="••••••••••••"
+                  value={loginPass}
+                  onChange={(e) => onChangeLoginPass(e.target.value)}
+                  className={`${input} pr-11`}
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? t.account.hidePassword : t.account.showPassword}
+                  aria-pressed={showPassword}
+                  title={showPassword ? t.account.hidePassword : t.account.showPassword}
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-slate-400 hover:text-slate-900 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
 
-          <button
-            type="submit"
-            disabled={isCheckingAuth}
-            className="w-full boutique-btn-primary py-3.5 mt-2 cursor-pointer disabled:opacity-50 rounded-lg shadow-sm"
-          >
-            {isCheckingAuth ? t.admin.login.verifying : t.admin.login.signInBtn}
-          </button>
-        </form>
-
-        <div className="mt-6 pt-5 border-t border-[#E7E0D6] text-center">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-[#78716C] hover:text-[#1C1917] rounded-lg px-3 py-1.5 transition"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{t.admin.login.returnStorefront}</span>
-          </Link>
+            <button type="submit" disabled={isCheckingAuth} className={`${adminTheme.button.primary} h-10 w-full`}>
+              {isCheckingAuth ? t.admin.login.verifying : t.admin.login.signInBtn}
+            </button>
+          </form>
         </div>
+
+        <Link
+          href="/"
+          className="mt-5 inline-flex items-center gap-1.5 text-sm text-slate-500 transition hover:text-slate-900"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>{t.admin.login.returnStorefront}</span>
+        </Link>
       </div>
     </div>
   );
 }
-

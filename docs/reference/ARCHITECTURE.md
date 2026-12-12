@@ -13,7 +13,7 @@ _Last reviewed against the code: 2026-12-06._
 | Framework | **Next.js 16.4** (App Router, Turbopack) + **React 19.3** |
 | Language | TypeScript 5 (strict, no `any`) |
 | Styling | Tailwind CSS v4 (via `@tailwindcss/turbopack` loader in [`next.config.ts`](../../next.config.ts)) + custom utilities in [`globals.css`](../../src/app/globals.css) |
-| Fonts | `Fraunces` for headings (`--font-serif`, used by `.font-serif-display`) + `Plus Jakarta Sans` for text (`--font-sans`), loaded in [`layout.tsx`](../../src/app/layout.tsx) |
+| Fonts | `Plus Jakarta Sans` for text (`--font-sans`) and headings (`--font-serif`, used by `.font-serif-display`: bold, tight letter-spacing), loaded in [`layout.tsx`](../../src/app/layout.tsx) |
 | Shapes | Small corners only: 6px buttons, inputs and chips (`rounded-md`), 8px cards (`rounded-lg`), 12px large images and panels (`rounded-xl`). Buttons use `.boutique-btn-primary` / `.boutique-btn-outline` (normal case); section labels use `.eyebrow` |
 | Icons | `lucide-react` |
 | Database | Supabase (PostgreSQL), called directly over the **PostgREST REST API** with `fetch` — there is no `@supabase/supabase-js` dependency |
@@ -78,11 +78,28 @@ src/app  ──mounts──▶  src/features  ──uses──▶  src/shared
 | `/account` | [`app/account/page.tsx`](../../src/app/account/page.tsx) | `AccountFeature` | Customer login/register + order tracking. Signed in: profile card (initials, mobile, address, order counts), order lookup, and "My orders". Each order card shows a 4-step tracker, courier link, items with total, and a bKash TrxID box that is hidden once payment is verified or the order is cancelled |
 | `/admin` | [`app/admin/page.tsx`](../../src/app/admin/page.tsx) | `AdminClient` → `AdminFeature` | Opens on **Catalogue → Products → Stock** |
 | `/admin/orders` | [`app/admin/orders/page.tsx`](../../src/app/admin/orders/page.tsx) | `AdminClient initialSection="orders"` | Opens on **Orders & bKash** |
-| `POST /api/orders` | [`app/api/orders/route.ts`](../../src/app/api/orders/route.ts) | — | Server-side order insert into Supabase |
+| `POST /api/orders` | [`app/api/orders/route.ts`](../../src/app/api/orders/route.ts) | — | Customer checkout: recalculates prices and totals, takes stock and saves the order (`core/server/place-order.ts`) |
 | `POST /api/customer/register` | [`app/api/customer/register/route.ts`](../../src/app/api/customer/register/route.ts) | — | Validates every field, hashes the password, refuses to take over an existing account. Returns the profile without the password |
 | `POST /api/customer/login` | [`app/api/customer/login/route.ts`](../../src/app/api/customer/login/route.ts) | — | Phone or email + password, checked on the server. Upgrades an old plain-text password to a hash on success |
-| `POST /api/admin/login` | [`app/api/admin/login/route.ts`](../../src/app/api/admin/login/route.ts) | — | Admin email + password, checked on the server against `public.admins` (`core/server/admin-auth.ts`). Upgrades an old plain-text password to a hash on success. The built-in `melo@gmail.com` login works only when no database is configured |
-| `POST /api/send-invoice` | [`app/api/send-invoice/route.ts`](../../src/app/api/send-invoice/route.ts) | — | Gmail invoice email (inactive unless enabled) |
+| `POST /api/admin/login` | [`app/api/admin/login/route.ts`](../../src/app/api/admin/login/route.ts) | — | Admin email + password, checked on the server against `public.admins` (`core/server/admin-auth.ts`). Upgrades an old plain-text password to a hash on success. The built-in `melo@gmail.com` login works only when no database is configured. On success sets the httpOnly `melo_admin_session` cookie and clears any customer session |
+| `POST /api/admin/logout` | [`app/api/admin/logout/route.ts`](../../src/app/api/admin/logout/route.ts) | — | Expires the admin cookie |
+| `GET /api/admin/session` | [`app/api/admin/session/route.ts`](../../src/app/api/admin/session/route.ts) | admin cookie | `{ admin: { email } }` or 401. The dashboard asks this on load |
+| `POST /api/customer/logout` | [`app/api/customer/logout/route.ts`](../../src/app/api/customer/logout/route.ts) | — | Expires the customer cookie |
+| `POST /api/admin/products` | [`app/api/admin/products/route.ts`](../../src/app/api/admin/products/route.ts) | admin cookie | Insert or replace products by `id` (`{ products }`). Rows without `stock` keep the stored stock |
+| `PATCH, DELETE /api/admin/products/[id]` | [`app/api/admin/products/[id]/route.ts`](../../src/app/api/admin/products/[id]/route.ts) | admin cookie | Change only the given columns (`{ fields }`), or delete |
+| `POST /api/admin/products/[id]/stock` | [`app/api/admin/products/[id]/stock/route.ts`](../../src/app/api/admin/products/[id]/stock/route.ts) | admin cookie | Change stock by `{ delta }` with compare-and-set; never below 0 |
+| `POST /api/admin/product-types` | [`app/api/admin/product-types/route.ts`](../../src/app/api/admin/product-types/route.ts) | admin cookie | Insert or replace product types by `slug`. `DELETE /api/admin/product-types/[slug]` removes one |
+| `POST /api/admin/store-links` | [`app/api/admin/store-links/route.ts`](../../src/app/api/admin/store-links/route.ts) | admin cookie | Insert or replace Chat & URLs links by `key` (script and data URLs refused). `DELETE /api/admin/store-links/[key]` removes one |
+| `PUT /api/admin/store-content` | [`app/api/admin/store-content/route.ts`](../../src/app/api/admin/store-content/route.ts) | admin cookie | Save the homepage content (`home_content`) |
+| `PUT /api/admin/delivery-settings` | [`app/api/admin/delivery-settings/route.ts`](../../src/app/api/admin/delivery-settings/route.ts) | admin cookie | Save delivery prices and courier rates (`delivery_settings`) |
+| `GET /api/admin/orders` | [`app/api/admin/orders/route.ts`](../../src/app/api/admin/orders/route.ts) | admin cookie | Every order, newest first, read page by page (no 1,000-row cap) |
+| `POST /api/admin/orders` | [`app/api/admin/orders/route.ts`](../../src/app/api/admin/orders/route.ts) | admin cookie | Save a manual WhatsApp / Messenger order (`insertAdminOrder`) |
+| `PATCH /api/admin/orders/[id]` | [`app/api/admin/orders/[id]/route.ts`](../../src/app/api/admin/orders/[id]/route.ts) | admin cookie | Status, payment status, courier tracking, dispatch/delivery times and linked customer only |
+| `GET /api/admin/customers` | [`app/api/admin/customers/route.ts`](../../src/app/api/admin/customers/route.ts) | admin cookie | Every customer, newest first, never the password |
+| `GET /api/customer/me` | [`app/api/customer/me/route.ts`](../../src/app/api/customer/me/route.ts) | customer cookie | The signed-in customer's profile (never the password), or 401 |
+| `GET /api/customer/orders` | [`app/api/customer/orders/route.ts`](../../src/app/api/customer/orders/route.ts) | customer cookie | The signed-in customer's own orders (by account link or phone) |
+| `POST /api/orders/track` | [`app/api/orders/track/route.ts`](../../src/app/api/orders/track/route.ts) | — | Track one order by order number or courier tracking ID; first name only, masked phone and TrxID, no address |
+| `POST /api/orders/payment` | [`app/api/orders/payment/route.ts`](../../src/app/api/orders/payment/route.ts) | — (owner via customer cookie) | Add a bKash TrxID to an unpaid bKash order. The signed-in owner may change it; anyone else may only add the first one |
 
 The root layout wraps every page in `I18nProvider → CartProvider → WishlistProvider` and mounts `Navbar`, `Footer`, `CartDrawer`, `WishlistDrawer`, `ChatWidget`, and Vercel `Analytics`.
 
@@ -133,8 +150,9 @@ If a write fails, it is queued in `localStorage` (`melo_product_sync_queue`, mer
 | `melo_bkash_number` | `orderRepository` | bKash collection number set in admin |
 | `melo_store_links` | `storeLinkRepository` | Chat/social URLs |
 | `melo_store_content_v1` | `storeContentRepository` | Homepage hero content |
+| `melo_delivery_settings_v1` | `deliverySettingsRepository` | Delivery prices, free-delivery limit, COD fee, courier rates |
 | `melo_customers_list`, `melo_current_customer` | `customerRepository` | Customer profiles + signed-in customer |
-| `melo_admin_authenticated` | `adminRepository` | Admin session flag (also in `sessionStorage`) |
+| `melo_admin_authenticated` | `adminRepository` | Hint for drawing the admin UI (also in `sessionStorage`). Not trusted: the dashboard checks the `melo_admin_session` cookie with `/api/admin/session` on load |
 | `melo_cart`, `melo_wishlist` | `CartProvider`, `WishlistProvider` | Bag and wishlist |
 | `melo_lang` | `I18nProvider` | `en` or `bn` |
 | `melo_business_sourcing`, `_expenses`, `_tasks`, `_notes` | Admin **Operations** page | Local-only, never synced |
@@ -171,6 +189,7 @@ Key enums:
 | `customerService` | Register/login through `/api/customer/*` (returns `AuthResult`: the customer, or field errors), auto-create customers from orders, saved TrxIDs |
 | `storeLinkService` | WhatsApp/Messenger/social URLs; normalises `017…` numbers into `https://wa.me/88017…` |
 | `storeContentService` | Editable hero content for the homepage |
+| `deliverySettingsService` | Delivery settings; `useDeliverySettings()` / `useDeliveryText()` feed the bag, checkout, footer and admin |
 | `adminService` | Admin login/logout, DB health check, push/pull all data |
 | `supabaseService` | Legacy facade over the repositories |
 | `CartProvider` / `useCart` | Bag state, delivery zone, delivery fee, totals |
@@ -204,9 +223,9 @@ Key enums:
 
 1. Validate the form (BD phone format, email up to 100 characters, bKash TrxID and sender number).
 2. Load the current price and stock of the products in the bag from the database (`productService.refreshProductsFromDb()`, one uncached request for just those ids; a product the database no longer has is removed). Then check the bag against them with `syncWithCatalogue()` (`cart.context.tsx`). The same check also runs when the checkout page opens, so the totals are right before the form is filled in. If the database cannot be reached, the last loaded copy is used. The submit button is disabled while this runs, so a double tap cannot place two orders. If a piece is gone or sold out, its quantity exceeds stock, or its price changed, the bag is updated, a notice explains what changed, and the order is **not** placed until the customer submits again.
-3. Build the `Order` and call `orderService.saveOrder()`. This saves it locally, inserts it into the DB via `/api/orders`, and links or creates the customer record.
-4. Decrement stock for each item; save the TrxID on the customer profile.
-5. `POST /api/send-invoice` in the background.
+3. Build the `Order` and call `await orderService.placeOrder()`. It posts to `/api/orders`, which ignores the browser's prices: it reads the products and delivery settings from the database, recalculates subtotal, delivery, COD fee and total, and refuses the order (409 `total_changed`) if the total the customer saw differs. It then takes the stock and saves the order in one locked step. On a 409 the bag or delivery prices are reloaded and a notice asks the customer to check and submit again; nothing is saved. On success the **server's** order is kept locally and the customer record is linked.
+4. Update the local stock from the server's answer; save the TrxID on the customer profile. (Offline copy: the server answers `{ offline: true }` and the order and stock change stay on the device.)
+5. The server links the order to the customer (creating a guest profile if needed), recounts their order count and money spent from the orders (cancelled ones excluded), and sends the invoice email when `ENABLE_EMAIL_INVOICES=true` (`core/server/order-invoice.ts`).
 6. Show the confirmation screen and clear the cart.
 
 The **Demo sign in** button on the checkout sign-in card is shown only when `NODE_ENV !== 'production'`.
@@ -222,13 +241,13 @@ The **Demo sign in** button on the checkout sign-in card is shown only when `NOD
 - The routes use `SUPABASE_SERVICE_ROLE_KEY`, falling back to the public key while the table policies are still open.
 
 ### `/api/orders`
-Uses `SUPABASE_SERVICE_ROLE_KEY` if set (falls back to the anon key). Trims every text field to a length limit, then tries a **full payload** (tracking columns from `customers_and_tracking.sql`). If that fails it retries with the **base payload** (columns from `schema.sql` only). With no Supabase env vars it returns `{ success: true, offline: true }`.
+`core/server/place-order.ts`. Checks the customer details (name, BD phone, address, zone, bKash or COD), then prices the bag with `priceOrder()` (`core/server/order-pricing.ts`) from database prices, stock and `delivery_settings`. Saves through the `place_order()` database function (`supabase/sql/06_secure_orders.sql`): inside one transaction it locks each product row, re-checks price and stock, lowers the stock, and writes the order, `order_items` (price and cost at the time of sale) and `stock_movements`. Until that script has run, it falls back to a compare-and-set stock change per product (undone if anything fails) and a plain insert. With no Supabase env vars it returns `{ success: true, offline: true }`.
 
 ---
 
 ## 7. Admin Dashboard (`src/features/admin/`)
 
-Login goes through `POST /api/admin/login`, which reads `public.admins` on the server with `SUPABASE_SERVICE_ROLE_KEY` and checks the password with scrypt. No admin password is in the browser bundle. The session is still a browser storage flag (see §12 item 1).
+Login goes through `POST /api/admin/login`, which reads `public.admins` on the server with `SUPABASE_SERVICE_ROLE_KEY` and checks the password with scrypt. No admin password is in the browser bundle. Sign-in sets a signed, httpOnly `melo_admin_session` cookie (`core/server/session.ts`, HMAC-SHA256 with `SESSION_SECRET`, 7 days). On load the dashboard calls `GET /api/admin/session` and signs out if the cookie is missing or invalid; signing out calls `POST /api/admin/logout`. Customer sign-in and registration set `melo_customer_session` the same way. Admin and customer sessions clear each other. Routes protect themselves with `requireAdmin()` / `requireCustomer()` from `core/server/guards.ts`.
 
 The dashboard is client-only (`app/admin/admin-client.tsx` loads it with `ssr: false`) and is wrapped in `AdminShell` (`components/admin-shell.tsx`):
 - A grouped sidebar on the left with a coloured icon for each page.
@@ -241,6 +260,7 @@ The dashboard is client-only (`app/admin/admin-client.tsx` loads it with `ssr: f
 | Sidebar group | Page | Contents |
 | :--- | :--- | :--- |
 | **Sales** | Orders & bKash | Order list with status tabs and search, manual bKash verification, status changes, courier + tracking number, bKash collection number setting (`orders-tab.tsx`). Top bar: **Manual Order (WA/FB)** |
+| | Delivery | **Shipments**: confirmed orders to ship (oldest first), parcels on the way, delivered; one action per row (Book courier → Mark delivered → Edit). Book courier (`modals/dispatch-modal.tsx`, also used by Orders) records courier, tracking ID, delivery time and the real courier charge, prefilled from the rates. Top cards: to ship, on the way, delivered and delivery profit for 30 days. **Rates & couriers**: customer delivery prices, delivery times, free-delivery limit, COD fee, and each courier's merchant rates and COD % (`delivery-tab.tsx`). No courier API is connected. |
 | | Customers | Customer directory with order history and totals (`customers-tab.tsx`). Top bar: **Manual Order (WA/FB)** |
 | **Catalogue** | Products → **Pricing** | Products is a dropdown in the sidebar with two pages that share one list (`products-tab.tsx` with `mode`, `admin-metrics.tsx`), search, category and stock filters. Pricing has inline fields for cost (¥), price and crossed-out price, with live profit. Changed fields turn amber; save a row with its **Save** button or Enter (Escape undoes it), or use **Save all** in the bar at the bottom. Only the changed price fields are saved (`handleSavePrices`). Stock is shown **read-only**. Unsaved prices are kept while switching to Stock. A scroll over a price field does not change it. |
 | | Products → **Stock** | Stock stepper and quick stock actions. Cost and price are shown **read-only**. The table shows from 1360px wide on both pages; narrower screens get a card list. Top bar on both: **Import CSV**, **Export CSV**, **Add New Piece** |
@@ -270,6 +290,14 @@ The manual order modal is a three-step form:
 The footer, with the running total, stays visible. On phones the modal opens as a bottom sheet.
 
 Admin colours and the shared button and input classes live in `admin.palette.ts` (`adminTheme`). The admin uses a neutral slate palette with sentence-case labels. The storefront palette appears only in the Homepage tab previews and the login screen.
+
+The admin has a light/dark switch in the top bar (`components/admin-color-mode.tsx`). It saves the choice in localStorage (`melo_admin_color_mode`) and sets `data-admin-mode="dark"` on `<html>` while the admin is open. `globals.css` then swaps the Tailwind colour variables inside `.admin-theme`: slate is flipped, colour tints become dark tints, `bg-white` becomes the dark surface, and dark slate buttons become blue. Components need no `dark:` classes, but new admin code should keep to Tailwind colour classes (not hex) so it switches too.
+
+Admin layout rules (ERP style):
+- From `lg` the browser window never scrolls. `AdminShell` fills the screen; normal pages scroll inside the content area. Table pages (Pricing, Stock, Orders, Customers) pass `fill` and only the table area scrolls, down and sideways. Column headings are `sticky top-0` and the right-hand action column is `sticky right-0`, so row actions are always visible.
+- Text is never clipped (no `truncate` or `line-clamp`); long values wrap with `wrap-anywhere`.
+- Each action has one button per screen. For example, CSV import/export and Add product live only in the top bar, and Homepage has one Save/Reset bar that stays visible.
+- Products show as a table from 1024px and as cards below that.
 
 ---
 
@@ -319,7 +347,8 @@ The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/infra/DATABASE_AND_C
 | `NEXT_PUBLIC_SUPABASE_URL` | client + server | for DB | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | client + server | for DB | Supabase anon key |
 | `SUPABASE_URL` | server | optional | Overrides the URL in `/api/orders` |
-| `SUPABASE_SERVICE_ROLE_KEY` | server | optional (required for admin sign-in once `04_lock_admins.sql` is run) | Used by `/api/orders`, `/api/customer/*` and `/api/admin/login` instead of the anon key. **Never prefix with `NEXT_PUBLIC_`** |
+| `SUPABASE_SERVICE_ROLE_KEY` | server | optional (required for admin sign-in once `04_lock_admins.sql` is run) | Used by `/api/orders`, `/api/customer/*` and `/api/admin/*` instead of the anon key. **Never prefix with `NEXT_PUBLIC_`** |
+| `SESSION_SECRET` | server | optional | Signs the session cookies. At least 16 characters. When unset, a key derived from `SUPABASE_SERVICE_ROLE_KEY` is used, so production needs only that key; with neither, production refuses sign-in and local development uses a built-in development secret. Changing either key signs everyone out. **Never prefix with `NEXT_PUBLIC_`** |
 | `NEXT_PUBLIC_SITE_URL` | client + server | optional | `metadataBase` for OG tags (default `https://melo-bd.vercel.app`) |
 | `NEXT_PUBLIC_BKASH_NUMBER` | client | optional | Default bKash collection number |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | client | optional | Default WhatsApp link (`88017…`) |
@@ -351,17 +380,17 @@ Run only the file you are working on (`npx jest <path>`). There are no component
 
 These are facts about the current code, listed so they are not missed before scaling up:
 
-1. **The admin session is a browser flag.** The password is now checked on the server (`/api/admin/login`) and is no longer in the JS bundle, but the signed-in state is a `localStorage` flag, so anyone can set it and open the dashboard UI. Because the other tables are still open (item 2), that UI can write. Session cookies and admin routes are the next step in the API layer plan. The seeded password `hippo#aurora` is public in git: change it in the `admins` table.
-2. **RLS policies are fully open.** Every table uses `USING (true) WITH CHECK (true)`, so anyone with the public anon key can read and write products, orders, customers and store links. `public.admins` is the exception once `supabase/sql/04_lock_admins.sql` has been run: it then has no policies and is readable only with the service-role key.
+1. ~~The database is open to the public key.~~ After `06_secure_orders.sql` and `07_private_customers.sql`, the browser only reads products, product types, links and store content with it. Every order and customer read or write goes through the server (`core/server/customer-orders.ts`, `/api/customer/*`, `/api/orders/*`, `/api/admin/*`).
+2. **Locking needs the two scripts.** Until `06_secure_orders.sql` and `07_private_customers.sql` have run, the old open policies are still in place, so the public key can still read and write those tables directly even though the site no longer does. `public.admins` is locked by `04_lock_admins.sql`.
 3. **Admin passwords are hashed at the next sign-in.** Seeded or hand-entered admin passwords start as plain text and are replaced with a scrypt hash the first time that admin signs in through `/api/admin/login`. Customer passwords are now hashed on the server (see "Customer accounts and passwords" in §6); old plain-text ones are replaced at the next sign-in. Until the table policies are locked (item 2), anyone with the public key can still read the hashes or write to `customers.password` directly.
-4. **Stock is checked in the browser**, so two customers can still buy the last unit at the same time. Checkout reloads price and stock from the database just before ordering, and stock is lowered with a compare-and-set (see "Product writes" in §4), so stock changes are no longer lost and stock never goes below 0. The order itself is still saved even if the last unit went to someone else. The full fix is the `place_order` function in the database plan.
+4. **Stock is taken on the server.** Once `06_secure_orders.sql` has run, `place_order()` locks the products, so two customers can no longer buy the last unit. Before that, the server's compare-and-set fallback still never oversells, but it is not one transaction.
 5. `images.unoptimized: true` in `next.config.ts` means the `formats` (AVIF/WebP) setting has no effect; product images are already pre-converted WebP files.
 6. **`costPriceCNY` is used as taka.** Profit & Analytics computes `priceBDT − (costPriceCNY + shipping per piece)` with no currency conversion, so the field effectively holds the per-piece cost in BDT despite its name.
 7. **The invoice email's WhatsApp link is hardcoded** in `invoice-template.ts` and ignores the Chat & URLs setting.
 8. `schema.sql` uses `CREATE POLICY` without `DROP POLICY IF EXISTS`, so running it a second time fails on the policy statements. The other SQL files are safe to re-run.
-9. **The account page downloads every order.** Order tracking and "My orders" call `orderService.syncFromDatabase()`, which fetches the whole `orders` table into the visitor's browser and filters by phone there, so any visitor can see other customers' orders.
-10. **Order prices and totals come from the browser.** `/api/orders` stores whatever subtotal, fees and total it is sent.
-11. **Admin lists are capped at 1,000 rows.** Orders and customers are fetched with `select=*` and no pagination, and Supabase returns at most 1,000 rows by default.
+9. ~~The account page downloads every order.~~ Fixed: "My orders" uses `/api/customer/orders` and tracking uses `/api/orders/track` (order number or courier tracking ID only; searching by phone number now needs sign-in).
+10. ~~Order prices and totals come from the browser.~~ Fixed: `/api/orders` recalculates them (see §6). After `06_secure_orders.sql` the public key can no longer insert orders or write products, product types or links; on `orders` it may only update `trxId`, `bkashSenderNumber` and `customerId`. Still open: `customers` and reading `orders` (items 2, 3 and 9).
+11. **Admin lists are no longer capped at 1,000 rows.** `/api/admin/orders` and `/api/admin/customers` read page by page (up to 50,000 rows). A customer's own list (`/api/customer/orders`) shows the latest 200.
 12. **The quick demo customer** (`01700000000` / `melo1234`) is seeded into the database by `customers_and_tracking.sql`.
 13. **The footer advertises Visa / Mastercard** and the default meta description says "Card, bKash & Cash on Delivery", but card payment is hidden at checkout.
 

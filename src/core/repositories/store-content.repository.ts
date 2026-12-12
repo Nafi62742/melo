@@ -1,9 +1,11 @@
 /**
  * Store-content repository: persists editable homepage hero and banner JSON (`key = 'home_content'`)
  * in `public.store_content` and `localStorage`, broadcasting `STORE_CONTENT_UPDATED_EVENT` on local saves.
+ * Saves go through `PUT /api/admin/store-content`.
  */
 
 import { StoreContent } from '../models/store-content.model';
+import { adminApi } from './admin-api.client';
 import { supabaseClient } from './supabase.client';
 
 export const STORE_CONTENT_STORAGE_KEY = 'melo_store_content_v1';
@@ -64,25 +66,10 @@ export class StoreContentRepository {
     }
   }
 
-  /** Upserts the `home_content` JSON row in Supabase. */
+  /** Saves the `home_content` JSON row through `PUT /api/admin/store-content`. */
   async saveToDb(content: StoreContent): Promise<boolean> {
     if (!supabaseClient.isConfigured()) return false;
-    try {
-      const res = await fetch(`${supabaseClient.baseUrl}/rest/v1/store_content`, {
-        method: 'POST',
-        headers: supabaseClient.getHeaders({
-          Prefer: 'resolution=merge-duplicates,return=representation',
-        }),
-        body: JSON.stringify({
-          key: 'home_content',
-          content,
-          updated_at: new Date().toISOString(),
-        }),
-      });
-      return res.ok;
-    } catch {
-      return false;
-    }
+    return (await adminApi('/api/admin/store-content', 'PUT', { content })).ok;
   }
 }
 

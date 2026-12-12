@@ -1,9 +1,11 @@
 /**
  * Customer sign-in API route (`POST /api/customer/login`, Node runtime).
- * Delegates to `loginCustomer` and returns `{ customer }`, `{ offline: true }`, or 400/401/503 errors.
+ * Delegates to `loginCustomer` and returns `{ customer }` (setting the `melo_customer_session` cookie),
+ * `{ offline: true }`, or 400/401/503 errors.
  */
 
 import { NextResponse } from 'next/server';
+import { signedInResponse } from '@/core/server/customer-session';
 import { loginCustomer } from '@/core/server/customer-auth';
 
 export const runtime = 'nodejs';
@@ -26,7 +28,7 @@ export async function POST(request: Request) {
     const result = await loginCustomer(str(body.identifier, 200), str(body.password, 200));
     switch (result.status) {
       case 'ok':
-        return NextResponse.json({ customer: result.customer });
+        return signedInResponse(result.customer);
       case 'offline':
         return NextResponse.json({ offline: true });
       case 'invalid':

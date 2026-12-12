@@ -1,6 +1,6 @@
 # MELO — How to Activate Gmail Invoice Sending (Step-by-Step)
 
-The email invoice system is built and wired into checkout: after every order, [`CheckoutFeature`](../../../src/features/checkout/checkout.feature.tsx) calls `POST /api/send-invoice` in the background. It is **inactive by default** (`ENABLE_EMAIL_INVOICES=false`), so nothing is sent and nothing breaks until you finish the steps below.
+The email invoice system is built and wired into checkout: after the server saves an order, `POST /api/orders` sends the invoice from [`order-invoice.ts`](../../../src/core/server/order-invoice.ts) using the saved order (so the prices are always the server's). It is **inactive by default** (`ENABLE_EMAIL_INVOICES=false`), so nothing is sent and nothing breaks until you finish the steps below.
 
 > [!NOTE]
 > This uses **Gmail SMTP via `nodemailer`**, not Resend. The Resend approach in [`FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md`](../../archive/melo/FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md) was a plan and is not in the code. Gmail allows roughly 500 emails a day.
@@ -55,7 +55,7 @@ STORE_NOTIFICATION_EMAIL=your_personal_email@gmail.com
 ---
 
 ## How It Works Behind the Scenes
-- **Endpoint:** [`/api/send-invoice`](../../../src/app/api/send-invoice/route.ts)
+- **Sender:** [`src/core/server/order-invoice.ts`](../../../src/core/server/order-invoice.ts), called by `/api/orders`
 - **HTML Template:** [`src/core/emails/invoice-template.ts`](../../../src/core/emails/invoice-template.ts)
 - **Recipients:**
   - If the customer entered an email, the invoice goes to them and a BCC copy goes to `STORE_NOTIFICATION_EMAIL` (or `GMAIL_USER` if that is not set).

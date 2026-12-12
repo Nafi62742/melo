@@ -16,7 +16,7 @@ export type StoreTheme = 'jewelry' | 'gadgets' | 'toys';
 /** All supported storefront colour palettes. */
 export const STORE_THEMES: readonly StoreTheme[] = ['jewelry', 'gadgets', 'toys'];
 
-/** Used for the home page, "All pieces" and any category that matches nothing below. */
+/** Used for the home page, "All products", search and any category that matches nothing below. */
 export const DEFAULT_STORE_THEME: StoreTheme = 'jewelry';
 
 /**
