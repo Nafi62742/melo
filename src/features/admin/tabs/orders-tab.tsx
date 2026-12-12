@@ -12,6 +12,17 @@ import { useDeliverySettings } from '@/core/services/delivery-settings.service';
 import { AdminDispatchModal } from '../modals/dispatch-modal';
 import { CustomerProfile } from '@/core/models/customer.model';
 import { formatBDT } from '@/core/utils/currency.util';
+import { OrderDetailsDrawer } from '../modals/order-details-drawer';
+import {
+  CopyButton,
+  formatOrderDate,
+  paymentMethodBadge,
+  sourceBadge,
+  zoneBadge,
+} from '../components/order-bits';
+
+/** Items shown per table row before collapsing the rest into "+N more". */
+const MAX_ROW_ITEMS = 2;
 import {
   RefreshCw,
   Truck,
@@ -20,6 +31,8 @@ import {
   Phone,
   Smartphone,
   ShoppingBag,
+  PanelRightOpen,
+  StickyNote,
 } from 'lucide-react';
 
 interface AdminOrdersTabProps {
@@ -63,6 +76,9 @@ export function AdminOrdersTab({
 
   const deliverySettings = useDeliverySettings();
   const [trackingModalOrder, setTrackingModalOrder] = useState<Order | null>(null);
+  const [detailsOrderId, setDetailsOrderId] = useState<string | null>(null);
+  // Look the order up live so the drawer shows the latest data after a refresh.
+  const detailsOrder = detailsOrderId ? orders.find((o) => o.id === detailsOrderId) ?? null : null;
 
   const pendingCount = useMemo(
     () => orders.filter((o) => o.status === 'pending').length,
@@ -282,12 +298,12 @@ export function AdminOrdersTab({
                 >
                   <colgroup>
                     <col style={{ width: '12%' }} />
-                    <col style={{ width: '21%' }} />
-                    <col style={{ width: '17%' }} />
+                    <col style={{ width: '22%' }} />
+                    <col style={{ width: '18%' }} />
                     <col style={{ width: '8%' }} />
                     <col style={{ width: '15%' }} />
-                    <col style={{ width: '12%' }} />
-                    <col style={{ width: '15%' }} />
+                    <col style={{ width: '11%' }} />
+                    <col style={{ width: '14%' }} />
                   </colgroup>
                   <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold text-[10px] tracking-wider">
                     <tr>
@@ -302,97 +318,92 @@ export function AdminOrdersTab({
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
                     {filteredOrders.map((o) => {
-                      const source = o.customer.orderSource || 'website';
-                      const bkashNumberVal =
-                        o.bkashSenderNumber || o.customer.phone || o.customerPhone;
+                      const phone = o.customer.phone || o.customerPhone;
+                      const senderNumber = o.bkashSenderNumber;
+                      const shownItems = o.items.slice(0, MAX_ROW_ITEMS);
+                      const hiddenItems = o.items.length - shownItems.length;
                       return (
                         <tr
                           key={o.id}
-                          className="group hover:bg-slate-50/80 transition-colors"
+                          className="group align-top hover:bg-slate-50/80 transition-colors"
                         >
-                          {/* 1. Order Ref & Date */}
-                          <td style={{ verticalAlign: 'top' }} className="py-3.5 px-3.5">
+                          {/* 1. Order Ref & Date — the ref opens the full details drawer */}
+                          <td className="py-3 px-3.5">
                             <div className="flex flex-col items-start gap-1.5">
-                              <span className="font-mono font-bold text-xs text-slate-900 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md break-all">
-                                {o.orderNumber}
-                              </span>
-                              <span
-                                className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full border ${
-                                  source === 'whatsapp'
-                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                    : source === 'messenger'
-                                    ? 'bg-sky-50 text-sky-800 border-sky-200'
-                                    : 'bg-slate-100 text-slate-700 border-slate-200'
-                                }`}
+                              <button
+                                type="button"
+                                onClick={() => setDetailsOrderId(o.id)}
+                                title="View full order details"
+                                className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-900 transition hover:border-slate-400 hover:bg-white cursor-pointer"
                               >
-                                {source === 'whatsapp'
-                                  ? 'WhatsApp'
-                                  : source === 'messenger'
-                                  ? 'Messenger'
-                                  : 'Website'}
-                              </span>
-                              <span className="text-[11px] text-slate-500 font-medium">
-                                {new Date(o.createdAt).toLocaleDateString('en-US', {
-                                  month: 'short',
-                                  day: 'numeric',
-                                  hour: '2-digit',
-                                  minute: '2-digit',
-                                })}
+                                <span className="truncate">{o.orderNumber}</span>
+                                <PanelRightOpen className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                              </button>
+                              {sourceBadge(o)}
+                              <span className="text-[11px] font-medium text-slate-500">
+                                {formatOrderDate(o.createdAt)}
                               </span>
                             </div>
                           </td>
 
-                          {/* 2. Customer Details */}
-                          <td style={{ verticalAlign: 'top' }} className="py-3.5 px-3.5">
-                            <div className="space-y-1">
-                              <div className="text-sm font-bold text-slate-900 break-words">
+                          {/* 2. Customer Details — long text is clamped; full text lives in the drawer */}
+                          <td className="py-3 px-3.5">
+                            <div className="min-w-0 space-y-1.5">
+                              <div
+                                className="truncate text-sm font-bold text-slate-900"
+                                title={o.customer.fullName}
+                              >
                                 {o.customer.fullName || 'Guest Customer'}
                               </div>
-
-                              <div className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                                <Phone className="w-3 h-3 shrink-0" />
-                                <span>{o.customer.phone || o.customerPhone}</span>
-                              </div>
-
-                              <p className="text-xs text-slate-600 break-words leading-relaxed whitespace-pre-line mt-1 max-w-xs">
-                                {o.customer.address}
-                              </p>
-
-                              <div className="pt-1 flex flex-wrap items-center gap-1.5">
-                                <span className="text-[10px] uppercase font-bold text-indigo-800 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded">
-                                  {o.customer.deliveryZone === 'inside_dhaka'
-                                    ? 'Inside Dhaka'
-                                    : 'Outside Dhaka'}
-                                </span>
-                              </div>
-
-                              {o.customer.notes && (
-                                <div className="mt-1.5 text-xs text-amber-900 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg italic break-words">
-                                  Note: {o.customer.notes}
+                              {phone && (
+                                <div className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-800">
+                                  <Phone className="h-3 w-3 shrink-0" />
+                                  <span className="truncate">{phone}</span>
                                 </div>
+                              )}
+                              {o.customer.address && (
+                                <p
+                                  className="line-clamp-2 wrap-anywhere text-xs leading-relaxed text-slate-600"
+                                  title={o.customer.address}
+                                >
+                                  {o.customer.address}
+                                </p>
+                              )}
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {zoneBadge(o)}
+                              </div>
+                              {o.customer.notes && (
+                                <p
+                                  className="line-clamp-2 wrap-anywhere rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900"
+                                  title={o.customer.notes}
+                                >
+                                  <StickyNote className="mr-1 inline h-3 w-3 -translate-y-px" />
+                                  {o.customer.notes}
+                                </p>
                               )}
                             </div>
                           </td>
 
-                          {/* 3. Items Column */}
-                          <td style={{ verticalAlign: 'top' }} className="py-3.5 px-3.5">
-                            <div className="space-y-2">
-                              {o.items.map((it, idx) => (
-                                <div
+                          {/* 3. Items — first few as compact rows, the rest counted */}
+                          <td className="py-3 px-3.5">
+                            <ul className="space-y-1.5">
+                              {shownItems.map((it, idx) => (
+                                <li
                                   key={`${o.id}-item-${idx}`}
-                                  className="flex items-center gap-2 border border-slate-100 bg-slate-50/60 p-1.5 rounded-xl"
+                                  className="flex items-center gap-2 rounded-lg border border-slate-100 bg-slate-50/60 p-1"
                                 >
                                   {it.product.imageUrl && (
-                                    <div
+                                    <button
+                                      type="button"
                                       onClick={() =>
-                                        onZoomImage &&
-                                        onZoomImage({
+                                        onZoomImage?.({
                                           src: it.product.imageUrl!,
                                           title: it.product.name,
                                           subtitle: `Qty: ${it.quantity} • ৳${it.product.priceBDT}`,
                                         })
                                       }
-                                      className="relative h-9 w-9 shrink-0 overflow-hidden rounded-lg border border-slate-200 bg-white cursor-zoom-in"
+                                      aria-label={`Zoom ${it.product.name}`}
+                                      className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white cursor-zoom-in"
                                     >
                                       <SafeImage
                                         src={it.product.imageUrl}
@@ -401,61 +412,50 @@ export function AdminOrdersTab({
                                         unoptimized
                                         className="object-cover"
                                       />
-                                    </div>
+                                    </button>
                                   )}
                                   <div className="min-w-0 flex-1">
-                                    <div className="text-xs font-semibold text-slate-900 wrap-anywhere">
-                                      <span className="text-slate-900 font-bold mr-1">
-                                        {it.quantity}×
-                                      </span>
+                                    <div
+                                      className="truncate text-xs font-semibold text-slate-900"
+                                      title={it.product.name}
+                                    >
                                       {it.product.name}
                                     </div>
-                                    <div className="text-xs text-slate-700 font-mono font-semibold">
-                                      ৳{it.product.priceBDT} / pc
+                                    <div className="font-mono text-[11px] text-slate-600">
+                                      {it.quantity} × ৳{it.product.priceBDT}
                                     </div>
                                   </div>
-                                </div>
+                                </li>
                               ))}
-                            </div>
+                            </ul>
+                            {hiddenItems > 0 && (
+                              <div className="mt-1.5 pl-1 text-[11px] font-medium text-slate-500">
+                                +{hiddenItems} more item{hiddenItems > 1 ? 's' : ''}
+                              </div>
+                            )}
                           </td>
 
                           {/* 4. Total & Delivery Fee */}
-                          <td style={{ verticalAlign: 'top' }} className="py-3.5 px-3.5">
-                            <div className="font-mono font-extrabold text-base text-slate-900">
+                          <td className="py-3 px-3.5">
+                            <div className="font-mono text-sm font-extrabold text-slate-900">
                               {formatBDT(o.total)}
                             </div>
-                            <div className="text-[11px] text-slate-500 font-medium font-mono mt-0.5">
-                              Fee: {formatBDT(o.deliveryFee)}
+                            <div className="mt-0.5 font-mono text-[11px] font-medium text-slate-500">
+                              Fee {formatBDT(o.deliveryFee)}
                             </div>
                           </td>
 
                           {/* 5. Payment & TrxID */}
-                          <td style={{ verticalAlign: 'top' }} className="py-3.5 px-3.5">
+                          <td className="py-3 px-3.5">
                             <div className="space-y-1.5">
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
-                                    o.paymentMethod === 'bkash'
-                                      ? 'bg-pink-50 text-pink-700 border-pink-200'
-                                      : o.paymentMethod === 'cod'
-                                      ? 'bg-slate-100 text-slate-700 border-slate-200'
-                                      : 'bg-indigo-50 text-indigo-700 border-indigo-200'
-                                  }`}
-                                >
-                                  {o.paymentMethod.toUpperCase()}
-                                </span>
-                              </div>
-
-                              {/* Payment status dropdown */}
+                              {paymentMethodBadge(o)}
                               <select
                                 value={o.paymentStatus}
                                 onChange={(e) =>
-                                  onPaymentStatusChange(
-                                    o.id,
-                                    e.target.value as PaymentStatus
-                                  )
+                                  onPaymentStatusChange(o.id, e.target.value as PaymentStatus)
                                 }
-                                className={`w-full text-xs font-bold rounded-lg border px-2 py-1 transition cursor-pointer ${
+                                aria-label={`Payment status for ${o.orderNumber}`}
+                                className={`w-full rounded-lg border px-2 py-1 text-xs font-bold transition cursor-pointer ${
                                   o.paymentStatus === 'verified'
                                     ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
                                     : o.paymentStatus === 'failed'
@@ -463,59 +463,65 @@ export function AdminOrdersTab({
                                     : 'bg-amber-50 border-amber-300 text-amber-900'
                                 }`}
                               >
-                                <option value="pending" className="bg-white text-amber-900">
-                                  Pending
-                                </option>
-                                <option value="verified" className="bg-white text-emerald-900">
-                                  Verified ✓
-                                </option>
-                                <option value="failed" className="bg-white text-rose-900">
-                                  Failed ✗
-                                </option>
+                                <option value="pending" className="bg-white text-amber-900">Pending</option>
+                                <option value="verified" className="bg-white text-emerald-900">Verified ✓</option>
+                                <option value="failed" className="bg-white text-rose-900">Failed ✗</option>
                               </select>
-
-                              {bkashNumberVal && (
-                                <div className="text-[10px] text-slate-600 font-mono font-medium">
-                                  📞 {bkashNumberVal}
+                              {senderNumber && (
+                                <div
+                                  className="flex items-center gap-1 text-[11px] text-slate-600"
+                                  title="bKash sender number"
+                                >
+                                  <Smartphone className="h-3 w-3 shrink-0 text-pink-600" />
+                                  <span className="truncate font-mono">{senderNumber}</span>
                                 </div>
                               )}
-
                               {o.trxId && (
-                                <div className="text-[11px] font-mono font-bold text-pink-900 bg-pink-50 border border-pink-200 px-2 py-0.5 rounded-md break-all select-all">
-                                  Trx: {o.trxId}
+                                <div className="flex min-w-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 py-0.5 pl-2 pr-1">
+                                  <span className="shrink-0 text-[10px] font-semibold uppercase text-slate-500">Trx</span>
+                                  <span
+                                    className="min-w-0 flex-1 truncate font-mono text-[11px] font-bold text-slate-900"
+                                    title={o.trxId}
+                                  >
+                                    {o.trxId}
+                                  </span>
+                                  <CopyButton value={o.trxId} label="Copy TrxID" />
                                 </div>
                               )}
                             </div>
                           </td>
 
                           {/* 6. Courier & Tracking */}
-                          <td style={{ verticalAlign: 'top' }} className="py-3.5 px-3.5">
+                          <td className="py-3 px-3.5">
                             {o.trackingNumber ? (
-                              <div className="space-y-1.5">
-                                <div className="text-xs font-bold text-slate-900">
+                              <div className="space-y-1">
+                                <div className="truncate text-xs font-bold text-slate-900" title={o.courierName}>
                                   {o.courierName || 'Courier'}
                                 </div>
-                                <div className="font-mono text-xs font-bold text-indigo-900 bg-indigo-50 border border-indigo-200 px-2 py-0.5 rounded break-all">
+                                <div
+                                  className="truncate rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-bold text-indigo-900"
+                                  title={o.trackingNumber}
+                                >
                                   {o.trackingNumber}
                                 </div>
-                                {o.courierTrackingUrl && (
-                                  <a
-                                    href={o.courierTrackingUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 underline"
-                                  >
-                                    <ExternalLink className="w-3 h-3" />
-                                    <span>Live Track</span>
-                                  </a>
-                                )}
-                                <div>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5">
+                                  {o.courierTrackingUrl && (
+                                    <a
+                                      href={o.courierTrackingUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+                                    >
+                                      <ExternalLink className="h-3 w-3" />
+                                      Track
+                                    </a>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => openTrackingModal(o)}
-                                    className="text-[10px] text-slate-500 hover:text-slate-900 underline cursor-pointer"
+                                    className="text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:underline cursor-pointer"
                                   >
-                                    Edit Tracking
+                                    Edit
                                   </button>
                                 </div>
                               </div>
@@ -523,22 +529,23 @@ export function AdminOrdersTab({
                               <button
                                 type="button"
                                 onClick={() => openTrackingModal(o)}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 px-2.5 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-700 transition cursor-pointer shadow-2xs"
+                                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
                               >
-                                <Truck className="w-3 h-3" />
-                                <span>+ Add Courier</span>
+                                <Truck className="h-3.5 w-3.5" />
+                                Add courier
                               </button>
                             )}
                           </td>
 
                           {/* 7. Fulfillment Status (frozen on the right) */}
-                          <td style={{ verticalAlign: 'top' }} className="sticky right-0 bg-white py-3.5 px-3.5 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] group-hover:bg-slate-50">
+                          <td className="sticky right-0 bg-white py-3 px-3.5 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] group-hover:bg-slate-50">
                             <select
                               value={o.status}
                               onChange={(e) =>
                                 onOrderStatusChange(o.id, e.target.value as OrderStatus)
                               }
-                              className={`w-full text-xs font-bold rounded-lg border px-2.5 py-1.5 transition cursor-pointer ${
+                              aria-label={`Fulfillment status for ${o.orderNumber}`}
+                              className={`w-full rounded-lg border px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                                 o.status === 'delivered'
                                   ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
                                   : o.status === 'dispatched'
@@ -550,21 +557,11 @@ export function AdminOrdersTab({
                                   : 'bg-amber-50 border-amber-300 text-amber-900'
                               }`}
                             >
-                              <option value="pending" className="bg-white text-amber-900">
-                                Pending
-                              </option>
-                              <option value="confirmed" className="bg-white text-indigo-900">
-                                Confirmed
-                              </option>
-                              <option value="dispatched" className="bg-white text-sky-900">
-                                Dispatched
-                              </option>
-                              <option value="delivered" className="bg-white text-emerald-900">
-                                Delivered
-                              </option>
-                              <option value="cancelled" className="bg-white text-rose-900">
-                                Cancelled
-                              </option>
+                              <option value="pending" className="bg-white text-amber-900">Pending</option>
+                              <option value="confirmed" className="bg-white text-indigo-900">Confirmed</option>
+                              <option value="dispatched" className="bg-white text-sky-900">Dispatched</option>
+                              <option value="delivered" className="bg-white text-emerald-900">Delivered</option>
+                              <option value="cancelled" className="bg-white text-rose-900">Cancelled</option>
                             </select>
                           </td>
                         </tr>
@@ -575,6 +572,10 @@ export function AdminOrdersTab({
               </div>
             )}
       </div>
+
+      {detailsOrder && (
+        <OrderDetailsDrawer order={detailsOrder} onClose={() => setDetailsOrderId(null)} />
+      )}
 
       {trackingModalOrder && onUpdateOrderTracking && (
         <AdminDispatchModal
