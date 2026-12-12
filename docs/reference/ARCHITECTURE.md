@@ -91,6 +91,7 @@ src/app  ──mounts──▶  src/features  ──uses──▶  src/shared
 | `POST /api/admin/product-types` | [`app/api/admin/product-types/route.ts`](../../src/app/api/admin/product-types/route.ts) | admin cookie | Insert or replace product types by `slug`. `DELETE /api/admin/product-types/[slug]` removes one |
 | `POST /api/admin/store-links` | [`app/api/admin/store-links/route.ts`](../../src/app/api/admin/store-links/route.ts) | admin cookie | Insert or replace Chat & URLs links by `key` (script and data URLs refused). `DELETE /api/admin/store-links/[key]` removes one |
 | `PUT /api/admin/store-content` | [`app/api/admin/store-content/route.ts`](../../src/app/api/admin/store-content/route.ts) | admin cookie | Save the homepage content (`home_content`) |
+| `PUT /api/admin/delivery-settings` | [`app/api/admin/delivery-settings/route.ts`](../../src/app/api/admin/delivery-settings/route.ts) | admin cookie | Save delivery prices and courier rates (`delivery_settings`) |
 | `GET /api/admin/orders` | [`app/api/admin/orders/route.ts`](../../src/app/api/admin/orders/route.ts) | admin cookie | Every order, newest first, read page by page (no 1,000-row cap) |
 | `PATCH /api/admin/orders/[id]` | [`app/api/admin/orders/[id]/route.ts`](../../src/app/api/admin/orders/[id]/route.ts) | admin cookie | Status, payment status, courier tracking, dispatch/delivery times and linked customer only |
 | `GET /api/admin/customers` | [`app/api/admin/customers/route.ts`](../../src/app/api/admin/customers/route.ts) | admin cookie | Every customer, newest first, never the password |
@@ -146,6 +147,7 @@ If a write fails, it is queued in `localStorage` (`melo_product_sync_queue`, mer
 | `melo_bkash_number` | `orderRepository` | bKash collection number set in admin |
 | `melo_store_links` | `storeLinkRepository` | Chat/social URLs |
 | `melo_store_content_v1` | `storeContentRepository` | Homepage hero content |
+| `melo_delivery_settings_v1` | `deliverySettingsRepository` | Delivery prices, free-delivery limit, COD fee, courier rates |
 | `melo_customers_list`, `melo_current_customer` | `customerRepository` | Customer profiles + signed-in customer |
 | `melo_admin_authenticated` | `adminRepository` | Hint for drawing the admin UI (also in `sessionStorage`). Not trusted: the dashboard checks the `melo_admin_session` cookie with `/api/admin/session` on load |
 | `melo_cart`, `melo_wishlist` | `CartProvider`, `WishlistProvider` | Bag and wishlist |
@@ -184,6 +186,7 @@ Key enums:
 | `customerService` | Register/login through `/api/customer/*` (returns `AuthResult`: the customer, or field errors), auto-create customers from orders, saved TrxIDs |
 | `storeLinkService` | WhatsApp/Messenger/social URLs; normalises `017…` numbers into `https://wa.me/88017…` |
 | `storeContentService` | Editable hero content for the homepage |
+| `deliverySettingsService` | Delivery settings; `useDeliverySettings()` / `useDeliveryText()` feed the bag, checkout, footer and admin |
 | `adminService` | Admin login/logout, DB health check, push/pull all data |
 | `supabaseService` | Legacy facade over the repositories |
 | `CartProvider` / `useCart` | Bag state, delivery zone, delivery fee, totals |
@@ -254,6 +257,7 @@ The dashboard is client-only (`app/admin/admin-client.tsx` loads it with `ssr: f
 | Sidebar group | Page | Contents |
 | :--- | :--- | :--- |
 | **Sales** | Orders & bKash | Order list with status tabs and search, manual bKash verification, status changes, courier + tracking number, bKash collection number setting (`orders-tab.tsx`). Top bar: **Manual Order (WA/FB)** |
+| | Delivery | **Shipments**: confirmed orders to ship (oldest first), parcels on the way, delivered; one action per row (Book courier → Mark delivered → Edit). Book courier (`modals/dispatch-modal.tsx`, also used by Orders) records courier, tracking ID, delivery time and the real courier charge, prefilled from the rates. Top cards: to ship, on the way, delivered and delivery profit for 30 days. **Rates & couriers**: customer delivery prices, delivery times, free-delivery limit, COD fee, and each courier's merchant rates and COD % (`delivery-tab.tsx`). No courier API is connected. |
 | | Customers | Customer directory with order history and totals (`customers-tab.tsx`). Top bar: **Manual Order (WA/FB)** |
 | **Catalogue** | Products → **Pricing** | Products is a dropdown in the sidebar with two pages that share one list (`products-tab.tsx` with `mode`, `admin-metrics.tsx`), search, category and stock filters. Pricing has inline fields for cost (¥), price and crossed-out price, with live profit. Changed fields turn amber; save a row with its **Save** button or Enter (Escape undoes it), or use **Save all** in the bar at the bottom. Only the changed price fields are saved (`handleSavePrices`). Stock is shown **read-only**. Unsaved prices are kept while switching to Stock. A scroll over a price field does not change it. |
 | | Products → **Stock** | Stock stepper and quick stock actions. Cost and price are shown **read-only**. The table shows from 1360px wide on both pages; narrower screens get a card list. Top bar on both: **Import CSV**, **Export CSV**, **Add New Piece** |

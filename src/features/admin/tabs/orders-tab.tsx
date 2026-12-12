@@ -7,17 +7,17 @@
 
 import React, { useState, useMemo } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
-import { Order, OrderStatus, PaymentStatus } from '@/core/models/order.model';
+import { Order, OrderStatus, OrderTrackingUpdate, PaymentStatus } from '@/core/models/order.model';
+import { useDeliverySettings } from '@/core/services/delivery-settings.service';
+import { AdminDispatchModal } from '../modals/dispatch-modal';
 import { CustomerProfile } from '@/core/models/customer.model';
 import { formatBDT } from '@/core/utils/currency.util';
-import { COURIER_OPTIONS, buildCourierTrackingUrl } from '@/core/utils/tracking.util';
 import {
   RefreshCw,
   Truck,
   Search,
   ExternalLink,
   Phone,
-  X,
   Smartphone,
   ShoppingBag,
 } from 'lucide-react';
@@ -33,16 +33,7 @@ interface AdminOrdersTabProps {
   onRefreshOrders: () => void;
   onPaymentStatusChange: (orderId: string, paymentStatus: PaymentStatus) => void;
   onOrderStatusChange: (orderId: string, status: OrderStatus) => void;
-  onUpdateOrderTracking?: (
-    orderId: string,
-    tracking: {
-      trackingNumber: string;
-      courierName?: string;
-      courierTrackingUrl?: string;
-      estimatedDelivery?: string;
-      status?: OrderStatus;
-    }
-  ) => void;
+  onUpdateOrderTracking?: (orderId: string, tracking: OrderTrackingUpdate) => void;
   onZoomImage?: (image: { src: string; title: string; subtitle?: string }) => void;
 }
 
@@ -70,13 +61,8 @@ export function AdminOrdersTab({
   const [activeOrderTab, setActiveOrderTab] = useState<OrderSubTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Tracking Modal / Popover State
+  const deliverySettings = useDeliverySettings();
   const [trackingModalOrder, setTrackingModalOrder] = useState<Order | null>(null);
-  const [courierKey, setCourierKey] = useState<string>('steadfast');
-  const [customCourierName, setCustomCourierName] = useState('');
-  const [trackingCode, setTrackingCode] = useState('');
-  const [estimatedDelivery, setEstimatedDelivery] = useState('');
-  const [autoMarkDispatched, setAutoMarkDispatched] = useState(true);
 
   const pendingCount = useMemo(
     () => orders.filter((o) => o.status === 'pending').length,
@@ -136,52 +122,7 @@ export function AdminOrdersTab({
     });
   }, [orders, activeOrderTab, searchQuery]);
 
-  const openTrackingModal = (o: Order) => {
-    setTrackingModalOrder(o);
-    const existingCourier = COURIER_OPTIONS.find(
-      (c) => c.name.toLowerCase() === (o.courierName || '').toLowerCase()
-    );
-    if (existingCourier) {
-      setCourierKey(existingCourier.key);
-      setCustomCourierName('');
-    } else if (o.courierName) {
-      setCourierKey('other');
-      setCustomCourierName(o.courierName || '');
-    } else {
-      setCourierKey('steadfast');
-      setCustomCourierName('');
-    }
-    setTrackingCode(o.trackingNumber || '');
-    setEstimatedDelivery(
-      o.estimatedDelivery ||
-        (o.customer.deliveryZone === 'inside_dhaka' ? '24–48 hours' : '3–4 days')
-    );
-    setAutoMarkDispatched(o.status !== 'delivered');
-  };
-
-  const handleSaveTracking = () => {
-    if (!trackingModalOrder || !trackingCode.trim()) return;
-
-    const selectedCourierObj = COURIER_OPTIONS.find((c) => c.key === courierKey);
-    const courierName =
-      courierKey === 'other'
-        ? customCourierName.trim() || 'Courier'
-        : selectedCourierObj?.name || 'Courier';
-
-    const courierTrackingUrl = buildCourierTrackingUrl(courierName, trackingCode.trim());
-
-    if (onUpdateOrderTracking) {
-      onUpdateOrderTracking(trackingModalOrder.id, {
-        trackingNumber: trackingCode.trim(),
-        courierName,
-        courierTrackingUrl: courierTrackingUrl || undefined,
-        estimatedDelivery: estimatedDelivery.trim() || undefined,
-        status: autoMarkDispatched ? 'dispatched' : undefined,
-      });
-    }
-
-    setTrackingModalOrder(null);
-  };
+  const openTrackingModal = (o: Order) => setTrackingModalOrder(o);
 
   const orderTabs: Array<{
     key: OrderSubTab;
@@ -635,145 +576,14 @@ export function AdminOrdersTab({
             )}
       </div>
 
-      {/* Courier Consignment Tracking Modal */}
-      {trackingModalOrder && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
-          <div className="relative w-full max-w-md rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl overflow-hidden">
-            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-5 py-3.5">
-              <div className="flex items-center gap-2">
-                <Truck className="w-4 h-4 text-indigo-600" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                  Assign Courier &amp; Tracking
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTrackingModalOrder(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-200 hover:text-slate-700 transition cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-5 space-y-4">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Order Ref
-                </label>
-                <div className="font-mono font-bold text-sm text-slate-900">
-                  {trackingModalOrder.orderNumber}
-                </div>
-                <div className="text-xs text-slate-500 mt-0.5">
-                  {trackingModalOrder.customer.fullName} · {trackingModalOrder.customer.phone}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Select Courier
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {COURIER_OPTIONS.map((c) => (
-                    <button
-                      key={c.key}
-                      type="button"
-                      onClick={() => setCourierKey(c.key)}
-                      className={`px-3 py-2 text-xs font-semibold rounded-xl border text-left transition cursor-pointer ${
-                        courierKey === c.key
-                          ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
-                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                      }`}
-                    >
-                      {c.name}
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setCourierKey('other')}
-                    className={`px-3 py-2 text-xs font-semibold rounded-xl border text-left transition cursor-pointer ${
-                      courierKey === 'other'
-                        ? 'border-slate-900 bg-slate-900 text-white shadow-xs'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    Other
-                  </button>
-                </div>
-              </div>
-
-              {courierKey === 'other' && (
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Courier Name
-                  </label>
-                  <input
-                    type="text"
-                    value={customCourierName}
-                    onChange={(e) => setCustomCourierName(e.target.value)}
-                    placeholder="e.g. Paperfly, Sundarban, SA Paribahan"
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-600"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Tracking Code / Consignment ID *
-                </label>
-                <input
-                  type="text"
-                  value={trackingCode}
-                  onChange={(e) => setTrackingCode(e.target.value)}
-                  placeholder="e.g. 177626922 or CID-8921"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-mono font-bold text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-600"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Estimated Delivery Window
-                </label>
-                <input
-                  type="text"
-                  value={estimatedDelivery}
-                  onChange={(e) => setEstimatedDelivery(e.target.value)}
-                  placeholder="e.g. 24–48 hours, Tomorrow by 6 PM"
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-indigo-600"
-                />
-              </div>
-
-              <label className="flex items-center gap-2 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={autoMarkDispatched}
-                  onChange={(e) => setAutoMarkDispatched(e.target.checked)}
-                  className="rounded border-slate-300 text-indigo-600 focus:ring-0"
-                />
-                <span className="text-xs text-slate-700">
-                  Automatically set order status to &quot;Dispatched&quot;
-                </span>
-              </label>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={() => setTrackingModalOrder(null)}
-                  className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-xl border border-slate-200 hover:bg-slate-50 transition cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveTracking}
-                  disabled={!trackingCode.trim()}
-                  className="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-slate-900 hover:bg-black disabled:opacity-50 text-white rounded-xl shadow-xs transition cursor-pointer"
-                >
-                  Save &amp; Track
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+      {trackingModalOrder && onUpdateOrderTracking && (
+        <AdminDispatchModal
+          key={trackingModalOrder.id}
+          order={trackingModalOrder}
+          settings={deliverySettings}
+          onClose={() => setTrackingModalOrder(null)}
+          onSave={onUpdateOrderTracking}
+        />
       )}
     </div>
   );

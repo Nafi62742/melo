@@ -4,6 +4,7 @@
  * so a request can only change what the admin dashboard is meant to change. Server-only.
  */
 
+import { normalizeDeliverySettings } from '@/core/utils/delivery.util';
 import { supabaseRequest } from './supabase-admin';
 
 /** Result of an admin data call. `status` is the HTTP status the route should answer with. */
@@ -150,6 +151,7 @@ export const ORDER_PATCH_SPEC: Spec = {
   estimatedDelivery: { type: 'string', max: 200, nullable: true },
   dispatchedAt: { type: 'timestamp', nullable: true },
   deliveredAt: { type: 'timestamp', nullable: true },
+  courierCost: { type: 'int', min: 0, nullable: true },
   customerId: { type: 'uuid', nullable: true },
 };
 
@@ -242,6 +244,19 @@ export async function saveStoreContent(content: unknown): Promise<AdminDataResul
     method: 'POST',
     headers: MERGE,
     body: JSON.stringify({ key: 'home_content', content, updated_at: new Date().toISOString() }),
+  });
+  return res.ok ? { ok: true } : dbFail('Saving', res);
+}
+
+/** Saves the delivery settings JSON (`store_content`, key `delivery_settings`), cleaned to known fields. */
+export async function saveDeliverySettings(raw: unknown): Promise<AdminDataResult> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fail(400, 'Expected settings.');
+  if (JSON.stringify(raw).length > MAX_CONTENT_BYTES) return fail(400, 'Settings are too large.');
+  const content = normalizeDeliverySettings(raw);
+  const res = await supabaseRequest('store_content', {
+    method: 'POST',
+    headers: MERGE,
+    body: JSON.stringify({ key: 'delivery_settings', content, updated_at: new Date().toISOString() }),
   });
   return res.ok ? { ok: true } : dbFail('Saving', res);
 }

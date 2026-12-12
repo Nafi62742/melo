@@ -4,7 +4,7 @@
  * Admin reads and status/payment/tracking changes go through `/api/admin/orders` (admin cookie required).
  */
 
-import { Order, OrderStatus, PaymentStatus } from '../models/order.model';
+import { Order, OrderStatus, OrderTrackingUpdate, PaymentStatus } from '../models/order.model';
 import { adminApi, adminPath } from './admin-api.client';
 import { adminRepository } from './admin.repository';
 import { supabaseClient } from './supabase.client';
@@ -219,13 +219,7 @@ export class OrderRepository {
   /** Saves courier tracking through `/api/admin/orders/[id]`, stamping `dispatchedAt` if status is `'dispatched'`. */
   async updateTrackingInDb(
     orderId: string,
-    tracking: {
-      trackingNumber: string;
-      courierName?: string;
-      courierTrackingUrl?: string;
-      estimatedDelivery?: string;
-      status?: OrderStatus;
-    }
+    tracking: OrderTrackingUpdate
   ): Promise<boolean> {
     const patch: Record<string, unknown> = {
       trackingNumber: tracking.trackingNumber,
@@ -233,11 +227,16 @@ export class OrderRepository {
       ...(tracking.courierTrackingUrl ? { courierTrackingUrl: tracking.courierTrackingUrl } : {}),
       ...(tracking.estimatedDelivery ? { estimatedDelivery: tracking.estimatedDelivery } : {}),
       ...(tracking.status ? { status: tracking.status } : {}),
+      ...(tracking.courierCost !== undefined ? { courierCost: tracking.courierCost } : {}),
     };
     if (tracking.status === 'dispatched') {
       patch.dispatchedAt = new Date().toISOString();
     }
     if (!supabaseClient.isConfigured()) return false;
+    if ((await adminApi(adminPath('orders', orderId), 'PATCH', { fields: patch })).ok) return true;
+    // Databases without the "courierCost" column (supabase/sql/05_delivery.sql not run yet): save the rest.
+    if (!('courierCost' in patch)) return false;
+    delete patch.courierCost;
     return (await adminApi(adminPath('orders', orderId), 'PATCH', { fields: patch })).ok;
   }
 

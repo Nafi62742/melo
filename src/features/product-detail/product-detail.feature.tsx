@@ -18,6 +18,7 @@ import { storeThemeForCategory } from '@/core/utils/store-theme.util';
 import { useCart } from '@/core/services/cart.context';
 import { useWishlist } from '@/core/services/wishlist.context';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { useDeliverySettings, useDeliveryText } from '@/core/services/delivery-settings.service';
 import { ProductCard } from '@/shared/product-card/product-card.component';
 import { ProductLightbox } from './components/product-lightbox.component';
 import {
@@ -52,6 +53,8 @@ const emptySubscribe = () => () => {};
 export function ProductDetailFeature({ product: initialProduct }: ProductDetailFeatureProps) {
   const router = useRouter();
   const { t } = useI18n();
+  const delivery = useDeliverySettings();
+  const dt = useDeliveryText();
   const { addItem, getItemQuantity } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
@@ -494,7 +497,9 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 <ChevronDown className="h-4 w-4 text-ink-subtle transition-transform group-open:rotate-180" />
               </summary>
               <p className="mt-2 pl-[26px] text-[13px] leading-relaxed text-ink-muted">
-                Inside Dhaka ৳60 (24–48 hours) • Outside Dhaka ৳120 (3–4 days).
+                {dt(t.checkout.insideDhaka)} · {delivery.zones.inside_dhaka.days}
+                <br />
+                {dt(t.checkout.outsideDhaka)} · {delivery.zones.outside_dhaka.days}
               </p>
             </details>
             <details className="group px-4 py-3.5 sm:px-5">

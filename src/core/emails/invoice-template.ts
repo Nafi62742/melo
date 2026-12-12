@@ -34,9 +34,9 @@ export function generateInvoiceHtml(order: Order): string {
       : 'Card Payment';
 
   const zoneLabel =
-    order.customer.deliveryZone === 'inside_dhaka'
-      ? 'Inside Dhaka (24–48h Delivery)'
-      : 'Outside Dhaka (3–4 Days Delivery)';
+    (order.customer.deliveryZone === 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka') +
+    (order.estimatedDelivery ? ` (${order.estimatedDelivery})` : '');
+  const codFee = Math.max(0, order.total - order.subtotal - order.deliveryFee);
 
   return `
 <!DOCTYPE html>
@@ -112,10 +112,10 @@ export function generateInvoiceHtml(order: Order): string {
               <td style="padding: 4px 0;">Delivery Fee:</td>
               <td style="padding: 4px 0; text-align: right; font-weight: 600; color: #1C1917;">${formatBDT(order.deliveryFee)}</td>
             </tr>
-            ${order.paymentMethod === 'cod' ? `
+            ${order.paymentMethod === 'cod' && codFee > 0 ? `
             <tr>
               <td style="padding: 4px 0;">Cash on Delivery Fee:</td>
-              <td style="padding: 4px 0; text-align: right; font-weight: 600; color: #1C1917;">+৳10</td>
+              <td style="padding: 4px 0; text-align: right; font-weight: 600; color: #1C1917;">+${formatBDT(codFee)}</td>
             </tr>
             ` : ''}
             <tr>

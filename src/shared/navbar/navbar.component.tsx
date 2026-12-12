@@ -19,6 +19,7 @@ import { adminService, ADMIN_AUTH_CHANGED_EVENT } from '@/core/services/admin.se
 import { customerService, CUSTOMER_AUTH_CHANGED_EVENT } from '@/core/services/customer.service';
 import { CustomerProfile } from '@/core/models/customer.model';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { useDeliverySettings, useDeliveryText } from '@/core/services/delivery-settings.service';
 import { ShopMenu, CategoryTiles, useShopCategories } from './shop-menu.component';
 import {
   ShoppingBag,
@@ -62,6 +63,8 @@ export function Navbar() {
   const { totalQuantity, setIsCartDrawerOpen } = useCart();
   const { totalWishlist, setIsWishlistDrawerOpen } = useWishlist();
   const { language, setLanguage, t } = useI18n();
+  const { freeDeliveryFrom } = useDeliverySettings();
+  const dt = useDeliveryText();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -194,7 +197,10 @@ export function Navbar() {
       <div className="relative bg-night text-canvas">
         <div className="mx-auto flex max-w-7xl items-center justify-center gap-2.5 px-4 py-2 text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.18em]">
           <Sparkles className="w-3 h-3 text-accent shrink-0" />
-          <span className="truncate">{t.nav.announcement}</span>
+          <span className="truncate">
+            {t.nav.announcement}
+            {freeDeliveryFrom > 0 && ` • ${dt(t.nav.freeDeliveryNote)}`}
+          </span>
           <Sparkles className="hidden sm:inline w-3 h-3 text-accent shrink-0" />
         </div>
         <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent/70 to-transparent" />
@@ -590,7 +596,7 @@ export function Navbar() {
         {/* Drawer footer notice */}
         <div className="flex items-center justify-center gap-2 px-4 py-3.5 border-t border-line bg-muted/60 text-[10px] font-medium uppercase tracking-wider text-ink-muted">
           <Truck className="w-3.5 h-3.5 text-accent-strong" />
-          <span>Cash on Delivery Nationwide • Dhaka in 24–48h</span>
+          <span>{dt(t.nav.drawerNotice)}</span>
         </div>
       </aside>
     </header>

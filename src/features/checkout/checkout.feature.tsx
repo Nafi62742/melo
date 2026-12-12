@@ -10,6 +10,7 @@ import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react'
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { useCart, type CartSyncChange } from '@/core/services/cart.context';
+import { useDeliverySettings, useDeliveryText } from '@/core/services/delivery-settings.service';
 import { orderService } from '@/core/services/order.service';
 import { productService } from '@/core/services/product.service';
 import { customerService, CUSTOMER_AUTH_CHANGED_EVENT } from '@/core/services/customer.service';
@@ -46,11 +47,10 @@ const emptySubscribe = () => () => {};
 /** The quick demo sign-in uses a shared test account, so it is only offered in development. */
 const SHOW_DEMO_SIGN_IN = process.env.NODE_ENV !== 'production';
 const EMAIL_MAX_LENGTH = 100;
-const FREE_DELIVERY_THRESHOLD = 1500;
 
-// Some translated labels already end in "*" or "(৳60)"; the form adds its own marker and price.
+// Some translated labels already end in "*" or a "({inside})" price; the form adds its own marker and price.
 const withoutRequiredMark = (label: string) => label.replace(/\s*\*+\s*$/, '');
-const withoutPrice = (label: string) => label.replace(/\s*\(৳\s*\d+\)\s*$/, '');
+const withoutPrice = (label: string) => label.replace(/\s*\([^)]*\)\s*$/, '');
 
 /** Hydration-safe wrapper for `/checkout`; waits for client mount before reading localStorage cart and auth state. */
 export function CheckoutFeature() {
@@ -130,8 +130,10 @@ function CheckoutContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
 
-  // Cash on delivery handling fee (+10 BDT)
-  const codFee = paymentMethod === 'cod' ? 10 : 0;
+  const delivery = useDeliverySettings();
+  const dt = useDeliveryText();
+  // Cash on delivery handling fee (set in admin → Delivery)
+  const codFee = paymentMethod === 'cod' ? delivery.codFee : 0;
   const finalTotal = total + codFee;
 
   // Checkout Authentication Gate State (login required to order)
@@ -287,7 +289,7 @@ function CheckoutContent() {
       paymentMethod,
       status: 'pending',
       paymentStatus: 'pending',
-      estimatedDelivery: deliveryZone === 'inside_dhaka' ? '24–48 hours' : '3–4 business days',
+      estimatedDelivery: delivery.zones[deliveryZone].days,
       trxId: paymentMethod === 'bkash' ? trxId.trim().toUpperCase() : undefined,
       bkashSenderNumber:
         paymentMethod === 'bkash' && bkashSenderNumber.trim()
@@ -347,17 +349,19 @@ function CheckoutContent() {
             <dt className="text-ink-muted">{t.checkout.estimatedDelivery}</dt>
             <dd className="font-medium text-ink">
               {completedOrder.estimatedDelivery ||
-                (completedOrder.customer.deliveryZone === 'inside_dhaka' ? '24–48 hours' : '3–4 days')}
+                delivery.zones[completedOrder.customer.deliveryZone].days}
             </dd>
           </div>
           <div className="flex justify-between gap-4 px-5 py-3.5">
             <dt className="text-ink-muted">{t.checkout.paymentMethod}</dt>
             <dd className="text-right font-medium text-ink">{paymentMethodLabel(completedOrder.paymentMethod)}</dd>
           </div>
-          {completedOrder.paymentMethod === 'cod' && (
+          {completedOrder.paymentMethod === 'cod' && completedOrder.total - completedOrder.subtotal - completedOrder.deliveryFee > 0 && (
             <div className="flex justify-between gap-4 px-5 py-3.5">
               <dt className="text-ink-muted">Cash on delivery fee</dt>
-              <dd className="font-medium text-ink">+৳10</dd>
+              <dd className="font-medium text-ink">
+                +{formatBDT(completedOrder.total - completedOrder.subtotal - completedOrder.deliveryFee)}
+              </dd>
             </div>
           )}
           {completedOrder.trxId && (
@@ -401,7 +405,7 @@ function CheckoutContent() {
   }
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const freeDelivery = subtotal >= FREE_DELIVERY_THRESHOLD;
+  const freeDelivery = delivery.freeDeliveryFrom > 0 && subtotal >= delivery.freeDeliveryFrom;
   const paymentCard = (selected: boolean) =>
     `rounded-lg border transition ${
       selected ? 'border-accent bg-accent-soft/20 ring-1 ring-accent' : 'border-line bg-white hover:border-line-strong'
@@ -409,7 +413,7 @@ function CheckoutContent() {
   const zonePrice = (price: string) =>
     freeDelivery ? (
       <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-        {t.checkout.freeShippingBadge}
+        {dt(t.checkout.freeShippingBadge)}
       </span>
     ) : (
       <span className="font-semibold text-ink">{price}</span>
@@ -459,7 +463,7 @@ function CheckoutContent() {
         {codFee > 0 && (
           <div className="flex justify-between gap-3">
             <dt className="text-ink-muted">Cash on delivery fee</dt>
-            <dd className="font-medium text-ink">+৳10</dd>
+            <dd className="font-medium text-ink">+{formatBDT(codFee)}</dd>
           </div>
         )}
         <div className="flex justify-between gap-3">
@@ -715,13 +719,13 @@ function CheckoutContent() {
                       selected={deliveryZone === 'inside_dhaka'}
                       onSelect={() => setDeliveryZone('inside_dhaka')}
                       title={withoutPrice(t.checkout.insideDhaka)}
-                      aside={zonePrice('৳60')}
+                      aside={zonePrice(formatBDT(delivery.zones.inside_dhaka.fee))}
                     />
                     <ChoiceCard
                       selected={deliveryZone === 'outside_dhaka'}
                       onSelect={() => setDeliveryZone('outside_dhaka')}
                       title={withoutPrice(t.checkout.outsideDhaka)}
-                      aside={zonePrice('৳120')}
+                      aside={zonePrice(formatBDT(delivery.zones.outside_dhaka.fee))}
                     />
                   </div>
                 </div>
@@ -761,9 +765,11 @@ function CheckoutContent() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-ink">{t.checkout.bkashTitle}</span>
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                          Save ৳10
-                        </span>
+                        {delivery.codFee > 0 && (
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                            Save {formatBDT(delivery.codFee)}
+                          </span>
+                        )}
                       </div>
                       <div className="mt-0.5 text-xs text-ink-muted">{t.checkout.bkashDesc}</div>
                     </div>
@@ -876,13 +882,13 @@ function CheckoutContent() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-ink">{t.checkout.codTitle}</span>
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                        +৳10 fee
-                      </span>
+                      {delivery.codFee > 0 && (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                          +{formatBDT(delivery.codFee)} fee
+                        </span>
+                      )}
                     </div>
-                    <div className="mt-0.5 text-xs text-ink-muted">
-                      {t.checkout.codDesc} (includes a ৳10 courier handling fee)
-                    </div>
+                    <div className="mt-0.5 text-xs text-ink-muted">{t.checkout.codDesc}</div>
                   </div>
                   <Truck className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
                 </label>

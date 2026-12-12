@@ -2,7 +2,7 @@
  * Order domain service: local-first order creation, tracking lookup, and status/payment
  * updates with background Supabase sync via `orderRepository`.
  */
-import { Order, OrderStatus, PaymentStatus } from '../models/order.model';
+import { Order, OrderStatus, OrderTrackingUpdate, PaymentStatus } from '../models/order.model';
 import { orderRepository, isValidUuid } from '../repositories/order.repository';
 import { customerService } from './customer.service';
 import { cleanPhoneNumber } from '../utils/tracking.util';
@@ -115,13 +115,7 @@ class OrderService {
   /** Updates courier tracking fields locally (stamping `dispatchedAt` on dispatch) and syncs to Supabase in the background. */
   updateOrderTracking(
     orderId: string,
-    trackingData: {
-      trackingNumber: string;
-      courierName?: string;
-      courierTrackingUrl?: string;
-      estimatedDelivery?: string;
-      status?: OrderStatus;
-    }
+    trackingData: OrderTrackingUpdate
   ): boolean {
     const orders = this.getOrders();
     const index = orders.findIndex((o) => o.id === orderId);
@@ -137,6 +131,7 @@ class OrderService {
       ...(trackingData.estimatedDelivery
         ? { estimatedDelivery: trackingData.estimatedDelivery.trim() }
         : {}),
+      ...(trackingData.courierCost !== undefined ? { courierCost: trackingData.courierCost } : {}),
       ...(trackingData.status ? { status: trackingData.status } : {}),
       dispatchedAt:
         trackingData.status === 'dispatched'
@@ -175,6 +170,9 @@ class OrderService {
     if (index === -1) return false;
 
     orders[index].status = status;
+    const now = new Date().toISOString();
+    if (status === 'dispatched' && !orders[index].dispatchedAt) orders[index].dispatchedAt = now;
+    if (status === 'delivered') orders[index].deliveredAt = now;
     orderRepository.saveLocal(orders);
     void orderRepository.updateStatusInDb(orderId, status);
     return true;

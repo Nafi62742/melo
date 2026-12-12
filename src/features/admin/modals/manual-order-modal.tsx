@@ -6,6 +6,8 @@
  */
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useDeliverySettings } from '@/core/services/delivery-settings.service';
+import { deliveryFeeFor } from '@/core/utils/delivery.util';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Product } from '@/core/models/product.model';
 import { CartItem } from '@/core/models/cart.model';
@@ -59,25 +61,19 @@ interface AdminManualOrderModalProps {
   onSubmitManualOrder: (e: React.FormEvent) => void;
 }
 
-const DELIVERY_FEES: Record<DeliveryZone, number> = { inside_dhaka: 60, outside_dhaka: 120 };
-/** Same rule as the storefront cart and `admin.feature.tsx` when the order is saved. */
-const FREE_DELIVERY_THRESHOLD = 1500;
-const COD_FEE = 10;
-
-const ZONE_OPTIONS: { value: DeliveryZone; label: string; hint: string }[] = [
-  { value: 'inside_dhaka', label: 'Inside Dhaka', hint: `৳${DELIVERY_FEES.inside_dhaka} delivery` },
-  { value: 'outside_dhaka', label: 'Outside Dhaka', hint: `৳${DELIVERY_FEES.outside_dhaka} delivery` },
+const ZONE_OPTIONS: { value: DeliveryZone; label: string }[] = [
+  { value: 'inside_dhaka', label: 'Inside Dhaka' },
+  { value: 'outside_dhaka', label: 'Outside Dhaka' },
 ];
 
 const PAYMENT_OPTIONS: {
   value: PaymentMethod;
   label: string;
-  hint: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { value: 'cod', label: 'COD', hint: `+৳${COD_FEE} fee`, icon: Banknote },
-  { value: 'bkash', label: 'bKash', hint: `Saves ৳${COD_FEE}`, icon: Smartphone },
-  { value: 'card', label: 'Card', hint: 'Online', icon: CreditCard },
+  { value: 'cod', label: 'COD', icon: Banknote },
+  { value: 'bkash', label: 'bKash', icon: Smartphone },
+  { value: 'card', label: 'Card', icon: CreditCard },
 ];
 
 const taka = (n: number) => `৳${n.toLocaleString()}`;
@@ -229,6 +225,7 @@ export function AdminManualOrderModal({
   onRemoveManualItem,
   onSubmitManualOrder,
 }: AdminManualOrderModalProps) {
+  const delivery = useDeliverySettings();
   const { t } = useI18n();
   const [pieceSearch, setPieceSearch] = useState('');
   const [pieceCategory, setPieceCategory] = useState<string>('all');
@@ -315,9 +312,13 @@ export function AdminManualOrderModal({
 
   const hasItems = manualItems.length > 0;
   const manualSubtotal = manualItems.reduce((sum, i) => sum + i.product.priceBDT * i.quantity, 0);
-  const isFreeDelivery = manualSubtotal >= FREE_DELIVERY_THRESHOLD;
-  const manualFee = hasItems && !isFreeDelivery ? DELIVERY_FEES[manualDeliveryZone] : 0;
-  const manualCodFee = hasItems && manualPaymentMethod === 'cod' ? COD_FEE : 0;
+  // Same rule as the storefront bag and `admin.feature.tsx` when the order is saved.
+  const manualFee = hasItems ? deliveryFeeFor(delivery, manualDeliveryZone, manualSubtotal) : 0;
+  const isFreeDelivery = hasItems && manualFee === 0;
+  const manualCodFee = hasItems && manualPaymentMethod === 'cod' ? delivery.codFee : 0;
+  const zoneHint = (zone: DeliveryZone) => `${taka(delivery.zones[zone].fee)} delivery`;
+  const paymentHint = (method: PaymentMethod) =>
+    method === 'cod' ? `+${taka(delivery.codFee)} fee` : method === 'bkash' ? `Saves ${taka(delivery.codFee)}` : 'Online';
   const manualTotal = manualSubtotal + manualFee + manualCodFee;
   const totalSelectedUnits = manualItems.reduce((s, i) => s + i.quantity, 0);
 
@@ -481,7 +482,7 @@ export function AdminManualOrderModal({
                       checked={manualDeliveryZone === z.value}
                       onSelect={() => onChangeManualDeliveryZone(z.value)}
                       label={z.label}
-                      hint={z.hint}
+                      hint={zoneHint(z.value)}
                     />
                   ))}
                 </div>
@@ -497,7 +498,7 @@ export function AdminManualOrderModal({
                       checked={manualPaymentMethod === m.value}
                       onSelect={() => onChangeManualPaymentMethod(m.value)}
                       label={m.label}
-                      hint={m.hint}
+                      hint={paymentHint(m.value)}
                       icon={m.icon}
                     />
                   ))}

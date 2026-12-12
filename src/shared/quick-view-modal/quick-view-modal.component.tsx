@@ -15,6 +15,7 @@ import { formatBDT } from '@/core/utils/currency.util';
 import { useCart } from '@/core/services/cart.context';
 import { useWishlist } from '@/core/services/wishlist.context';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { useDeliveryText } from '@/core/services/delivery-settings.service';
 import {
   X,
   ShoppingBag,
@@ -90,6 +91,7 @@ interface QuickViewModalContentProps {
 function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps) {
   const router = useRouter();
   const { t } = useI18n();
+  const dt = useDeliveryText();
   const { addItem, getItemQuantity, setIsCartDrawerOpen } = useCart();
   const { isInWishlist, toggleWishlist } = useWishlist();
   const [selectedImage, setSelectedImage] = useState<string>(product.imageUrl);
@@ -271,7 +273,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
           <div className="mt-4 grid grid-cols-2 gap-2 text-[11px] text-ink-muted border-y border-muted py-2.5">
             <div className="flex items-center gap-1.5">
               <Truck className="w-3.5 h-3.5 text-accent-strong" />
-              <span>24-48h Dhaka Delivery</span>
+              <span>{dt(t.nav.dhakaIn)}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-accent-strong" />

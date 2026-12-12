@@ -9,6 +9,7 @@ import React, { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { useDeliveryText } from '@/core/services/delivery-settings.service';
 import {
   Truck,
   HeartHandshake,
@@ -39,6 +40,7 @@ const subscribeTypes = (callback: () => void) => {
 export function Footer() {
   const pathname = usePathname();
   const { t } = useI18n();
+  const dt = useDeliveryText();
   const links = useSyncExternalStore(
     subscribeLinks,
     () => storeLinkService.getAllLinks(),
@@ -131,7 +133,7 @@ export function Footer() {
                   {t.footer.trackAccount}
                 </Link>
               </li>
-              <li className="text-xs leading-relaxed">{t.footer.deliveryRates}</li>
+              <li className="text-xs leading-relaxed">{dt(t.footer.deliveryRates)}</li>
             </ul>
           </div>
         </div>

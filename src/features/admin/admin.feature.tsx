@@ -17,6 +17,8 @@ import {
 } from '@/core/services/product.service';
 import { productTypeService } from '@/core/services/product-type.service';
 import { orderService } from '@/core/services/order.service';
+import { deliverySettingsService } from '@/core/services/delivery-settings.service';
+import { deliveryFeeFor } from '@/core/utils/delivery.util';
 import { storeLinkService } from '@/core/services/store-link.service';
 import { customerService } from '@/core/services/customer.service';
 import { Product } from '@/core/models/product.model';
@@ -26,6 +28,7 @@ import { CartItem } from '@/core/models/cart.model';
 import {
   Order,
   OrderStatus,
+  OrderTrackingUpdate,
   PaymentStatus,
   DeliveryZone,
   PaymentMethod,
@@ -62,6 +65,7 @@ import {
   Sparkles,
   Briefcase,
   ShoppingBag,
+  Truck,
   Users,
   Package,
   CircleDollarSign,
@@ -84,6 +88,7 @@ function AdminPageSkeleton() {
 // downloaded when the page is opened or the modal is shown.
 const AdminProductTypesTab = dynamic(() => import('./tabs/product-types-tab').then((m) => m.AdminProductTypesTab), { loading: AdminPageSkeleton });
 const AdminOrdersTab = dynamic(() => import('./tabs/orders-tab').then((m) => m.AdminOrdersTab), { loading: AdminPageSkeleton });
+const AdminDeliveryTab = dynamic(() => import('./tabs/delivery-tab').then((m) => m.AdminDeliveryTab), { loading: AdminPageSkeleton });
 const AdminCustomersTab = dynamic(() => import('./tabs/customers-tab').then((m) => m.AdminCustomersTab), { loading: AdminPageSkeleton });
 const AdminAnalyticsTab = dynamic(() => import('./tabs/analytics-tab').then((m) => m.AdminAnalyticsTab), { loading: AdminPageSkeleton });
 const AdminLinksTab = dynamic(() => import('./tabs/links-tab').then((m) => m.AdminLinksTab), { loading: AdminPageSkeleton });
@@ -97,6 +102,7 @@ const AdminConfirmActionModal = dynamic(() => import('./modals/confirm-action-mo
 
 type AdminView =
   | 'orders'
+  | 'delivery'
   | 'customers'
   | 'pricing'
   | 'stock'
@@ -108,7 +114,7 @@ type AdminView =
 type StoreTab = 'pricing' | 'stock' | 'types' | 'analytics' | 'links' | 'homepage';
 const STORE_TABS: readonly StoreTab[] = ['pricing', 'stock', 'types', 'analytics', 'links', 'homepage'];
 /** Table pages: on large screens only the table scrolls, not the page. */
-const FILL_VIEWS: readonly AdminView[] = ['pricing', 'stock', 'orders', 'customers'];
+const FILL_VIEWS: readonly AdminView[] = ['pricing', 'stock', 'orders', 'delivery', 'customers'];
 
 const INITIAL_FORM: ProductFormState = {
   name: '',
@@ -144,7 +150,7 @@ export function AdminFeature({
   const [dbReachable, setDbReachable] = useState<boolean | null>(null);
 
   // Dashboard State
-  const [adminSystem, setAdminSystem] = useState<'store' | 'orders' | 'customers' | 'operations'>(
+  const [adminSystem, setAdminSystem] = useState<'store' | 'orders' | 'delivery' | 'customers' | 'operations'>(
     initialSection
   );
   const [notifOpen, setNotifOpen] = useState(false);
@@ -373,6 +379,7 @@ export function AdminFeature({
     return !Number.isNaN(createdMs) && currentNow - createdMs >= twoDaysMs;
   });
   const pendingOrdersList = orders.filter((o) => o.status === 'pending');
+  const readyToShipCount = orders.filter((o) => o.status === 'confirmed').length;
   const pendingBkashChecksList = orders.filter(
     (o) => o.paymentMethod === 'bkash' && o.paymentStatus === 'pending' && o.status !== 'cancelled'
   );
@@ -563,16 +570,7 @@ export function AdminFeature({
     setOrders(orderService.getOrders());
   };
 
-  const handleUpdateOrderTracking = (
-    orderId: string,
-    tracking: {
-      trackingNumber: string;
-      courierName?: string;
-      courierTrackingUrl?: string;
-      estimatedDelivery?: string;
-      status?: OrderStatus;
-    }
-  ) => {
+  const handleUpdateOrderTracking = (orderId: string, tracking: OrderTrackingUpdate) => {
     orderService.updateOrderTracking(orderId, tracking);
     setOrders([...orderService.getOrders()]);
     setSyncMessage(
@@ -722,9 +720,9 @@ export function AdminFeature({
       (sum, item) => sum + item.product.priceBDT * item.quantity,
       0
     );
-    const deliveryFee =
-      subtotal >= 1500 ? 0 : manualDeliveryZone === 'inside_dhaka' ? 60 : 120;
-    const codFee = manualPaymentMethod === 'cod' ? 10 : 0;
+    const delivery = deliverySettingsService.get();
+    const deliveryFee = deliveryFeeFor(delivery, manualDeliveryZone, subtotal);
+    const codFee = manualPaymentMethod === 'cod' ? delivery.codFee : 0;
     const total = subtotal + deliveryFee + codFee;
     const orderNumber = generateOrderNumber();
 
@@ -751,8 +749,7 @@ export function AdminFeature({
         manualPaymentMethod === 'bkash' && manualTrxId.trim() ? 'verified' : 'pending',
       trxId: manualTrxId.trim() ? manualTrxId.trim().toUpperCase().slice(0, 15) : undefined,
       bkashSenderNumber: manualSenderPhone.trim() ? manualSenderPhone.trim().slice(0, 14) : undefined,
-      estimatedDelivery:
-        manualDeliveryZone === 'inside_dhaka' ? '24–48 hours' : '3–4 business days',
+      estimatedDelivery: delivery.zones[manualDeliveryZone].days,
     };
 
     manualItems.forEach((item) => {
@@ -1204,7 +1201,7 @@ export function AdminFeature({
       setAdminSystem('store');
       setActiveTab(view as StoreTab);
     } else {
-      setAdminSystem(view as 'orders' | 'customers' | 'operations');
+      setAdminSystem(view as 'orders' | 'delivery' | 'customers' | 'operations');
     }
     if (view === 'analytics') setNowMs(Date.now());
     setNotifOpen(false);
@@ -1216,6 +1213,7 @@ export function AdminFeature({
       label: t.admin.nav.sales,
       items: [
         { key: 'orders', label: t.admin.subTabs.orders, icon: ShoppingBag, tone: 'emerald', badge: pendingOrdersList.length, badgeTone: 'alert' },
+        { key: 'delivery', label: t.admin.subTabs.delivery, icon: Truck, tone: 'sky', badge: readyToShipCount },
         { key: 'customers', label: t.admin.nav.customers, icon: Users, tone: 'sky', badge: customers.length },
       ],
     },
@@ -1255,6 +1253,7 @@ export function AdminFeature({
 
   const pageTitles: Record<AdminView, string> = {
     orders: t.admin.subTabs.orders,
+    delivery: t.admin.subTabs.delivery,
     customers: t.admin.nav.customers,
     pricing: `${t.admin.subTabs.products} · ${t.admin.subTabs.pricing}`,
     stock: `${t.admin.subTabs.products} · ${t.admin.subTabs.stock}`,
@@ -1387,6 +1386,31 @@ export function AdminFeature({
             onOrderStatusChange={handleStatusChange}
             onUpdateOrderTracking={handleUpdateOrderTracking}
             onZoomImage={setZoomedImage}
+          />
+        )}
+
+        {currentView === 'delivery' && (
+          <AdminDeliveryTab
+            orders={orders}
+            onRefreshOrders={() => {
+              void orderService.syncFromDatabase().then((o) => setOrders([...o]));
+            }}
+            onUpdateOrderTracking={handleUpdateOrderTracking}
+            onMarkDelivered={(o) =>
+              askConfirm(
+                {
+                  title: t.admin.delivery.confirmDelivered,
+                  subject: `${o.orderNumber} · ${o.customer.fullName}`,
+                  changes: [{ label: t.admin.delivery.colAction, from: t.admin.delivery.onTheWay, to: t.admin.delivery.delivered }],
+                },
+                () => handleStatusChange(o.id, 'delivered')
+              )
+            }
+            onConfirm={askConfirm}
+            onNotice={(message) => {
+              setSyncMessage(message);
+              setTimeout(() => setSyncMessage(null), 4000);
+            }}
           />
         )}
 

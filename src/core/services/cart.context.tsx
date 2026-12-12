@@ -8,9 +8,8 @@ import React, { createContext, useContext, useState, useEffect, useSyncExternalS
 import { CartItem } from '../models/cart.model';
 import { Product } from '../models/product.model';
 import { DeliveryZone } from '../models/order.model';
-
-/** Orders at or above this subtotal (BDT) get free delivery. */
-export const FREE_DELIVERY_THRESHOLD = 1500;
+import { useDeliverySettings } from './delivery-settings.service';
+import { deliveryFeeFor } from '../utils/delivery.util';
 
 /** What changed when the bag was checked against the current catalogue. */
 export interface CartSyncChange {
@@ -49,8 +48,9 @@ const CartContext = createContext<CartContextType | undefined>(undefined);
 const EMPTY_CART: CartItem[] = [];
 const emptySubscribe = () => () => {};
 
-/** Provides bag state, delivery fee rules (৳60/৳120, free ≥ ৳1,500), and catalogue sync. */
+/** Provides bag state, delivery fees (from the admin Delivery settings), and catalogue sync. */
 export function CartProvider({ children }: { children: ReactNode }) {
+  const deliverySettings = useDeliverySettings();
   const [storedItems, setItems] = useState<CartItem[]>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -186,8 +186,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (sum, item) => sum + (Number(item.product.priceBDT) || 0) * (Number(item.quantity) || 0),
     0
   );
-  const deliveryFee =
-    items.length === 0 ? 0 : subtotal >= FREE_DELIVERY_THRESHOLD ? 0 : deliveryZone === 'inside_dhaka' ? 60 : 120;
+  const deliveryFee = deliveryFeeFor(deliverySettings, deliveryZone, subtotal, items.length);
   const total = subtotal + deliveryFee;
 
   return (
