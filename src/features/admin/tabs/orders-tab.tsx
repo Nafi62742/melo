@@ -234,10 +234,10 @@ export function AdminOrdersTab({
   ];
 
   return (
-    <div className="space-y-4">
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+    <div className="space-y-4 lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
         {/* Toolbar: bKash collection number + refresh */}
-        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5 lg:shrink-0">
           {onSaveBkashNumber && onChangeBkashNumber ? (
             <form onSubmit={onSaveBkashNumber} className="flex flex-wrap items-center gap-2">
               <label
@@ -279,8 +279,8 @@ export function AdminOrdersTab({
         </div>
 
             {/* Status Filter Tabs Bar & Search */}
-            <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-3 sm:px-5 2xl:flex-row 2xl:items-center 2xl:justify-between">
-              <div className="-mx-1 flex items-center gap-1 overflow-x-auto px-1 pb-0.5">
+            <div className="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/70 px-4 py-3 sm:px-5 lg:shrink-0 2xl:flex-row 2xl:items-center 2xl:justify-between">
+              <div className="flex flex-wrap items-center gap-1">
                 {orderTabs.map((tab) => {
                   const isActive = activeOrderTab === tab.key;
                   return (
@@ -333,21 +333,22 @@ export function AdminOrdersTab({
                 </div>
               </div>
             ) : (
-              <div className="w-full overflow-x-auto">
+              // On large screens only this area scrolls (down and sideways); the status column stays frozen
+              <div className="w-full overflow-x-auto lg:min-h-0 lg:flex-1 lg:overflow-auto">
                 <table
                   className="w-full text-left text-xs text-slate-800"
-                  style={{ tableLayout: 'fixed', minWidth: '950px' }}
+                  style={{ tableLayout: 'fixed', minWidth: '1080px' }}
                 >
                   <colgroup>
-                    <col style={{ width: '13%' }} />
-                    <col style={{ width: '22%' }} />
-                    <col style={{ width: '18%' }} />
-                    <col style={{ width: '9%' }} />
-                    <col style={{ width: '14%' }} />
                     <col style={{ width: '12%' }} />
+                    <col style={{ width: '21%' }} />
+                    <col style={{ width: '17%' }} />
+                    <col style={{ width: '8%' }} />
+                    <col style={{ width: '15%' }} />
                     <col style={{ width: '12%' }} />
+                    <col style={{ width: '15%' }} />
                   </colgroup>
-                  <thead className="bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold text-[10px] tracking-wider">
+                  <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold text-[10px] tracking-wider">
                     <tr>
                       <th className="py-3 px-3.5">Order Ref &amp; Date</th>
                       <th className="py-3 px-3.5">Customer Details</th>
@@ -355,7 +356,7 @@ export function AdminOrdersTab({
                       <th className="py-3 px-3.5">Total</th>
                       <th className="py-3 px-3.5">Payment &amp; TrxID</th>
                       <th className="py-3 px-3.5">Courier &amp; Tracking</th>
-                      <th className="py-3 px-3.5">Fulfillment Status</th>
+                      <th className="sticky right-0 z-20 bg-slate-50 py-3 px-3.5 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)]">Fulfillment Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
@@ -366,7 +367,7 @@ export function AdminOrdersTab({
                       return (
                         <tr
                           key={o.id}
-                          className="hover:bg-slate-50/80 transition-colors"
+                          className="group hover:bg-slate-50/80 transition-colors"
                         >
                           {/* 1. Order Ref & Date */}
                           <td style={{ verticalAlign: 'top' }} className="py-3.5 px-3.5">
@@ -462,7 +463,7 @@ export function AdminOrdersTab({
                                     </div>
                                   )}
                                   <div className="min-w-0 flex-1">
-                                    <div className="text-xs font-semibold text-slate-900 truncate">
+                                    <div className="text-xs font-semibold text-slate-900 wrap-anywhere">
                                       <span className="text-slate-900 font-bold mr-1">
                                         {it.quantity}×
                                       </span>
@@ -522,13 +523,13 @@ export function AdminOrdersTab({
                                 }`}
                               >
                                 <option value="pending" className="bg-white text-amber-900">
-                                  Check TrxID (Pending)
+                                  Pending
                                 </option>
                                 <option value="verified" className="bg-white text-emerald-900">
                                   Verified ✓
                                 </option>
                                 <option value="failed" className="bg-white text-rose-900">
-                                  Failed / Unpaid ✗
+                                  Failed ✗
                                 </option>
                               </select>
 
@@ -589,8 +590,8 @@ export function AdminOrdersTab({
                             )}
                           </td>
 
-                          {/* 7. Fulfillment Status */}
-                          <td style={{ verticalAlign: 'top' }} className="py-3.5 px-3.5">
+                          {/* 7. Fulfillment Status (frozen on the right) */}
+                          <td style={{ verticalAlign: 'top' }} className="sticky right-0 bg-white py-3.5 px-3.5 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] group-hover:bg-slate-50">
                             <select
                               value={o.status}
                               onChange={(e) =>

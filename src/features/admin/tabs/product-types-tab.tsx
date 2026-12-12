@@ -60,13 +60,13 @@ export function AdminProductTypesTab({
               <li key={pt.slug} className="flex items-center gap-3 px-5 py-3">
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-medium text-slate-900">{pt.name}</span>
+                    <span className="wrap-anywhere text-sm font-medium text-slate-900">{pt.name}</span>
                     <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-500">
                       {pt.slug}
                     </code>
                   </div>
                   {pt.description && (
-                    <p className="mt-0.5 truncate text-xs text-slate-500">{pt.description}</p>
+                    <p className="mt-0.5 wrap-anywhere text-xs text-slate-500">{pt.description}</p>
                   )}
                 </div>
                 <span

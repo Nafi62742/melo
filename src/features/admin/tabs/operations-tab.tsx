@@ -640,7 +640,7 @@ export function AdminOperationsTab() {
                         {item.status.replace('_', ' ')}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4 text-slate-500 max-w-xs truncate">
+                    <td className="py-3.5 px-4 text-slate-500 max-w-xs wrap-anywhere">
                       {item.notes || '—'}
                     </td>
                     <td className="py-3.5 px-4 text-right">

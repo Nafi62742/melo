@@ -12,11 +12,9 @@ const AdminFeature = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-[#FAF7F2] gap-3">
-        <div className="w-8 h-8 border-2 border-[#C5A059] border-t-transparent rounded-full animate-spin" />
-        <span className="text-xs uppercase tracking-[0.2em] text-[#78716C] font-mono">
-          Loading Admin Workspace...
-        </span>
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3">
+        <div className="w-7 h-7 border-2 border-slate-300 border-t-slate-900 rounded-full animate-spin" />
+        <span className="text-sm text-slate-500">Loading admin…</span>
       </div>
     ),
   }

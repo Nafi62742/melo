@@ -1,23 +1,19 @@
 'use client';
 
 /**
- * Summary KPI strip shown above the admin Products tab (catalogue size, stock, and pending bKash).
+ * Summary KPI strip shown above the admin Products pages (catalogue size and stock).
  */
 
 import React from 'react';
 import { Product } from '@/core/models/product.model';
-import { Order } from '@/core/models/order.model';
-import { ArrowRight, Layers, Package, Wallet } from 'lucide-react';
+import { Layers, Package } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
 
 interface AdminMetricsProps {
   products: Product[];
-  orders: Order[];
   totalStock: number;
   soldOutCount: number;
   lowStockCount: number;
-  isSupabaseConnected?: boolean;
-  onOpenOrdersPage?: () => void;
 }
 
 function MetricCard({
@@ -42,25 +38,20 @@ function MetricCard({
   );
 }
 
-/** Three-card metrics row for total products, inventory units, and unverified bKash orders. */
+/** Two-card metrics row for the product pages: product count and inventory units. Orders have their own page and nav badge. */
 export function AdminMetrics({
   products,
-  orders,
   totalStock,
   soldOutCount,
   lowStockCount,
-  onOpenOrdersPage,
 }: AdminMetricsProps) {
   const { t } = useI18n();
   const categoryCount = new Set(products.map((p) => p.category)).size;
-  const pendingBkashCount = orders.filter(
-    (o) => o.paymentMethod === 'bkash' && o.paymentStatus === 'pending' && o.status !== 'cancelled'
-  ).length;
 
   const card = 'rounded-xl border border-slate-200 bg-white px-4 py-3.5 shadow-xs';
 
   return (
-    <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div className="mb-4 grid grid-cols-2 gap-3">
       <div className={card}>
         <MetricCard label={t.admin.metrics.totalProducts} icon={Package}>
           <div className="flex items-baseline gap-2">
@@ -87,27 +78,6 @@ export function AdminMetrics({
         </MetricCard>
       </div>
 
-      <button
-        type="button"
-        onClick={onOpenOrdersPage}
-        className={`${card} group text-left transition hover:border-slate-300 hover:bg-slate-50/60 cursor-pointer`}
-      >
-        <MetricCard label={t.admin.metrics.pendingBkash} icon={Wallet}>
-          <div className="flex items-baseline gap-2">
-            <span
-              className={`text-2xl font-semibold tabular-nums leading-none ${
-                pendingBkashCount > 0 ? 'text-rose-600' : 'text-slate-900'
-              }`}
-            >
-              {pendingBkashCount}
-            </span>
-            <span className="inline-flex items-center gap-1 text-xs text-slate-500 group-hover:text-slate-800">
-              {orders.length} {t.admin.metrics.totalCustomerOrders}
-              <ArrowRight className="h-3 w-3 transition group-hover:translate-x-0.5" />
-            </span>
-          </div>
-        </MetricCard>
-      </button>
     </div>
   );
 }

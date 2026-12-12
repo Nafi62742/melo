@@ -606,7 +606,7 @@ export function AdminManualOrderModal({
                           <SafeImage src={p.imageUrl} alt={p.name} fill unoptimized className="object-cover" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium text-slate-900">{p.name}</div>
+                          <div className="wrap-anywhere text-sm font-medium text-slate-900">{p.name}</div>
                           <div className="flex items-center gap-1.5 text-xs text-slate-500">
                             <span className="font-medium tabular-nums text-slate-700">{taka(p.priceBDT)}</span>
                             <span aria-hidden="true">·</span>
@@ -662,7 +662,7 @@ export function AdminManualOrderModal({
                         <span className="w-6 shrink-0 text-xs font-medium tabular-nums text-slate-500">
                           {item.quantity}×
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-sm text-slate-800">{item.product.name}</span>
+                        <span className="min-w-0 flex-1 wrap-anywhere text-sm text-slate-800">{item.product.name}</span>
                         <span className="shrink-0 text-sm font-medium tabular-nums text-slate-900">
                           {taka(item.product.priceBDT * item.quantity)}
                         </span>

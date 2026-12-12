@@ -286,6 +286,12 @@ Admin colours and the shared button and input classes live in `admin.palette.ts`
 
 The admin has a light/dark switch in the top bar (`components/admin-color-mode.tsx`). It saves the choice in localStorage (`melo_admin_color_mode`) and sets `data-admin-mode="dark"` on `<html>` while the admin is open. `globals.css` then swaps the Tailwind colour variables inside `.admin-theme`: slate is flipped, colour tints become dark tints, `bg-white` becomes the dark surface, and dark slate buttons become blue. Components need no `dark:` classes, but new admin code should keep to Tailwind colour classes (not hex) so it switches too.
 
+Admin layout rules (ERP style):
+- From `lg` the browser window never scrolls. `AdminShell` fills the screen; normal pages scroll inside the content area. Table pages (Pricing, Stock, Orders, Customers) pass `fill` and only the table area scrolls, down and sideways. Column headings are `sticky top-0` and the right-hand action column is `sticky right-0`, so row actions are always visible.
+- Text is never clipped (no `truncate` or `line-clamp`); long values wrap with `wrap-anywhere`.
+- Each action has one button per screen. For example, CSV import/export and Add product live only in the top bar, and Homepage has one Save/Reset bar that stays visible.
+- Products show as a table from 1024px and as cards below that.
+
 ---
 
 ## 8. Shared Components (`src/shared/`)

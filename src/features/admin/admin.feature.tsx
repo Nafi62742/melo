@@ -107,6 +107,8 @@ type AdminView =
   | 'operations';
 type StoreTab = 'pricing' | 'stock' | 'types' | 'analytics' | 'links' | 'homepage';
 const STORE_TABS: readonly StoreTab[] = ['pricing', 'stock', 'types', 'analytics', 'links', 'homepage'];
+/** Table pages: on large screens only the table scrolls, not the page. */
+const FILL_VIEWS: readonly AdminView[] = ['pricing', 'stock', 'orders', 'customers'];
 
 const INITIAL_FORM: ProductFormState = {
   name: '',
@@ -1275,17 +1277,20 @@ export function AdminFeature({
             onClick={() => csvFileInputRef.current?.click()}
             className={`${btn.secondary} max-md:hidden`}
             title={t.admin.productsTab.importCsvDiff}
+            aria-label={t.admin.header.importCsv}
           >
             <Upload className="h-4 w-4" />
-            <span>{t.admin.header.importCsv}</span>
+            <span className="hidden 2xl:inline">{t.admin.header.importCsv}</span>
           </button>
           <button
             type="button"
             onClick={() => handleExportCsv(false)}
             className={`${btn.secondary} max-md:hidden`}
+            title={t.admin.header.exportCsv}
+            aria-label={t.admin.header.exportCsv}
           >
             <Download className="h-4 w-4" />
-            <span>{t.admin.header.exportCsv}</span>
+            <span className="hidden 2xl:inline">{t.admin.header.exportCsv}</span>
           </button>
           <button type="button" onClick={openAddModal} className={btn.primary}>
             <Plus className="h-4 w-4" />
@@ -1354,6 +1359,7 @@ export function AdminFeature({
         title={pageTitles[currentView]}
         description={t.admin.pages[currentView]}
         actions={topBarActions}
+        fill={FILL_VIEWS.includes(currentView)}
         adminEmail={adminEmail}
         onSignOut={handleLogout}
         labels={{
@@ -1391,14 +1397,14 @@ export function AdminFeature({
         {/* Pricing and Stock share one table component (so unsaved prices survive switching) */}
         {isProductsView && (
           <>
+            <div className="lg:shrink-0">
             <AdminMetrics
               products={products}
-              orders={orders}
               totalStock={totalStock}
               soldOutCount={soldOutCount}
               lowStockCount={lowStockCount}
-              onOpenOrdersPage={() => navigateTo('orders')}
             />
+            </div>
             <AdminProductsTab
               mode={currentView}
               onSavePrices={handleSavePrices}
@@ -1413,8 +1419,6 @@ export function AdminFeature({
               onChangeSearchQuery={setSearchQuery}
               lowStockCount={lowStockCount}
               soldOutCount={soldOutCount}
-              onTriggerCsvImport={() => csvFileInputRef.current?.click()}
-              onExportCsv={handleExportCsv}
               getUnitLandedCost={getUnitLandedCost}
               getUnitMinSellPrice={getUnitMinSellPrice}
               getUnitNetProfit={getUnitNetProfit}

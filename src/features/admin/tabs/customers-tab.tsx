@@ -154,9 +154,9 @@ export function AdminCustomersTab({
   };
 
   return (
-    <div className="border border-slate-200 bg-white rounded-xl shadow-xs overflow-hidden">
+    <div className="border border-slate-200 bg-white rounded-xl shadow-xs overflow-hidden lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
       {/* Header with Search */}
-      <div className="px-5 py-4 border-b border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="px-5 py-4 border-b border-slate-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 lg:shrink-0">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500">
             <Users className="w-4 h-4" />
@@ -194,7 +194,8 @@ export function AdminCustomersTab({
           </div>
         </div>
       ) : (
-        <div className="w-full overflow-x-auto">
+        // On large screens only this area scrolls (down and sideways); the actions column stays frozen
+        <div className="w-full overflow-x-auto lg:min-h-0 lg:flex-1 lg:overflow-auto">
           <table
             className="w-full text-left text-xs text-slate-800"
             style={{ tableLayout: 'fixed', minWidth: '950px' }}
@@ -208,7 +209,7 @@ export function AdminCustomersTab({
               <col style={{ width: '10%' }} />
               <col style={{ width: '14%' }} />
             </colgroup>
-            <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 font-medium text-xs">
+            <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-500 font-medium text-xs">
               <tr>
                 <th className="py-3 px-3.5">Customer Name</th>
                 <th className="py-3 px-3.5">Phone</th>
@@ -216,7 +217,7 @@ export function AdminCustomersTab({
                 <th className="py-3 px-3.5">Zone</th>
                 <th className="py-3 px-3.5">Total Orders</th>
                 <th className="py-3 px-3.5">Lifetime Spend</th>
-                <th className="py-3 px-3.5 text-right">Actions &amp; Details</th>
+                <th className="sticky right-0 z-20 bg-slate-50 py-3 px-3.5 text-right shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)]">Actions &amp; Details</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
@@ -225,7 +226,7 @@ export function AdminCustomersTab({
                 return (
                   <React.Fragment key={c.phone}>
                     <tr
-                      className={`transition ${
+                      className={`group transition ${
                         isExpanded ? 'bg-slate-50' : 'hover:bg-slate-50/70'
                       }`}
                     >
@@ -289,7 +290,7 @@ export function AdminCustomersTab({
                         {formatBDT(c.totalSpent)}
                       </td>
 
-                      <td style={{ verticalAlign: 'top' }} className="py-3.5 px-3.5 text-right">
+                      <td style={{ verticalAlign: 'top' }} className={`sticky right-0 py-3.5 px-3.5 text-right shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)] ${isExpanded ? 'bg-slate-50' : 'bg-white group-hover:bg-slate-50'}`}>
                         <div className="flex flex-wrap items-center justify-end gap-1.5">
                           <button
                             type="button"
@@ -552,7 +553,7 @@ export function AdminCustomersTab({
                                                   />
                                                 </div>
                                               )}
-                                              <span className="text-slate-900 font-semibold truncate">
+                                              <span className="text-slate-900 font-semibold wrap-anywhere">
                                                 <span className="text-slate-900 font-bold mr-1">
                                                   {it.quantity}×
                                                 </span>
