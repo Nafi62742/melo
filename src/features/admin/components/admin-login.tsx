@@ -5,9 +5,9 @@
  * Styled with the storefront palette rather than the neutral admin slate theme.
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { Lock, ArrowLeft } from 'lucide-react';
+import { Lock, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
 
 interface AdminLoginProps {
@@ -31,6 +31,7 @@ export function AdminLogin({
   onSubmitLogin,
 }: AdminLoginProps) {
   const { t } = useI18n();
+  const [showPassword, setShowPassword] = useState(false);
   return (
     <div className="mx-auto max-w-md px-4 py-16 md:py-24">
       <div className="border border-[#C5A059] bg-white p-8 shadow-xl rounded-2xl">
@@ -73,14 +74,27 @@ export function AdminLogin({
             <label className="block text-[11px] font-semibold uppercase tracking-wider text-[#1C1917] mb-1.5">
               {t.admin.login.passwordLabel}
             </label>
-            <input
-              type="password"
-              required
-              placeholder="••••••••••••"
-              value={loginPass}
-              onChange={(e) => onChangeLoginPass(e.target.value)}
-              className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 px-3.5 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059] rounded-lg"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                placeholder="••••••••••••"
+                value={loginPass}
+                onChange={(e) => onChangeLoginPass(e.target.value)}
+                className="w-full border border-[#D6CFC5] bg-[#FAF7F2]/50 pl-3.5 pr-11 py-2.5 text-xs text-[#1C1917] focus:bg-white focus:outline-none focus:border-[#C5A059] rounded-lg"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? t.account.hidePassword : t.account.showPassword}
+                aria-pressed={showPassword}
+                title={showPassword ? t.account.hidePassword : t.account.showPassword}
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-[#78716C] hover:text-[#1C1917] cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
 
           <button
