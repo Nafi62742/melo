@@ -149,14 +149,14 @@ function AdminImageZoomContent({
           onClick={(e) => e.stopPropagation()}
         >
           {/* Title & Subtitle */}
-          <div className="flex items-center gap-2.5 truncate min-w-0 pr-1">
+          <div className="flex items-center gap-2.5 wrap-anywhere min-w-0 pr-1">
             <Maximize2 className="w-3.5 h-3.5 text-[#C5A059] flex-shrink-0" />
-            <div className="truncate">
-              <h3 className="font-serif-display text-sm sm:text-base font-semibold text-white truncate leading-tight">
+            <div className="wrap-anywhere">
+              <h3 className="font-serif-display text-sm sm:text-base font-semibold text-white wrap-anywhere leading-tight">
                 {image.title}
               </h3>
               {image.subtitle && (
-                <p className="text-[10px] text-[#D4C3A3] truncate leading-tight">{image.subtitle}</p>
+                <p className="text-[10px] text-[#D4C3A3] wrap-anywhere leading-tight">{image.subtitle}</p>
               )}
             </div>
           </div>
@@ -322,7 +322,7 @@ function AdminImageZoomContent({
         className="flex items-center justify-between px-4 py-2 border-t border-[#2E2822] bg-[#14120F] text-[11px] text-[#A8A29E] flex-shrink-0"
         onClick={(e) => e.stopPropagation()}
       >
-        <span className="truncate max-w-[320px] sm:max-w-md font-mono">{image.src}</span>
+        <span className="wrap-anywhere max-w-[320px] sm:max-w-md font-mono">{image.src}</span>
         <span className="hidden sm:inline italic">
           Click image to toggle 2x &bull; Move mouse to pan &bull; Esc to close
         </span>

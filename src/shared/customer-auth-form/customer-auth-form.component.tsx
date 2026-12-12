@@ -12,6 +12,7 @@ import { DeliveryZone } from '@/core/models/order.model';
 import { customerService } from '@/core/services/customer.service';
 import { adminService } from '@/core/services/admin.service';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { useDeliverySettings } from '@/core/services/delivery-settings.service';
 import {
   ADDRESS_MAX,
   EMAIL_MAX,
@@ -71,6 +72,7 @@ export function CustomerAuthForm({
   demoLogin?: { identifier: string; password: string; label: string };
 }) {
   const { t } = useI18n();
+  const delivery = useDeliverySettings();
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -367,13 +369,13 @@ export function CustomerAuthForm({
                   selected={zone === 'inside_dhaka'}
                   onSelect={() => setZone('inside_dhaka')}
                   title={t.account.insideDhaka}
-                  aside={<span className="text-ink-muted">৳60</span>}
+                  aside={<span className="text-ink-muted">৳{delivery.zones.inside_dhaka.fee}</span>}
                 />
                 <ChoiceCard
                   selected={zone === 'outside_dhaka'}
                   onSelect={() => setZone('outside_dhaka')}
                   title={t.account.outsideDhaka}
-                  aside={<span className="text-ink-muted">৳120</span>}
+                  aside={<span className="text-ink-muted">৳{delivery.zones.outside_dhaka.fee}</span>}
                 />
               </div>
             </div>

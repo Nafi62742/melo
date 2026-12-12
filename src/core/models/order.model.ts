@@ -3,7 +3,7 @@
  */
 import { CartItem } from './cart.model';
 
-/** Delivery pricing tier (`inside_dhaka` ৳60, `outside_dhaka` ৳120; free at ≥ ৳1,500). */
+/** Delivery pricing zone; prices are set in the admin Delivery page (`DeliverySettings`). */
 export type DeliveryZone = 'inside_dhaka' | 'outside_dhaka';
 /** Payment method chosen at checkout (`card` is currently hidden in the UI). */
 export type PaymentMethod = 'card' | 'bkash' | 'cod';
@@ -43,7 +43,7 @@ export interface Order {
   subtotal: number;
   /** Delivery charge in BDT (৳). */
   deliveryFee: number;
-  /** Final payable total in BDT (৳); COD orders include +৳10 handling (`subtotal + deliveryFee + 10`). */
+  /** Final payable total in BDT (৳); COD orders include the COD handling fee (`subtotal + deliveryFee + codFee`). */
   total: number;
   paymentMethod: PaymentMethod;
   status: OrderStatus;
@@ -59,4 +59,16 @@ export interface Order {
   estimatedDelivery?: string;
   dispatchedAt?: string;
   deliveredAt?: string;
+  /** What the courier actually charged MELO for this parcel, COD charge included (BDT). */
+  courierCost?: number;
+}
+
+/** Fields the admin sets when booking or editing a courier for an order. */
+export interface OrderTrackingUpdate {
+  trackingNumber: string;
+  courierName?: string;
+  courierTrackingUrl?: string;
+  estimatedDelivery?: string;
+  courierCost?: number;
+  status?: OrderStatus;
 }

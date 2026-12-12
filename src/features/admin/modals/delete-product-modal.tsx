@@ -60,8 +60,8 @@ export function AdminDeleteProductModal({
               className="h-full w-full object-cover"
             />
           </div>
-          <div className="truncate flex-1 min-w-0">
-            <div className="font-semibold text-xs text-white truncate">
+          <div className="wrap-anywhere flex-1 min-w-0">
+            <div className="font-semibold text-xs text-white wrap-anywhere">
               {product.name}
             </div>
             <div className="text-[11px] text-slate-400 mt-0.5">

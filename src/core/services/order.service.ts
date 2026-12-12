@@ -2,8 +2,10 @@
  * Order domain service: local-first order creation, tracking lookup, and status/payment
  * updates with background Supabase sync via `orderRepository`.
  */
-import { Order, OrderStatus, PaymentStatus } from '../models/order.model';
-import { orderRepository, isValidUuid } from '../repositories/order.repository';
+import { Order, OrderStatus, OrderTrackingUpdate, PaymentStatus } from '../models/order.model';
+import { orderRepository, isValidUuid, SubmitOrderRejection } from '../repositories/order.repository';
+import { productService } from './product.service';
+import { supabaseClient } from '../repositories/supabase.client';
 import { customerService } from './customer.service';
 import { cleanPhoneNumber } from '../utils/tracking.util';
 
@@ -11,12 +13,38 @@ import { cleanPhoneNumber } from '../utils/tracking.util';
  * OrderService — Domain service for website and manual (WhatsApp / Messenger) orders.
  * Delegates all DB & storage I/O to OrderRepository.
  */
+/** Result of a customer checkout. */
+export type PlaceOrderOutcome =
+  | { status: 'ok'; order: Order }
+  | { status: 'rejected'; code: SubmitOrderRejection; productId?: string }
+  | { status: 'error' };
+
 class OrderService {
   getOrders(): Order[] {
     return orderRepository.loadLocal();
   }
 
-  /** Fetches all orders from Supabase and updates localStorage; falls back to local cache. */
+  /**
+   * The signed-in customer's orders from the server. Offline copy (no database): the orders saved
+   * on this device for that phone number.
+   */
+  async fetchMyOrders(phone: string): Promise<Order[]> {
+    const remote = await orderRepository.fetchMyOrdersFromDb();
+    return Array.isArray(remote) ? remote : this.getOrdersByPhone(phone);
+  }
+
+  /**
+   * Tracks one order by order number or courier tracking number on the server. Offline copy:
+   * searches the orders saved on this device. `null` when the server could not be reached.
+   */
+  async trackOnServer(query: string): Promise<Order[] | null> {
+    const result = await orderRepository.trackInDb(query);
+    if (result.status === 'ok') return result.order ? [result.order] : [];
+    if (result.status === 'offline') return this.trackOrders(query);
+    return null;
+  }
+
+  /** Admin: fetches all orders from Supabase and updates localStorage; falls back to local cache. */
   async syncFromDatabase(): Promise<Order[]> {
     const remote = await orderRepository.fetchAllFromDb();
     if (remote && Array.isArray(remote)) {
@@ -78,7 +106,30 @@ class OrderService {
   }
 
   /** Saves an order locally, inserts into Supabase in the background, and auto-links the customer record. */
+  /**
+   * Customer checkout: the server prices the order and takes the stock. On success the server's
+   * version of the order (its totals) is kept on this device and the local stock is updated.
+   */
+  async placeOrder(order: Order): Promise<PlaceOrderOutcome> {
+    const result = await orderRepository.submitOrder(order);
+    if (result.status === 'ok') {
+      Object.entries(result.stock).forEach(([id, stock]) => productService.setLocalStock(id, stock));
+      return { status: 'ok', order: this.recordOrder(result.order, false) };
+    }
+    if (result.status === 'offline') {
+      // Offline copy: no database, so keep the order and the stock change on this device only.
+      order.items.forEach((item) => productService.changeLocalStock(item.product.id, -item.quantity));
+      return { status: 'ok', order: this.recordOrder(order, false) };
+    }
+    return result;
+  }
+
+  /** Saves an order the admin typed in (stock is changed separately by the admin page). */
   saveOrder(order: Order): Order {
+    return this.recordOrder(order, true);
+  }
+
+  private recordOrder(order: Order, insertInDb: boolean): Order {
     const normalizedPhone = order.customer.phone.trim();
     const currentCustomer = customerService.getCurrentCustomer();
 
@@ -91,10 +142,10 @@ class OrderService {
     const orders = this.getOrders();
     const updated = [normalizedOrder, ...orders];
     orderRepository.saveLocal(updated);
-    void orderRepository.insertInDb(normalizedOrder);
+    if (insertInDb) void orderRepository.insertInDb(normalizedOrder);
 
-    // Auto-link / update customer record
-    void customerService
+    // The server links the order to its customer. Offline copy: keep a profile on this device.
+    if (!supabaseClient.isConfigured()) void customerService
       .ensureCustomerFromOrder(normalizedOrder.customer, normalizedOrder.total)
       .then((profile) => {
         if (profile?.id && isValidUuid(profile.id)) {
@@ -105,7 +156,6 @@ class OrderService {
             target.customerId = profile.id;
             orderRepository.saveLocal(currentLocal);
           }
-          void orderRepository.updateCustomerIdInDb(normalizedOrder.id, profile.id);
         }
       });
 
@@ -115,13 +165,7 @@ class OrderService {
   /** Updates courier tracking fields locally (stamping `dispatchedAt` on dispatch) and syncs to Supabase in the background. */
   updateOrderTracking(
     orderId: string,
-    trackingData: {
-      trackingNumber: string;
-      courierName?: string;
-      courierTrackingUrl?: string;
-      estimatedDelivery?: string;
-      status?: OrderStatus;
-    }
+    trackingData: OrderTrackingUpdate
   ): boolean {
     const orders = this.getOrders();
     const index = orders.findIndex((o) => o.id === orderId);
@@ -137,6 +181,7 @@ class OrderService {
       ...(trackingData.estimatedDelivery
         ? { estimatedDelivery: trackingData.estimatedDelivery.trim() }
         : {}),
+      ...(trackingData.courierCost !== undefined ? { courierCost: trackingData.courierCost } : {}),
       ...(trackingData.status ? { status: trackingData.status } : {}),
       dispatchedAt:
         trackingData.status === 'dispatched'
@@ -149,23 +194,20 @@ class OrderService {
     return true;
   }
 
-  /** Uppercases and saves a bKash TrxID locally, then updates Supabase in the background. */
-  updateOrderTrxId(orderId: string, trxId: string, bkashSenderNumber?: string): boolean {
-    const orders = this.getOrders();
-    const index = orders.findIndex((o) => o.id === orderId);
-    if (index === -1) return false;
-
-    orders[index].trxId = trxId.trim().toUpperCase();
-    if (bkashSenderNumber?.trim()) {
-      orders[index].bkashSenderNumber = bkashSenderNumber.trim();
+  /** Adds a bKash TrxID to an order through the server; offline copy: on this device. */
+  async addOrderTrxId(orderNumber: string, trxId: string): Promise<'ok' | 'not_allowed' | 'error'> {
+    const clean = trxId.trim().toUpperCase();
+    const result = await orderRepository.submitTrxId(orderNumber, clean);
+    if (result === 'ok' || result === 'offline') {
+      const orders = this.getOrders();
+      const target = orders.find((o) => o.orderNumber === orderNumber);
+      if (target) {
+        target.trxId = clean;
+        orderRepository.saveLocal(orders);
+      }
+      return 'ok';
     }
-    orderRepository.saveLocal(orders);
-    void orderRepository.updateTrxIdInDb(
-      orderId,
-      orders[index].trxId!,
-      orders[index].bkashSenderNumber
-    );
-    return true;
+    return result;
   }
 
   /** Updates order status locally and syncs to Supabase in the background. */
@@ -175,6 +217,9 @@ class OrderService {
     if (index === -1) return false;
 
     orders[index].status = status;
+    const now = new Date().toISOString();
+    if (status === 'dispatched' && !orders[index].dispatchedAt) orders[index].dispatchedAt = now;
+    if (status === 'delivered') orders[index].deliveredAt = now;
     orderRepository.saveLocal(orders);
     void orderRepository.updateStatusInDb(orderId, status);
     return true;

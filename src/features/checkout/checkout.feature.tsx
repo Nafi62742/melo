@@ -2,14 +2,15 @@
 
 /**
  * Checkout flow for `/checkout`: gates ordering behind customer sign-in, refreshes bag prices and
- * stock from Supabase before submission, saves orders via `orderService` (`/api/orders`),
- * decrements stock, and fires a non-blocking invoice request (`/api/send-invoice`).
+ * stock from Supabase before submission, and places the order through `orderService.placeOrder`
+ * (`/api/orders`), which prices it, takes the stock and sends the invoice email on the server.
  */
 
 import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { useCart, type CartSyncChange } from '@/core/services/cart.context';
+import { deliverySettingsService, useDeliverySettings, useDeliveryText } from '@/core/services/delivery-settings.service';
 import { orderService } from '@/core/services/order.service';
 import { productService } from '@/core/services/product.service';
 import { customerService, CUSTOMER_AUTH_CHANGED_EVENT } from '@/core/services/customer.service';
@@ -46,11 +47,10 @@ const emptySubscribe = () => () => {};
 /** The quick demo sign-in uses a shared test account, so it is only offered in development. */
 const SHOW_DEMO_SIGN_IN = process.env.NODE_ENV !== 'production';
 const EMAIL_MAX_LENGTH = 100;
-const FREE_DELIVERY_THRESHOLD = 1500;
 
-// Some translated labels already end in "*" or "(৳60)"; the form adds its own marker and price.
+// Some translated labels already end in "*" or a "({inside})" price; the form adds its own marker and price.
 const withoutRequiredMark = (label: string) => label.replace(/\s*\*+\s*$/, '');
-const withoutPrice = (label: string) => label.replace(/\s*\(৳\s*\d+\)\s*$/, '');
+const withoutPrice = (label: string) => label.replace(/\s*\([^)]*\)\s*$/, '');
 
 /** Hydration-safe wrapper for `/checkout`; waits for client mount before reading localStorage cart and auth state. */
 export function CheckoutFeature() {
@@ -130,8 +130,10 @@ function CheckoutContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
 
-  // Cash on delivery handling fee (+10 BDT)
-  const codFee = paymentMethod === 'cod' ? 10 : 0;
+  const delivery = useDeliverySettings();
+  const dt = useDeliveryText();
+  // Cash on delivery handling fee (set in admin → Delivery)
+  const codFee = paymentMethod === 'cod' ? delivery.codFee : 0;
   const finalTotal = total + codFee;
 
   // Checkout Authentication Gate State (login required to order)
@@ -287,7 +289,7 @@ function CheckoutContent() {
       paymentMethod,
       status: 'pending',
       paymentStatus: 'pending',
-      estimatedDelivery: deliveryZone === 'inside_dhaka' ? '24–48 hours' : '3–4 business days',
+      estimatedDelivery: delivery.zones[deliveryZone].days,
       trxId: paymentMethod === 'bkash' ? trxId.trim().toUpperCase() : undefined,
       bkashSenderNumber:
         paymentMethod === 'bkash' && bkashSenderNumber.trim()
@@ -295,30 +297,31 @@ function CheckoutContent() {
           : undefined,
     };
 
-    // 1. Save locally in domain service
-    orderService.saveOrder(newOrder);
+    // The server recalculates every price, checks the stock and takes it in one step.
+    // Only what it confirms is shown to the customer.
+    const result = await orderService.placeOrder(newOrder);
+    if (result.status !== 'ok') {
+      if (result.status === 'rejected' && result.code === 'total_changed') {
+        await deliverySettingsService.refresh();
+        setCartNotice([t.checkout.orderTotalChanged]);
+      } else if (result.status === 'rejected') {
+        await productService.refreshProductsFromDb(items.map((item) => item.product.id));
+        const changes = syncWithCatalogue((id) => productService.getProductById(id));
+        setCartNotice([t.checkout.orderBagChanged, ...describeCartChanges(changes)]);
+      } else {
+        setCartNotice([t.checkout.orderFailed]);
+      }
+      setIsSubmitting(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const placedOrder = result.order;
 
-    // 2. Decrement inventory stock
-    items.forEach((item) => {
-      productService.updateProductStock(item.product.id, -item.quantity);
-    });
-
-    if (newOrder.trxId) {
-      void customerService.addTrxIdToCustomer(phone, newOrder.trxId);
+    if (placedOrder.trxId) {
+      void customerService.addTrxIdToCustomer(phone, placedOrder.trxId);
     }
 
-    // 3. The order is written to the database by orderService.saveOrder() above (via /api/orders).
-
-    // 4. Trigger automated email invoice in background (safe, inactive by default until Gmail credentials are set)
-    void fetch('/api/send-invoice', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order: newOrder }),
-    }).catch(() => {
-      // Background non-blocking call: checkout never fails if email is inactive or offline
-    });
-
-    setCompletedOrder(newOrder);
+    setCompletedOrder(placedOrder);
     clearCart();
     setIsSubmitting(false);
   };
@@ -347,17 +350,19 @@ function CheckoutContent() {
             <dt className="text-ink-muted">{t.checkout.estimatedDelivery}</dt>
             <dd className="font-medium text-ink">
               {completedOrder.estimatedDelivery ||
-                (completedOrder.customer.deliveryZone === 'inside_dhaka' ? '24–48 hours' : '3–4 days')}
+                delivery.zones[completedOrder.customer.deliveryZone].days}
             </dd>
           </div>
           <div className="flex justify-between gap-4 px-5 py-3.5">
             <dt className="text-ink-muted">{t.checkout.paymentMethod}</dt>
             <dd className="text-right font-medium text-ink">{paymentMethodLabel(completedOrder.paymentMethod)}</dd>
           </div>
-          {completedOrder.paymentMethod === 'cod' && (
+          {completedOrder.paymentMethod === 'cod' && completedOrder.total - completedOrder.subtotal - completedOrder.deliveryFee > 0 && (
             <div className="flex justify-between gap-4 px-5 py-3.5">
               <dt className="text-ink-muted">Cash on delivery fee</dt>
-              <dd className="font-medium text-ink">+৳10</dd>
+              <dd className="font-medium text-ink">
+                +{formatBDT(completedOrder.total - completedOrder.subtotal - completedOrder.deliveryFee)}
+              </dd>
             </div>
           )}
           {completedOrder.trxId && (
@@ -401,7 +406,7 @@ function CheckoutContent() {
   }
 
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
-  const freeDelivery = subtotal >= FREE_DELIVERY_THRESHOLD;
+  const freeDelivery = delivery.freeDeliveryFrom > 0 && subtotal >= delivery.freeDeliveryFrom;
   const paymentCard = (selected: boolean) =>
     `rounded-lg border transition ${
       selected ? 'border-accent bg-accent-soft/20 ring-1 ring-accent' : 'border-line bg-white hover:border-line-strong'
@@ -409,7 +414,7 @@ function CheckoutContent() {
   const zonePrice = (price: string) =>
     freeDelivery ? (
       <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">
-        {t.checkout.freeShippingBadge}
+        {dt(t.checkout.freeShippingBadge)}
       </span>
     ) : (
       <span className="font-semibold text-ink">{price}</span>
@@ -431,7 +436,7 @@ function CheckoutContent() {
       <ul className="max-h-72 divide-y divide-line overflow-y-auto pr-1">
         {items.map(({ product, quantity }) => (
           <li key={product.id} className="flex items-center gap-3.5 py-3 first:pt-0">
-            <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-md bg-muted">
+            <div className="relative h-16 w-14 shrink-0 overflow-hidden rounded-lg bg-muted">
               <SafeImage src={product.imageUrl} alt={product.name} fill sizes="56px" className="object-cover" />
             </div>
             <div className="min-w-0 flex-1">
@@ -459,7 +464,7 @@ function CheckoutContent() {
         {codFee > 0 && (
           <div className="flex justify-between gap-3">
             <dt className="text-ink-muted">Cash on delivery fee</dt>
-            <dd className="font-medium text-ink">+৳10</dd>
+            <dd className="font-medium text-ink">+{formatBDT(codFee)}</dd>
           </div>
         )}
         <div className="flex justify-between gap-3">
@@ -473,17 +478,11 @@ function CheckoutContent() {
       </dl>
 
       {isAuthGate ? (
-        <div className="mt-6 space-y-2">
-          <button
-            type="button"
-            onClick={() => document.getElementById('checkout-auth-card')?.scrollIntoView({ behavior: 'smooth' })}
-            className="boutique-btn-primary flex w-full cursor-pointer items-center justify-center gap-2 py-4"
-          >
-            <Lock className="h-4 w-4" />
-            <span>Sign in to place order</span>
-          </button>
-          <p className="text-center text-xs text-ink-muted">Sign in or create an account to complete your order.</p>
-        </div>
+        // The sign-in form is the only button here; this just says why.
+        <p className="mt-5 flex items-center justify-center gap-2 rounded-lg bg-muted px-3 py-2.5 text-center text-xs text-ink-muted">
+          <Lock className="h-3.5 w-3.5 shrink-0" />
+          Sign in or create an account to complete your order.
+        </p>
       ) : (
         <button
           type="submit"
@@ -499,7 +498,8 @@ function CheckoutContent() {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12 lg:px-8">
-      <div className="mb-6 md:mb-8">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-2 md:mb-8">
+        <h1 className="font-serif-display text-3xl text-ink sm:text-4xl">{t.checkout.title}</h1>
         <Link
           href="/shop"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-ink-muted transition hover:text-ink"
@@ -507,7 +507,6 @@ function CheckoutContent() {
           <ArrowLeft className="h-4 w-4" />
           <span>{t.checkout.continueShopping}</span>
         </Link>
-        <h1 className="mt-3 font-serif-display text-3xl font-medium text-ink sm:text-4xl">{t.checkout.title}</h1>
       </div>
 
       {/* Phones: the summary sits below the form, so show the total up front. */}
@@ -721,13 +720,13 @@ function CheckoutContent() {
                       selected={deliveryZone === 'inside_dhaka'}
                       onSelect={() => setDeliveryZone('inside_dhaka')}
                       title={withoutPrice(t.checkout.insideDhaka)}
-                      aside={zonePrice('৳60')}
+                      aside={zonePrice(formatBDT(delivery.zones.inside_dhaka.fee))}
                     />
                     <ChoiceCard
                       selected={deliveryZone === 'outside_dhaka'}
                       onSelect={() => setDeliveryZone('outside_dhaka')}
                       title={withoutPrice(t.checkout.outsideDhaka)}
-                      aside={zonePrice('৳120')}
+                      aside={zonePrice(formatBDT(delivery.zones.outside_dhaka.fee))}
                     />
                   </div>
                 </div>
@@ -767,9 +766,11 @@ function CheckoutContent() {
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="text-sm font-semibold text-ink">{t.checkout.bkashTitle}</span>
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                          Save ৳10
-                        </span>
+                        {delivery.codFee > 0 && (
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
+                            Save {formatBDT(delivery.codFee)}
+                          </span>
+                        )}
                       </div>
                       <div className="mt-0.5 text-xs text-ink-muted">{t.checkout.bkashDesc}</div>
                     </div>
@@ -882,13 +883,13 @@ function CheckoutContent() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="text-sm font-semibold text-ink">{t.checkout.codTitle}</span>
-                      <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                        +৳10 fee
-                      </span>
+                      {delivery.codFee > 0 && (
+                        <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                          +{formatBDT(delivery.codFee)} fee
+                        </span>
+                      )}
                     </div>
-                    <div className="mt-0.5 text-xs text-ink-muted">
-                      {t.checkout.codDesc} (includes a ৳10 courier handling fee)
-                    </div>
+                    <div className="mt-0.5 text-xs text-ink-muted">{t.checkout.codDesc}</div>
                   </div>
                   <Truck className="mt-0.5 h-5 w-5 shrink-0 text-ink-muted" />
                 </label>

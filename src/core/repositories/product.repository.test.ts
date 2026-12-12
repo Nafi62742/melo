@@ -1,4 +1,4 @@
-/** Unit tests for `ProductRepository` partial PATCH and compare-and-set stock writes. */
+/** Unit tests for `ProductRepository`: admin writes through `/api/admin/products` and checkout's compare-and-set stock writes. */
 
 import type { ProductRepository } from './product.repository';
 
@@ -34,19 +34,21 @@ describe('ProductRepository database writes', () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   });
 
-  it('patchInDb sends only the given fields to one product', async () => {
-    fetchMock.mockReturnValueOnce(json([{ id: 'p1' }]));
+  it('patchInDb sends only the given fields to the admin route, never to Supabase', async () => {
+    fetchMock.mockReturnValueOnce(json({ ok: true, data: { found: true } }));
 
     await expect(repo.patchInDb('p1', { name: 'Bud II' })).resolves.toBe('ok');
 
     const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe('https://example.supabase.co/rest/v1/products?id=eq.p1');
+    expect(url).toBe('/api/admin/products/p1');
     expect(init?.method).toBe('PATCH');
-    expect(JSON.parse(String(init?.body))).toEqual({ name: 'Bud II' });
+    expect(JSON.parse(String(init?.body))).toEqual({ fields: { name: 'Bud II' } });
   });
 
-  it('patchInDb reports a missing row and a failed request', async () => {
-    fetchMock.mockReturnValueOnce(json([])).mockReturnValueOnce(json({ message: 'nope' }, 400));
+  it('patchInDb reports a missing row and a refused request', async () => {
+    fetchMock
+      .mockReturnValueOnce(json({ ok: true, data: { found: false } }))
+      .mockReturnValueOnce(json({ error: 'Admin sign-in required.' }, 401));
 
     await expect(repo.patchInDb('p9', { name: 'x' })).resolves.toBe('missing');
     await expect(repo.patchInDb('p9', { name: 'x' })).resolves.toBe('failed');

@@ -1,11 +1,13 @@
 /**
  * Admin sign-in API route (`POST /api/admin/login`, Node runtime).
  * Delegates to `loginAdmin`, which checks `public.admins` on the server, so no admin
- * password or password query ever reaches the browser.
+ * password or password query ever reaches the browser. On success it sets the signed, httpOnly
+ * `melo_admin_session` cookie and clears any customer session, so the two roles never mix.
  */
 
 import { NextResponse } from 'next/server';
 import { loginAdmin } from '@/core/server/admin-auth';
+import { clearSessionCookie, setSessionCookie } from '@/core/server/session';
 
 export const runtime = 'nodejs';
 
@@ -22,8 +24,15 @@ export async function POST(request: Request) {
 
   const result = await loginAdmin(str(body.email, 201), str(body.password, 201));
   switch (result.status) {
-    case 'ok':
-      return NextResponse.json({ admin: result.admin });
+    case 'ok': {
+      const response = NextResponse.json({ admin: result.admin });
+      if (!setSessionCookie(response, 'admin', result.admin.email)) {
+        // No SESSION_SECRET or Supabase secret key in production: refuse rather than sign in without a session.
+        return NextResponse.json({ error: 'Admin sign-in is not set up on the server.' }, { status: 503 });
+      }
+      clearSessionCookie(response, 'customer');
+      return response;
+    }
     case 'invalid':
       return NextResponse.json({ error: 'Enter your admin email and password.' }, { status: 400 });
     case 'unavailable':

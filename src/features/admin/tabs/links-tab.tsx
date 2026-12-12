@@ -82,7 +82,7 @@ export function AdminLinksTab({
                       className={`h-2 w-2 shrink-0 rounded-full ${item.isActive ? 'bg-emerald-500' : 'bg-slate-300'}`}
                       aria-hidden="true"
                     />
-                    <span className="truncate text-sm font-medium text-slate-900">{item.label}</span>
+                    <span className="wrap-anywhere text-sm font-medium text-slate-900">{item.label}</span>
                     <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium capitalize text-slate-600">
                       {item.category}
                     </span>

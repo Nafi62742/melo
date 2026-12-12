@@ -6,7 +6,7 @@
  * manual orders, and code-split tabs/modals.
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { adminService } from '@/core/services/admin.service';
 import {
@@ -17,6 +17,8 @@ import {
 } from '@/core/services/product.service';
 import { productTypeService } from '@/core/services/product-type.service';
 import { orderService } from '@/core/services/order.service';
+import { deliverySettingsService } from '@/core/services/delivery-settings.service';
+import { deliveryFeeFor } from '@/core/utils/delivery.util';
 import { storeLinkService } from '@/core/services/store-link.service';
 import { customerService } from '@/core/services/customer.service';
 import { Product } from '@/core/models/product.model';
@@ -26,6 +28,7 @@ import { CartItem } from '@/core/models/cart.model';
 import {
   Order,
   OrderStatus,
+  OrderTrackingUpdate,
   PaymentStatus,
   DeliveryZone,
   PaymentMethod,
@@ -42,9 +45,11 @@ import { AdminLogin } from './components/admin-login';
 import { AdminMetrics } from './components/admin-metrics';
 import { AdminShell, type AdminNavGroup } from './components/admin-shell';
 import { AdminNotices, type AdminNoticeItem } from './components/admin-notices';
+import { AdminColorModeToggle, useAdminColorMode } from './components/admin-color-mode';
 import { AdminProductsTab, type StockFilterType, type PriceUpdate } from './tabs/products-tab';
 import type { ProductFormState } from './modals/product-modal';
 import type { AdminZoomImage } from './modals/image-zoom-modal';
+import type { ConfirmChange, ConfirmRequest } from './modals/confirm-action-modal';
 import { adminTheme } from './admin.palette';
 
 import {
@@ -60,6 +65,7 @@ import {
   Sparkles,
   Briefcase,
   ShoppingBag,
+  Truck,
   Users,
   Package,
   CircleDollarSign,
@@ -82,6 +88,7 @@ function AdminPageSkeleton() {
 // downloaded when the page is opened or the modal is shown.
 const AdminProductTypesTab = dynamic(() => import('./tabs/product-types-tab').then((m) => m.AdminProductTypesTab), { loading: AdminPageSkeleton });
 const AdminOrdersTab = dynamic(() => import('./tabs/orders-tab').then((m) => m.AdminOrdersTab), { loading: AdminPageSkeleton });
+const AdminDeliveryTab = dynamic(() => import('./tabs/delivery-tab').then((m) => m.AdminDeliveryTab), { loading: AdminPageSkeleton });
 const AdminCustomersTab = dynamic(() => import('./tabs/customers-tab').then((m) => m.AdminCustomersTab), { loading: AdminPageSkeleton });
 const AdminAnalyticsTab = dynamic(() => import('./tabs/analytics-tab').then((m) => m.AdminAnalyticsTab), { loading: AdminPageSkeleton });
 const AdminLinksTab = dynamic(() => import('./tabs/links-tab').then((m) => m.AdminLinksTab), { loading: AdminPageSkeleton });
@@ -91,9 +98,11 @@ const AdminProductModal = dynamic(() => import('./modals/product-modal').then((m
 const AdminManualOrderModal = dynamic(() => import('./modals/manual-order-modal').then((m) => m.AdminManualOrderModal));
 const AdminImageZoomModal = dynamic(() => import('./modals/image-zoom-modal').then((m) => m.AdminImageZoomModal));
 const AdminDeleteProductModal = dynamic(() => import('./modals/delete-product-modal').then((m) => m.AdminDeleteProductModal));
+const AdminConfirmActionModal = dynamic(() => import('./modals/confirm-action-modal').then((m) => m.AdminConfirmActionModal));
 
 type AdminView =
   | 'orders'
+  | 'delivery'
   | 'customers'
   | 'pricing'
   | 'stock'
@@ -104,6 +113,8 @@ type AdminView =
   | 'operations';
 type StoreTab = 'pricing' | 'stock' | 'types' | 'analytics' | 'links' | 'homepage';
 const STORE_TABS: readonly StoreTab[] = ['pricing', 'stock', 'types', 'analytics', 'links', 'homepage'];
+/** Table pages: on large screens only the table scrolls, not the page. */
+const FILL_VIEWS: readonly AdminView[] = ['pricing', 'stock', 'orders', 'delivery', 'customers'];
 
 const INITIAL_FORM: ProductFormState = {
   name: '',
@@ -127,6 +138,7 @@ export function AdminFeature({
   initialSection?: 'store' | 'orders' | 'customers' | 'operations';
 } = {}) {
   const { t } = useI18n();
+  const colorMode = useAdminColorMode();
   // Authentication State (delegated to AdminService -> AdminRepository)
   const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() =>
     adminService.isAuthenticated()
@@ -138,7 +150,7 @@ export function AdminFeature({
   const [dbReachable, setDbReachable] = useState<boolean | null>(null);
 
   // Dashboard State
-  const [adminSystem, setAdminSystem] = useState<'store' | 'orders' | 'customers' | 'operations'>(
+  const [adminSystem, setAdminSystem] = useState<'store' | 'orders' | 'delivery' | 'customers' | 'operations'>(
     initialSection
   );
   const [notifOpen, setNotifOpen] = useState(false);
@@ -176,6 +188,9 @@ export function AdminFeature({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ProductFormState>(INITIAL_FORM);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+  // Every product edit, price, featured, stock and CSV change waits here until the admin confirms
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmRequest | null>(null);
+  const cancelConfirm = useCallback(() => setConfirmRequest(null), []);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   // A product change that did not reach the database (stays until it is retried)
   const [syncFailure, setSyncFailure] = useState<ProductSyncFailedDetail | null>(null);
@@ -364,6 +379,7 @@ export function AdminFeature({
     return !Number.isNaN(createdMs) && currentNow - createdMs >= twoDaysMs;
   });
   const pendingOrdersList = orders.filter((o) => o.status === 'pending');
+  const readyToShipCount = orders.filter((o) => o.status === 'confirmed').length;
   const pendingBkashChecksList = orders.filter(
     (o) => o.paymentMethod === 'bkash' && o.paymentStatus === 'pending' && o.status !== 'cancelled'
   );
@@ -464,6 +480,17 @@ export function AdminFeature({
   const criticalAlertCount =
     hangingOrders.length + pendingOrdersList.length + pendingBkashChecksList.length + (soldOutCount > 0 ? 1 : 0);
 
+  // The httpOnly session cookie decides who is signed in; the browser flag only draws the first frame.
+  useEffect(() => {
+    let cancelled = false;
+    void adminService.verifySession().then((ok) => {
+      if (!cancelled) setIsAuthenticated(ok);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     if (!isAuthenticated) return;
     void adminService.syncAllFromDatabase().then((synced) => {
@@ -483,16 +510,16 @@ export function AdminFeature({
     setIsCheckingAuth(true);
     setLoginError(null);
 
-    const isValid = await adminService.login(loginId, loginPass);
+    const result = await adminService.loginWithResult(loginId, loginPass);
     setIsCheckingAuth(false);
 
-    if (isValid) {
+    if (result === 'ok') {
       setIsAuthenticated(true);
       setLoginError(null);
       setOrders(orderService.getOrders());
       setProducts([...productService.getAllProducts()]);
     } else {
-      setLoginError('Invalid admin ID or password. Please check your credentials.');
+      setLoginError(result === 'unavailable' ? t.admin.login.serverUnavailable : t.admin.login.invalidCredentials);
     }
   };
 
@@ -543,16 +570,7 @@ export function AdminFeature({
     setOrders(orderService.getOrders());
   };
 
-  const handleUpdateOrderTracking = (
-    orderId: string,
-    tracking: {
-      trackingNumber: string;
-      courierName?: string;
-      courierTrackingUrl?: string;
-      estimatedDelivery?: string;
-      status?: OrderStatus;
-    }
-  ) => {
+  const handleUpdateOrderTracking = (orderId: string, tracking: OrderTrackingUpdate) => {
     orderService.updateOrderTracking(orderId, tracking);
     setOrders([...orderService.getOrders()]);
     setSyncMessage(
@@ -568,36 +586,71 @@ export function AdminFeature({
     setTimeout(() => setSyncMessage(null), 3000);
   };
 
+  // ---------- Confirmation popup helpers ----------
+  const tm = t.admin.modals;
+  const money = (n?: number | null) => (n === undefined || n === null ? '—' : `৳${n.toLocaleString()}`);
+  const yesNo = (b?: boolean) => (b ? tm.valueYes : tm.valueNo);
+
+  /** Shows the popup; `action` runs only after the admin confirms. */
+  const askConfirm = (req: Omit<ConfirmRequest, 'onConfirm'>, action: () => void) =>
+    setConfirmRequest({
+      ...req,
+      onConfirm: () => {
+        setConfirmRequest(null);
+        action();
+      },
+    });
+
+  const confirmStock = (product: Product, nextStock: number, action: () => void) =>
+    askConfirm(
+      {
+        title: tm.confirmStockTitle,
+        product,
+        changes: [{ label: tm.fieldStock, from: product.stock, to: nextStock }],
+      },
+      action
+    );
+
   const handleStockDelta = (productId: string, delta: number) => {
-    productService.updateProductStock(productId, delta);
-    refreshProducts();
+    const product = products.find((p) => p.id === productId);
+    if (!product) return;
+    confirmStock(product, Math.max(0, product.stock + delta), () => {
+      productService.updateProductStock(productId, delta);
+      refreshProducts();
+    });
   };
 
   const handleMarkOneSold = (product: Product) => {
     if (product.stock <= 0) return;
     const nextStock = Math.max(0, product.stock - 1);
-    productService.updateProductStock(product.id, -1);
-    refreshProducts();
-    setSyncMessage(
-      nextStock === 0
-        ? `Sold 1 × "${product.name}" — item is now SOLD OUT (0 left).`
-        : `Sold 1 × "${product.name}" — ${nextStock} unit(s) remaining in stock.`
-    );
-    setTimeout(() => setSyncMessage(null), 3500);
+    confirmStock(product, nextStock, () => {
+      productService.updateProductStock(product.id, -1);
+      refreshProducts();
+      setSyncMessage(
+        nextStock === 0
+          ? `Sold 1 × "${product.name}" — item is now SOLD OUT (0 left).`
+          : `Sold 1 × "${product.name}" — ${nextStock} unit(s) remaining in stock.`
+      );
+      setTimeout(() => setSyncMessage(null), 3500);
+    });
   };
 
   const handleMarkSoldOut = (product: Product) => {
-    productService.setProductStock(product.id, 0);
-    refreshProducts();
-    setSyncMessage(`Marked "${product.name}" as SOLD OUT (stock set to 0).`);
-    setTimeout(() => setSyncMessage(null), 3500);
+    confirmStock(product, 0, () => {
+      productService.setProductStock(product.id, 0);
+      refreshProducts();
+      setSyncMessage(`Marked "${product.name}" as SOLD OUT (stock set to 0).`);
+      setTimeout(() => setSyncMessage(null), 3500);
+    });
   };
 
   const handleQuickRestock = (product: Product, addQty: number) => {
-    productService.updateProductStock(product.id, addQty);
-    refreshProducts();
-    setSyncMessage(`Restocked "${product.name}" (+${addQty} units).`);
-    setTimeout(() => setSyncMessage(null), 3500);
+    confirmStock(product, product.stock + addQty, () => {
+      productService.updateProductStock(product.id, addQty);
+      refreshProducts();
+      setSyncMessage(`Restocked "${product.name}" (+${addQty} units).`);
+      setTimeout(() => setSyncMessage(null), 3500);
+    });
   };
 
   const openManualOrderModal = () => {
@@ -667,9 +720,9 @@ export function AdminFeature({
       (sum, item) => sum + item.product.priceBDT * item.quantity,
       0
     );
-    const deliveryFee =
-      subtotal >= 1500 ? 0 : manualDeliveryZone === 'inside_dhaka' ? 60 : 120;
-    const codFee = manualPaymentMethod === 'cod' ? 10 : 0;
+    const delivery = deliverySettingsService.get();
+    const deliveryFee = deliveryFeeFor(delivery, manualDeliveryZone, subtotal);
+    const codFee = manualPaymentMethod === 'cod' ? delivery.codFee : 0;
     const total = subtotal + deliveryFee + codFee;
     const orderNumber = generateOrderNumber();
 
@@ -696,8 +749,7 @@ export function AdminFeature({
         manualPaymentMethod === 'bkash' && manualTrxId.trim() ? 'verified' : 'pending',
       trxId: manualTrxId.trim() ? manualTrxId.trim().toUpperCase().slice(0, 15) : undefined,
       bkashSenderNumber: manualSenderPhone.trim() ? manualSenderPhone.trim().slice(0, 14) : undefined,
-      estimatedDelivery:
-        manualDeliveryZone === 'inside_dhaka' ? '24–48 hours' : '3–4 business days',
+      estimatedDelivery: delivery.zones[manualDeliveryZone].days,
     };
 
     manualItems.forEach((item) => {
@@ -763,7 +815,28 @@ export function AdminFeature({
   };
 
   /** Pricing page: save only the price fields that changed. Stock is never sent. */
-  const handleSavePrices = (updates: PriceUpdate[]) => {
+  const handleSavePrices = (updates: PriceUpdate[], onSaved?: () => void) => {
+    const changes: ConfirmChange[] = [];
+    let single: Product | undefined;
+    for (const update of updates) {
+      const existing = productService.getProductById(update.id);
+      if (!existing) continue;
+      single = updates.length === 1 ? existing : undefined;
+      const prefix = updates.length === 1 ? '' : `${existing.name} · `;
+      if (update.priceBDT !== undefined && update.priceBDT !== existing.priceBDT)
+        changes.push({ label: `${prefix}${tm.fieldPrice}`, from: money(existing.priceBDT), to: money(update.priceBDT) });
+      if (update.originalPriceBDT !== undefined && update.originalPriceBDT !== (existing.originalPriceBDT ?? null))
+        changes.push({ label: `${prefix}${tm.fieldOriginalPrice}`, from: money(existing.originalPriceBDT), to: money(update.originalPriceBDT) });
+      if (update.costPriceCNY !== undefined && update.costPriceCNY !== existing.costPriceCNY)
+        changes.push({ label: `${prefix}${tm.fieldCost}`, from: money(existing.costPriceCNY), to: money(update.costPriceCNY) });
+    }
+    askConfirm({ title: tm.confirmPricesTitle, product: single, changes }, () => {
+      applySavePrices(updates);
+      onSaved?.();
+    });
+  };
+
+  const applySavePrices = (updates: PriceUpdate[]) => {
     let saved = 0;
     let lastName = '';
     for (const update of updates) {
@@ -783,14 +856,23 @@ export function AdminFeature({
   };
 
   const handleToggleFeatured = (product: Product) => {
-    productService.toggleProductFeatured(product.id);
-    refreshProducts();
-    setSyncMessage(
-      product.isFeatured
-        ? `Removed "${product.name}" from featured pieces`
-        : `Marked "${product.name}" as Featured ★`
+    askConfirm(
+      {
+        title: tm.confirmFeaturedTitle,
+        product,
+        changes: [{ label: tm.fieldFeatured, from: yesNo(product.isFeatured), to: yesNo(!product.isFeatured) }],
+      },
+      () => {
+        productService.toggleProductFeatured(product.id);
+        refreshProducts();
+        setSyncMessage(
+          product.isFeatured
+            ? `Removed "${product.name}" from featured pieces`
+            : `Marked "${product.name}" as Featured ★`
+        );
+        setTimeout(() => setSyncMessage(null), 3000);
+      }
     );
-    setTimeout(() => setSyncMessage(null), 3000);
   };
 
   const handleAddProductType = (e: React.FormEvent) => {
@@ -842,12 +924,19 @@ export function AdminFeature({
       )
     );
 
+    const finish = (message: string) => {
+      refreshProducts();
+      setIsModalOpen(false);
+      setSyncMessage(message);
+      setTimeout(() => setSyncMessage(null), 3000);
+    };
+
     if (editingId) {
       const existing = productService.getProductById(editingId);
       if (existing) {
         // Fields locked in this popup keep their saved values, whatever the form holds
         const keepPrices = editLock === 'pricing';
-        productService.updateProduct({
+        const next: Product = {
           ...existing,
           name: form.name,
           category: matchedType.slug,
@@ -866,6 +955,33 @@ export function AdminFeature({
           description: form.description,
           isFeatured: form.isFeatured,
           isNew: form.isNew,
+        };
+        const changes: ConfirmChange[] = [];
+        const add = (label: string, from: string | number, to: string | number) => {
+          if (from !== to) changes.push({ label, from, to });
+        };
+        add(tm.fieldName, existing.name, next.name);
+        add(tm.fieldType, existing.categoryName, next.categoryName);
+        add(tm.fieldPrice, money(existing.priceBDT), money(next.priceBDT));
+        add(tm.fieldOriginalPrice, money(existing.originalPriceBDT), money(next.originalPriceBDT));
+        add(tm.fieldCost, money(existing.costPriceCNY), money(next.costPriceCNY));
+        add(tm.fieldStock, existing.stock, next.stock);
+        const oldImages = existing.images?.length ? existing.images : [existing.imageUrl];
+        if (existing.imageUrl !== next.imageUrl || JSON.stringify(oldImages) !== JSON.stringify(next.images)) {
+          changes.push({ label: tm.fieldImages, from: oldImages.length, to: `${next.images?.length ?? 0} (${tm.valueChanged})` });
+        }
+        if (existing.description !== next.description) {
+          changes.push({ label: tm.fieldDescription, to: tm.valueChanged });
+        }
+        add(tm.fieldFeatured, yesNo(existing.isFeatured), yesNo(next.isFeatured));
+        add(tm.fieldNewArrival, yesNo(existing.isNew), yesNo(next.isNew));
+        if (changes.length === 0) {
+          finish('No changes to save.');
+          return;
+        }
+        askConfirm({ title: tm.confirmEditTitle, product: existing, changes }, () => {
+          productService.updateProduct(next);
+          finish('Product updated successfully!');
         });
       }
     } else {
@@ -892,13 +1008,27 @@ export function AdminFeature({
             ? ['Hypoallergenic', 'Ear Clip']
             : [matchedType.name, 'Light Luxury'],
       };
-      productService.addProduct(newProd);
+      askConfirm(
+        {
+          title: tm.confirmAddTitle,
+          product: newProd,
+          changes: [
+            { label: tm.fieldName, to: newProd.name },
+            { label: tm.fieldType, to: newProd.categoryName },
+            { label: tm.fieldPrice, to: money(newProd.priceBDT) },
+            { label: tm.fieldCost, to: money(newProd.costPriceCNY) },
+            { label: tm.fieldStock, to: newProd.stock },
+            { label: tm.fieldImages, to: finalImages.length },
+            { label: tm.fieldFeatured, to: yesNo(newProd.isFeatured) },
+            { label: tm.fieldNewArrival, to: yesNo(newProd.isNew) },
+          ],
+        },
+        () => {
+          productService.addProduct(newProd);
+          finish('New product added to catalogue!');
+        }
+      );
     }
-
-    refreshProducts();
-    setIsModalOpen(false);
-    setSyncMessage(editingId ? 'Product updated successfully!' : 'New piece added to catalogue!');
-    setTimeout(() => setSyncMessage(null), 3000);
   };
 
   const handleExportCsv = (onlyFiltered = false) => {
@@ -939,9 +1069,6 @@ export function AdminFeature({
         file.name
       );
 
-      await productService.applyImportedProductsDiff(diff.mergedProducts, diff.changedProducts);
-      refreshProducts();
-
       const skippedNotice =
         diff.skippedTypes.length > 0
           ? ` (Skipped unknown product type(s): ${diff.skippedTypes.join(
@@ -949,10 +1076,41 @@ export function AdminFeature({
             )} — add them in Product Types tab first!)`
           : '';
 
-      setSyncMessage(
-        `CSV Import Complete ("${file.name}"): ${diff.updatedCount} updated, ${diff.addedCount} new added, ${diff.unchangedCount} unchanged (kept as-is).${skippedNotice}`
-      );
-      setTimeout(() => setSyncMessage(null), 6000);
+      const apply = async () => {
+        await productService.applyImportedProductsDiff(diff.mergedProducts, diff.changedProducts);
+        refreshProducts();
+        setSyncMessage(
+          `CSV Import Complete ("${file.name}"): ${diff.updatedCount} updated, ${diff.addedCount} new added, ${diff.unchangedCount} unchanged (kept as-is).${skippedNotice}`
+        );
+        setTimeout(() => setSyncMessage(null), 6000);
+      };
+
+      if (diff.changedProducts.length === 0) {
+        setSyncMessage(`Nothing to import from "${file.name}": every product is unchanged.${skippedNotice}`);
+        setTimeout(() => setSyncMessage(null), 5000);
+        return;
+      }
+
+      const changes: ConfirmChange[] = [
+        { label: tm.importUpdated, to: diff.updatedCount },
+        { label: tm.importAdded, to: diff.addedCount },
+        { label: tm.importUnchanged, to: diff.unchangedCount },
+      ];
+      if (diff.skippedTypes.length > 0) {
+        changes.push({ label: tm.importSkippedTypes, to: diff.skippedTypes.join(', ') });
+      }
+      for (const changed of diff.changedProducts) {
+        const before = productService.getProductById(changed.id);
+        if (!before) {
+          changes.push({ label: changed.name, to: `${money(changed.priceBDT)} · ${tm.fieldStock} ${changed.stock}` });
+          continue;
+        }
+        if (before.priceBDT !== changed.priceBDT)
+          changes.push({ label: `${changed.name} · ${tm.fieldPrice}`, from: money(before.priceBDT), to: money(changed.priceBDT) });
+        if (before.stock !== changed.stock)
+          changes.push({ label: `${changed.name} · ${tm.fieldStock}`, from: before.stock, to: changed.stock });
+      }
+      askConfirm({ title: tm.confirmImportTitle, subject: file.name, changes }, () => void apply());
     } catch {
       setSyncMessage('Could not parse CSV file. Please check the file format.');
       setTimeout(() => setSyncMessage(null), 4000);
@@ -1043,7 +1201,7 @@ export function AdminFeature({
       setAdminSystem('store');
       setActiveTab(view as StoreTab);
     } else {
-      setAdminSystem(view as 'orders' | 'customers' | 'operations');
+      setAdminSystem(view as 'orders' | 'delivery' | 'customers' | 'operations');
     }
     if (view === 'analytics') setNowMs(Date.now());
     setNotifOpen(false);
@@ -1055,6 +1213,7 @@ export function AdminFeature({
       label: t.admin.nav.sales,
       items: [
         { key: 'orders', label: t.admin.subTabs.orders, icon: ShoppingBag, tone: 'emerald', badge: pendingOrdersList.length, badgeTone: 'alert' },
+        { key: 'delivery', label: t.admin.subTabs.delivery, icon: Truck, tone: 'sky', badge: readyToShipCount },
         { key: 'customers', label: t.admin.nav.customers, icon: Users, tone: 'sky', badge: customers.length },
       ],
     },
@@ -1094,6 +1253,7 @@ export function AdminFeature({
 
   const pageTitles: Record<AdminView, string> = {
     orders: t.admin.subTabs.orders,
+    delivery: t.admin.subTabs.delivery,
     customers: t.admin.nav.customers,
     pricing: `${t.admin.subTabs.products} · ${t.admin.subTabs.pricing}`,
     stock: `${t.admin.subTabs.products} · ${t.admin.subTabs.stock}`,
@@ -1116,17 +1276,20 @@ export function AdminFeature({
             onClick={() => csvFileInputRef.current?.click()}
             className={`${btn.secondary} max-md:hidden`}
             title={t.admin.productsTab.importCsvDiff}
+            aria-label={t.admin.header.importCsv}
           >
             <Upload className="h-4 w-4" />
-            <span>{t.admin.header.importCsv}</span>
+            <span className="hidden 2xl:inline">{t.admin.header.importCsv}</span>
           </button>
           <button
             type="button"
             onClick={() => handleExportCsv(false)}
             className={`${btn.secondary} max-md:hidden`}
+            title={t.admin.header.exportCsv}
+            aria-label={t.admin.header.exportCsv}
           >
             <Download className="h-4 w-4" />
-            <span>{t.admin.header.exportCsv}</span>
+            <span className="hidden 2xl:inline">{t.admin.header.exportCsv}</span>
           </button>
           <button type="button" onClick={openAddModal} className={btn.primary}>
             <Plus className="h-4 w-4" />
@@ -1155,6 +1318,11 @@ export function AdminFeature({
         <Database className="h-4 w-4 text-slate-500" />
         <span className="hidden xl:inline">{t.admin.header.syncToDb}</span>
       </button>
+      <AdminColorModeToggle
+        mode={colorMode.mode}
+        onToggle={colorMode.toggle}
+        labels={{ darkMode: t.admin.header.darkMode, lightMode: t.admin.header.lightMode }}
+      />
       <AdminNotices
         notices={adminNotices}
         pendingCount={pendingOrdersList.length}
@@ -1190,6 +1358,7 @@ export function AdminFeature({
         title={pageTitles[currentView]}
         description={t.admin.pages[currentView]}
         actions={topBarActions}
+        fill={FILL_VIEWS.includes(currentView)}
         adminEmail={adminEmail}
         onSignOut={handleLogout}
         labels={{
@@ -1220,6 +1389,31 @@ export function AdminFeature({
           />
         )}
 
+        {currentView === 'delivery' && (
+          <AdminDeliveryTab
+            orders={orders}
+            onRefreshOrders={() => {
+              void orderService.syncFromDatabase().then((o) => setOrders([...o]));
+            }}
+            onUpdateOrderTracking={handleUpdateOrderTracking}
+            onMarkDelivered={(o) =>
+              askConfirm(
+                {
+                  title: t.admin.delivery.confirmDelivered,
+                  subject: `${o.orderNumber} · ${o.customer.fullName}`,
+                  changes: [{ label: t.admin.delivery.colAction, from: t.admin.delivery.onTheWay, to: t.admin.delivery.delivered }],
+                },
+                () => handleStatusChange(o.id, 'delivered')
+              )
+            }
+            onConfirm={askConfirm}
+            onNotice={(message) => {
+              setSyncMessage(message);
+              setTimeout(() => setSyncMessage(null), 4000);
+            }}
+          />
+        )}
+
         {currentView === 'customers' && (
           <AdminCustomersTab orders={orders} customers={customers} onZoomImage={setZoomedImage} />
         )}
@@ -1227,14 +1421,14 @@ export function AdminFeature({
         {/* Pricing and Stock share one table component (so unsaved prices survive switching) */}
         {isProductsView && (
           <>
+            <div className="lg:shrink-0">
             <AdminMetrics
               products={products}
-              orders={orders}
               totalStock={totalStock}
               soldOutCount={soldOutCount}
               lowStockCount={lowStockCount}
-              onOpenOrdersPage={() => navigateTo('orders')}
             />
+            </div>
             <AdminProductsTab
               mode={currentView}
               onSavePrices={handleSavePrices}
@@ -1249,8 +1443,6 @@ export function AdminFeature({
               onChangeSearchQuery={setSearchQuery}
               lowStockCount={lowStockCount}
               soldOutCount={soldOutCount}
-              onTriggerCsvImport={() => csvFileInputRef.current?.click()}
-              onExportCsv={handleExportCsv}
               getUnitLandedCost={getUnitLandedCost}
               getUnitMinSellPrice={getUnitMinSellPrice}
               getUnitNetProfit={getUnitNetProfit}
@@ -1428,6 +1620,8 @@ export function AdminFeature({
           onConfirmDelete={handleConfirmDeleteProduct}
         />
       )}
+
+      {confirmRequest && <AdminConfirmActionModal request={confirmRequest} onCancel={cancelConfirm} />}
     </>
   );
 }

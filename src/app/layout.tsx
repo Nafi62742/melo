@@ -1,10 +1,10 @@
 /**
- * Root App Router layout: loads Fraunces and Plus Jakarta Sans fonts, configures global metadata,
+ * Root App Router layout: loads the Plus Jakarta Sans font, configures global metadata,
  * and wraps all routes with I18n, Cart, Wishlist providers, storefront chrome, and Vercel Analytics.
  */
 
 import type { Metadata } from 'next';
-import { Fraunces, Plus_Jakarta_Sans } from 'next/font/google';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import { Suspense } from 'react';
 import './globals.css';
 import { I18nProvider } from '@/core/i18n/i18n.context';
@@ -17,19 +17,10 @@ import { WishlistDrawer } from '@/shared/wishlist-drawer/wishlist-drawer.compone
 import { ChatWidget } from '@/shared/chat-widget/chat-widget.component';
 import { Analytics } from '@vercel/analytics/next';
 
-// Headings: Fraunces, a modern serif that stays readable at small sizes on phones.
-// Variable font, so every weight is in one file; `opsz` tunes letter shapes to the size.
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  style: ['normal', 'italic'],
-  axes: ['opsz'],
-  variable: '--font-fraunces',
-  display: 'swap',
-});
-
+// One family for text and headings; headings use the heavier weights.
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600', '700', '800'],
   variable: '--font-jakarta',
   display: 'swap',
 });
@@ -38,7 +29,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://melo-bd.vercel.app'),
   title: 'MELO | Curated Lifestyle, Accessories & Little Wonders — Dhaka, Bangladesh',
   description:
-    'MELO is your boutique destination for curated lifestyle finds, aesthetic gadgets, French ear clips, and charming accessories in Bangladesh. Card, bKash & Cash on Delivery.',
+    'MELO brings you everyday jewelry, handy gadgets and fun little finds in Bangladesh. bKash and Cash on Delivery nationwide.',
   manifest: '/site.webmanifest',
   icons: {
     icon: [
@@ -83,7 +74,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={`${fraunces.variable} ${jakarta.variable}`}>
+    <html lang="en" className={jakarta.variable}>
       <body className="min-h-screen flex flex-col bg-canvas text-ink antialiased selection:bg-accent/25 selection:text-ink">
         <I18nProvider>
           <CartProvider>

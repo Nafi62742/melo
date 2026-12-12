@@ -142,7 +142,17 @@ class CustomerService {
     return { ok: true, customer };
   }
 
-  /** Prepends a unique uppercase bKash TrxID to the signed-in customer and upserts in Supabase. */
+  /** Reloads the signed-in customer's profile from the server (order count, money spent, TrxIDs). */
+  async refreshCurrentCustomer(): Promise<CustomerProfile | null> {
+    const current = this.getCurrentCustomer();
+    if (!current) return null;
+    const fresh = await customerRepository.fetchMeFromDb();
+    if (!fresh || fresh.phone !== current.phone) return current;
+    this.setCurrentCustomer(fresh);
+    return fresh;
+  }
+
+  /** Remembers a bKash TrxID on the signed-in customer on this device (the server saves its own copy). */
   async addTrxIdToCustomer(phone: string, trxId: string): Promise<void> {
     const cleanTrx = trxId.trim().toUpperCase();
     if (!cleanTrx) return;
@@ -156,26 +166,24 @@ class CustomerService {
       };
       this.setCurrentCustomer(updated);
       customerRepository.saveLocalCustomer(updated);
-      await customerRepository.upsertInDb(updated);
     }
   }
 
+  /** Signs out here and expires the session cookie on the server. */
   logout(): void {
     this.setCurrentCustomer(null);
+    void customerRepository.logoutOnServer();
   }
 
-  /** Updates an existing customer's order stats or creates a guest profile; upserts to Supabase in the background. */
+  /** Offline copy only: updates a customer's order stats on this device or creates a guest profile. */
   async ensureCustomerFromOrder(
     info: OrderCustomerInfo,
     orderTotal: number
   ): Promise<CustomerProfile> {
     const cleanPhone = info.phone.trim().replace(/\s+/g, '');
 
-    // 1. Check if customer already exists in DB or local
-    let existing = await customerRepository.findByPhoneInDb(cleanPhone);
-    if (!existing) {
-      existing = customerRepository.loadAllLocal().find((c) => c.phone === cleanPhone) || null;
-    }
+    // 1. Check if the customer already exists on this device
+    const existing = customerRepository.loadAllLocal().find((c) => c.phone === cleanPhone) || null;
 
     if (existing) {
       const updated: CustomerProfile = {
@@ -187,7 +195,6 @@ class CustomerService {
         totalSpent: (existing.totalSpent || 0) + orderTotal,
       };
       customerRepository.saveLocalCustomer(updated);
-      void customerRepository.upsertInDb(updated);
 
       const current = this.getCurrentCustomer();
       if (current && current.phone === cleanPhone) {
@@ -211,7 +218,6 @@ class CustomerService {
     };
 
     customerRepository.saveLocalCustomer(newProfile);
-    void customerRepository.upsertInDb(newProfile);
 
     // If no customer or admin session is currently active, persist this new profile as active session
     const active = this.getCurrentCustomer();

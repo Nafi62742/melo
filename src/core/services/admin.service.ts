@@ -2,7 +2,7 @@
  * Admin domain service: authentication, database health checks, and full-store
  * sync between localStorage and Supabase. Delegates all I/O to repositories.
  */
-import { adminRepository, ADMIN_AUTH_CHANGED_EVENT } from '../repositories/admin.repository';
+import { adminRepository, ADMIN_AUTH_CHANGED_EVENT, type AdminLoginResult } from '../repositories/admin.repository';
 import { customerRepository } from '../repositories/customer.repository';
 import { CUSTOMER_AUTH_CHANGED_EVENT } from './customer.service';
 import { productService } from './product.service';
@@ -40,15 +40,33 @@ class AdminService {
 
   /** Verifies credentials on the server (`/api/admin/login`) and starts a session. */
   async login(email: string, password: string): Promise<boolean> {
-    const isValid = await adminRepository.verifyCredentials(email, password);
-    if (isValid) {
-      this.setAuthenticated(true);
-    }
-    return isValid;
+    return (await this.loginWithResult(email, password)) === 'ok';
   }
 
+  /** Like `login`, but says why it failed ('invalid' credentials or server 'unavailable'). */
+  async loginWithResult(email: string, password: string): Promise<AdminLoginResult> {
+    const result = await adminRepository.checkCredentials(email, password);
+    if (result === 'ok') {
+      this.setAuthenticated(true);
+    }
+    return result;
+  }
+
+  /** Signs out here and expires the session cookie on the server. */
   logout(): void {
     this.setAuthenticated(false);
+    void adminRepository.logoutOnServer();
+  }
+
+  /**
+   * Checks the session cookie with the server and brings the local flag in line with it.
+   * Returns whether the admin is signed in. When the server can't be reached, the local flag is kept.
+   */
+  async verifySession(): Promise<boolean> {
+    const server = await adminRepository.fetchServerSession();
+    if (server === null) return this.isAuthenticated();
+    if (server !== this.isAuthenticated()) this.setAuthenticated(server);
+    return server;
   }
 
   isDatabaseConfigured(): boolean {

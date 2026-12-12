@@ -213,7 +213,7 @@ export function AdminProductModal({
             <h3 id="product-modal-title" className="text-base font-semibold text-slate-900">
               {editingId ? t.admin.modals.editProductTitle : t.admin.modals.addProductTitle}
             </h3>
-            <p className="mt-0.5 truncate text-xs text-slate-500">
+            <p className="mt-0.5 wrap-anywhere text-xs text-slate-500">
               {editingId ? (
                 <>
                   Product ID <span className="font-mono text-slate-600">{editingId}</span>

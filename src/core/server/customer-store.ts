@@ -5,6 +5,7 @@
 
 import type { CustomerProfile } from '@/core/models/customer.model';
 import type { DeliveryZone } from '@/core/models/order.model';
+import { isSupabaseServerConfigured, supabaseRequest as request } from './supabase-admin';
 
 interface CustomerRow {
   id: string;
@@ -23,30 +24,8 @@ interface CustomerRow {
 const COLUMNS =
   'id,phone,email,full_name,password,default_address,delivery_zone,total_orders,total_spent,saved_trx_ids,created_at';
 
-function config(): { url: string; key: string } | null {
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '';
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
-  return url && key ? { url, key } : null;
-}
-
 /** Returns true when Supabase URL and server/anon key env vars are set. */
-export const isCustomerStoreConfigured = (): boolean => config() !== null;
-
-async function request(path: string, init: RequestInit = {}): Promise<Response> {
-  const cfg = config();
-  if (!cfg) throw new Error('Customer store is not configured');
-  return fetch(`${cfg.url}/rest/v1/${path}`, {
-    ...init,
-    cache: 'no-store',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: cfg.key,
-      Authorization: `Bearer ${cfg.key}`,
-      Prefer: 'return=representation',
-      ...init.headers,
-    },
-  });
-}
+export const isCustomerStoreConfigured = isSupabaseServerConfigured;
 
 /** Profile without the password, safe to return to the browser. */
 export function toProfile(row: CustomerRow): CustomerProfile {
@@ -73,6 +52,9 @@ async function findOne(filter: string): Promise<CustomerRow | null> {
 
 /** Fetches one customer row (including `password`) by exact phone number from Supabase. */
 export const findCustomerByPhone = (phone: string) => findOne(`phone=eq.${encodeURIComponent(phone)}`);
+
+/** Fetches one customer row by its id. */
+export const findCustomerById = (id: string) => findOne(`id=eq.${encodeURIComponent(id)}`);
 
 /** Emails were saved as typed before they were lower-cased, so match without case. */
 export const findCustomerByEmail = (email: string) =>

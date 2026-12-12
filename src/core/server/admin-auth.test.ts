@@ -67,9 +67,23 @@ describe('loginAdmin', () => {
     expect((await loginAdmin('melo@gmail.com', 'guess')).status).toBe('unauthorized');
   });
 
-  it('reports the database as unavailable instead of signing in when it errors', async () => {
-    global.fetch = jest.fn(() => Promise.resolve(new Response('boom', { status: 500 }))) as typeof fetch;
-    expect(await loginAdmin('melo@gmail.com', 'hippo#aurora')).toEqual({ status: 'unavailable' });
+  it('reports the database as unavailable instead of signing in when it errors (production build)', async () => {
+    const env = process.env as Record<string, string | undefined>;
+    const previous = env.NODE_ENV;
+    env.NODE_ENV = 'production';
+    try {
+      global.fetch = jest.fn(() => Promise.resolve(new Response('boom', { status: 500 }))) as typeof fetch;
+      expect(await loginAdmin('melo@gmail.com', 'hippo#aurora')).toEqual({ status: 'unavailable' });
+    } finally {
+      env.NODE_ENV = previous;
+    }
+  });
+
+  it('falls back to the offline login in local development when the database errors', async () => {
+    global.fetch = jest.fn(() => Promise.reject(new TypeError('fetch failed'))) as typeof fetch;
+    expect((await loginAdmin('melo@gmail.com', 'hippo#aurora')).status).toBe('ok');
+    expect(await loginAdmin('melo@gmail.com', 'guess')).toEqual({ status: 'unavailable' });
+    expect(await loginAdmin('someone@example.com', 'hippo#aurora')).toEqual({ status: 'unavailable' });
   });
 
   it('rejects empty input without calling the database', async () => {
