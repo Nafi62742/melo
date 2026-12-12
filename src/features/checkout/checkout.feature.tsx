@@ -10,7 +10,7 @@ import React, { useState, useEffect, useRef, useSyncExternalStore } from 'react'
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { useCart, type CartSyncChange } from '@/core/services/cart.context';
-import { useDeliverySettings, useDeliveryText } from '@/core/services/delivery-settings.service';
+import { deliverySettingsService, useDeliverySettings, useDeliveryText } from '@/core/services/delivery-settings.service';
 import { orderService } from '@/core/services/order.service';
 import { productService } from '@/core/services/product.service';
 import { customerService, CUSTOMER_AUTH_CHANGED_EVENT } from '@/core/services/customer.service';
@@ -297,30 +297,40 @@ function CheckoutContent() {
           : undefined,
     };
 
-    // 1. Save locally in domain service
-    orderService.saveOrder(newOrder);
-
-    // 2. Decrement inventory stock
-    items.forEach((item) => {
-      productService.updateProductStock(item.product.id, -item.quantity);
-    });
-
-    if (newOrder.trxId) {
-      void customerService.addTrxIdToCustomer(phone, newOrder.trxId);
+    // The server recalculates every price, checks the stock and takes it in one step.
+    // Only what it confirms is shown to the customer.
+    const result = await orderService.placeOrder(newOrder);
+    if (result.status !== 'ok') {
+      if (result.status === 'rejected' && result.code === 'total_changed') {
+        await deliverySettingsService.refresh();
+        setCartNotice([t.checkout.orderTotalChanged]);
+      } else if (result.status === 'rejected') {
+        await productService.refreshProductsFromDb(items.map((item) => item.product.id));
+        const changes = syncWithCatalogue((id) => productService.getProductById(id));
+        setCartNotice([t.checkout.orderBagChanged, ...describeCartChanges(changes)]);
+      } else {
+        setCartNotice([t.checkout.orderFailed]);
+      }
+      setIsSubmitting(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
     }
+    const placedOrder = result.order;
 
-    // 3. The order is written to the database by orderService.saveOrder() above (via /api/orders).
+    if (placedOrder.trxId) {
+      void customerService.addTrxIdToCustomer(phone, placedOrder.trxId);
+    }
 
     // 4. Trigger automated email invoice in background (safe, inactive by default until Gmail credentials are set)
     void fetch('/api/send-invoice', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ order: newOrder }),
+      body: JSON.stringify({ order: placedOrder }),
     }).catch(() => {
       // Background non-blocking call: checkout never fails if email is inactive or offline
     });
 
-    setCompletedOrder(newOrder);
+    setCompletedOrder(placedOrder);
     clearCart();
     setIsSubmitting(false);
   };

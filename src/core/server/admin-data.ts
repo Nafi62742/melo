@@ -222,7 +222,15 @@ export async function adjustProductStock(id: string, delta: unknown): Promise<Ad
     });
     if (!write.ok) return dbFail('Saving stock', write);
     const written = (await write.json()) as unknown[];
-    if (written.length > 0) return { ok: true, data: { stock: next } };
+    if (written.length > 0) {
+      // Stock history (06_secure_orders.sql); never blocks the change itself.
+      await supabaseRequest('stock_movements', {
+        method: 'POST',
+        headers: { Prefer: 'return=minimal' },
+        body: JSON.stringify({ product_id: id, delta: next - current, stock_after: next, reason: 'admin' }),
+      }).catch(() => undefined);
+      return { ok: true, data: { stock: next } };
+    }
     // Changed since it was read: try again with the fresh value.
   }
   return fail(409, 'Stock kept changing. Please try again.');
@@ -259,6 +267,87 @@ export async function saveDeliverySettings(raw: unknown): Promise<AdminDataResul
     body: JSON.stringify({ key: 'delivery_settings', content, updated_at: new Date().toISOString() }),
   });
   return res.ok ? { ok: true } : dbFail('Saving', res);
+}
+
+const ORDER_STATUSES = ['pending', 'confirmed', 'dispatched', 'delivered', 'cancelled'];
+const PAYMENT_STATUSES = ['pending', 'verified', 'failed'];
+const PAYMENT_METHODS = ['bkash', 'cod', 'card'];
+const ORDER_SOURCES = ['website', 'whatsapp', 'messenger'];
+const ZONES = ['inside_dhaka', 'outside_dhaka'];
+
+/**
+ * Saves an order the admin typed in (WhatsApp / Messenger). The admin is trusted with the
+ * prices; stock is changed separately through the stock route. Also fills `order_items`
+ * when that table exists (06_secure_orders.sql).
+ */
+export async function insertAdminOrder(raw: unknown): Promise<AdminDataResult> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fail(400, 'Expected an order.');
+  const o = raw as Record<string, unknown>;
+  const c = (o.customer ?? {}) as Record<string, unknown>;
+  const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+  const int = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.round(v) : null);
+  const items = Array.isArray(o.items) ? (o.items as Array<{ product?: Record<string, unknown>; quantity?: unknown }>) : [];
+  const subtotal = int(o.subtotal);
+  const deliveryFee = int(o.deliveryFee);
+  const total = int(o.total);
+  if (!str(o.id, 60) || !str(o.orderNumber, 30)) return fail(400, 'Order id and number are required.');
+  if (!str(c.fullName, 30) || !str(c.phone, 20) || !ZONES.includes(String(c.deliveryZone))) return fail(400, 'Customer details are incomplete.');
+  if (items.length === 0 || items.some((i) => !i.product || typeof i.product.id !== 'string' || int(i.quantity) === null)) {
+    return fail(400, 'Order items are invalid.');
+  }
+  if (subtotal === null || deliveryFee === null || total === null) return fail(400, 'Totals must be whole numbers.');
+  if (!ORDER_STATUSES.includes(String(o.status)) || !PAYMENT_STATUSES.includes(String(o.paymentStatus))) return fail(400, 'Invalid status.');
+  if (!PAYMENT_METHODS.includes(String(o.paymentMethod))) return fail(400, 'Invalid payment method.');
+  if (JSON.stringify(raw).length > MAX_CONTENT_BYTES) return fail(400, 'Order is too large.');
+
+  const customer = {
+    fullName: str(c.fullName, 30),
+    phone: str(c.phone, 20),
+    address: str(c.address, 250),
+    deliveryZone: String(c.deliveryZone),
+    notes: str(c.notes, 200) || undefined,
+    orderSource: ORDER_SOURCES.includes(String(c.orderSource)) ? String(c.orderSource) : 'whatsapp',
+  };
+  const row = {
+    id: str(o.id, 60),
+    orderNumber: str(o.orderNumber, 30),
+    createdAt: str(o.createdAt, 40) || new Date().toISOString(),
+    customerPhone: customer.phone,
+    customerName: customer.fullName,
+    deliveryAddress: customer.address,
+    deliveryZone: customer.deliveryZone,
+    orderSource: customer.orderSource,
+    customer,
+    items,
+    subtotal,
+    deliveryFee,
+    total,
+    paymentMethod: String(o.paymentMethod),
+    status: String(o.status),
+    paymentStatus: String(o.paymentStatus),
+    trxId: str(o.trxId, 15) || null,
+    bkashSenderNumber: str(o.bkashSenderNumber, 14) || null,
+    estimatedDelivery: str(o.estimatedDelivery, 40) || null,
+  };
+  const res = await supabaseRequest('orders', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) });
+  if (!res.ok) return dbFail('Saving the order', res);
+
+  // Best effort: the order is saved even if order_items does not exist yet.
+  await supabaseRequest('order_items', {
+    method: 'POST',
+    headers: { Prefer: 'return=minimal' },
+    body: JSON.stringify(
+      items.map((i) => ({
+        order_id: row.id,
+        product_id: String(i.product!.id),
+        product_name: str(i.product!.name, 200) || 'Product',
+        quantity: int(i.quantity),
+        unit_price: int(i.product!.priceBDT) ?? 0,
+        unit_cost: typeof i.product!.costPriceCNY === 'number' ? i.product!.costPriceCNY : null,
+      }))
+    ),
+  }).catch(() => undefined);
+  return { ok: true };
 }
 
 /** Changes the allowed columns of one order. */

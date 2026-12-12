@@ -3,7 +3,8 @@
  * updates with background Supabase sync via `orderRepository`.
  */
 import { Order, OrderStatus, OrderTrackingUpdate, PaymentStatus } from '../models/order.model';
-import { orderRepository, isValidUuid } from '../repositories/order.repository';
+import { orderRepository, isValidUuid, SubmitOrderRejection } from '../repositories/order.repository';
+import { productService } from './product.service';
 import { customerService } from './customer.service';
 import { cleanPhoneNumber } from '../utils/tracking.util';
 
@@ -11,6 +12,12 @@ import { cleanPhoneNumber } from '../utils/tracking.util';
  * OrderService — Domain service for website and manual (WhatsApp / Messenger) orders.
  * Delegates all DB & storage I/O to OrderRepository.
  */
+/** Result of a customer checkout. */
+export type PlaceOrderOutcome =
+  | { status: 'ok'; order: Order }
+  | { status: 'rejected'; code: SubmitOrderRejection; productId?: string }
+  | { status: 'error' };
+
 class OrderService {
   getOrders(): Order[] {
     return orderRepository.loadLocal();
@@ -78,7 +85,30 @@ class OrderService {
   }
 
   /** Saves an order locally, inserts into Supabase in the background, and auto-links the customer record. */
+  /**
+   * Customer checkout: the server prices the order and takes the stock. On success the server's
+   * version of the order (its totals) is kept on this device and the local stock is updated.
+   */
+  async placeOrder(order: Order): Promise<PlaceOrderOutcome> {
+    const result = await orderRepository.submitOrder(order);
+    if (result.status === 'ok') {
+      Object.entries(result.stock).forEach(([id, stock]) => productService.setLocalStock(id, stock));
+      return { status: 'ok', order: this.recordOrder(result.order, false) };
+    }
+    if (result.status === 'offline') {
+      // Offline copy: no database, so keep the order and the stock change on this device only.
+      order.items.forEach((item) => productService.changeLocalStock(item.product.id, -item.quantity));
+      return { status: 'ok', order: this.recordOrder(order, false) };
+    }
+    return result;
+  }
+
+  /** Saves an order the admin typed in (stock is changed separately by the admin page). */
   saveOrder(order: Order): Order {
+    return this.recordOrder(order, true);
+  }
+
+  private recordOrder(order: Order, insertInDb: boolean): Order {
     const normalizedPhone = order.customer.phone.trim();
     const currentCustomer = customerService.getCurrentCustomer();
 
@@ -91,7 +121,7 @@ class OrderService {
     const orders = this.getOrders();
     const updated = [normalizedOrder, ...orders];
     orderRepository.saveLocal(updated);
-    void orderRepository.insertInDb(normalizedOrder);
+    if (insertInDb) void orderRepository.insertInDb(normalizedOrder);
 
     // Auto-link / update customer record
     void customerService

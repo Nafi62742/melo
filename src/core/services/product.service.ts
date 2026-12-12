@@ -267,6 +267,24 @@ class ProductService {
     return true;
   }
 
+  /** Sets the stock shown on this device to the value the server reported (no database write). */
+  setLocalStock(id: string, stock: number): void {
+    this.ensureLoaded();
+    const product = this.getProductById(id);
+    if (!product || product.stock === stock) return;
+    product.stock = Math.max(0, Math.floor(stock));
+    this.persist();
+  }
+
+  /** Changes the stock shown on this device only (offline copy, where there is no database). */
+  changeLocalStock(id: string, delta: number): void {
+    this.ensureLoaded();
+    const product = this.getProductById(id);
+    if (!product) return;
+    product.stock = Math.max(0, product.stock + delta);
+    this.persist();
+  }
+
   /** Sets an exact non-negative stock value locally and patches `{ stock }` in Supabase. */
   setProductStock(id: string, exactStock: number): boolean {
     this.ensureLoaded();

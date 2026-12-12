@@ -42,6 +42,12 @@ class DeliverySettingsService {
     return deliverySettingsRepository.saveToDb(this.settings);
   }
 
+  /** Loads the database copy again (e.g. after checkout was told the prices changed). */
+  refresh(): Promise<DeliverySettings> {
+    this.syncing = null;
+    return this.syncFromDatabase();
+  }
+
   /** Loads the database copy once per page load (later calls reuse it). */
   syncFromDatabase(): Promise<DeliverySettings> {
     if (!this.syncing) {
