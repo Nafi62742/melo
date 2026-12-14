@@ -8,6 +8,7 @@ import React from 'react';
 import { Product } from '@/core/models/product.model';
 import { Layers, Package } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 
 interface AdminMetricsProps {
   products: Product[];
@@ -59,7 +60,9 @@ export function AdminMetrics({
               {products.length}
             </span>
             <span className="text-xs text-slate-500">
-              in {categoryCount} {categoryCount === 1 ? 'category' : 'categories'}
+              {categoryCount === 1
+                ? t.admin.metricsExtra.inCategory
+                : fill(t.admin.metricsExtra.inCategories, { n: categoryCount })}
             </span>
           </div>
         </MetricCard>
@@ -71,8 +74,8 @@ export function AdminMetrics({
             <span className="text-2xl font-semibold tabular-nums leading-none text-slate-900">{totalStock}</span>
             <span className="text-xs text-slate-500">{t.admin.metrics.units.toLowerCase()}</span>
             <span className="text-xs text-slate-500">
-              <span className={soldOutCount > 0 ? 'font-medium text-rose-600' : ''}>{soldOutCount}</span> sold out ·{' '}
-              <span className={lowStockCount > 0 ? 'font-medium text-amber-600' : ''}>{lowStockCount}</span> low
+              <span className={soldOutCount > 0 ? 'font-medium text-rose-600' : ''}>{soldOutCount}</span> {t.admin.metricsExtra.soldOut} ·{' '}
+              <span className={lowStockCount > 0 ? 'font-medium text-amber-600' : ''}>{lowStockCount}</span> {t.admin.metricsExtra.low}
             </span>
           </div>
         </MetricCard>

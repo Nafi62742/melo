@@ -10,6 +10,7 @@ import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { ProductType } from '@/core/models/product-type.model';
 import { X, ZoomIn, Plus, Trash2, Star, ImageIcon, Tag, FileText, Eye, Package, Lock } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { adminTheme, getAdminStockStatusClasses } from '../admin.palette';
 
 /** Some translated labels already end in "*"; the form adds its own red mark. */
@@ -191,7 +192,9 @@ export function AdminProductModal({
     originalPrice > price && price > 0 ? Math.round((1 - price / originalPrice) * 100) : 0;
   const originalNotHigher = originalPrice > 0 && originalPrice <= price;
   const stock = Number(form.stock) || 0;
-  const stockLabel = stock <= 0 ? 'Sold out' : stock <= 2 ? 'Low stock' : 'In stock';
+  const tf = t.admin.productForm;
+  const stockLabel =
+    stock <= 0 ? t.admin.products.badgeSoldOut : stock <= 2 ? tf.lowStock : t.admin.products.badgeInStock;
   const galleryImages = allImages.filter((url) => url !== form.imageUrl);
 
   return (
@@ -216,10 +219,10 @@ export function AdminProductModal({
             <p className="mt-0.5 wrap-anywhere text-xs text-slate-500">
               {editingId ? (
                 <>
-                  Product ID <span className="font-mono text-slate-600">{editingId}</span>
+                  {tf.productId} <span className="font-mono text-slate-600">{editingId}</span>
                 </>
               ) : (
-                'Add a new piece to the catalogue'
+                tf.addSubtitle
               )}
             </p>
           </div>
@@ -227,7 +230,7 @@ export function AdminProductModal({
             type="button"
             onClick={onClose}
             className={adminTheme.button.icon}
-            aria-label="Close edit popup"
+            aria-label={tf.close}
           >
             <X className="h-4 w-4" />
           </button>
@@ -239,7 +242,7 @@ export function AdminProductModal({
             {/* Left: details */}
             <div className="space-y-7 px-5 py-5 sm:px-6">
               <section>
-                <SectionTitle icon={Package} title="Details" />
+                <SectionTitle icon={Package} title={tf.details} />
                 <div className="space-y-4">
                   <div>
                     <FieldLabel htmlFor="pm-name" label={t.admin.modals.productName} required />
@@ -249,7 +252,7 @@ export function AdminProductModal({
                       required
                       value={form.name}
                       onChange={(e) => onChangeForm({ ...form, name: e.target.value })}
-                      placeholder="e.g. Pearl Camellia Ear Clip"
+                      placeholder={tf.namePlaceholder}
                       className={adminTheme.input.base}
                     />
                   </div>
@@ -303,10 +306,10 @@ export function AdminProductModal({
               <section>
                 <SectionTitle
                   icon={Tag}
-                  title="Pricing"
+                  title={tf.pricing}
                   hint={
                     discountPercent > 0 ? (
-                      <span className="font-medium text-emerald-600">{discountPercent}% off on the storefront</span>
+                      <span className="font-medium text-emerald-600">{fill(tf.offOnStore, { n: discountPercent })}</span>
                     ) : undefined
                   }
                 />
@@ -344,7 +347,7 @@ export function AdminProductModal({
                             originalPriceBDT: e.target.value ? Number(e.target.value) : 0,
                           })
                         }
-                        placeholder="Optional"
+                        placeholder={t.admin.common.optional}
                         readOnly={pricesLocked}
                         aria-readonly={pricesLocked || undefined}
                         className={`${adminTheme.input.base} pl-7 tabular-nums ${
@@ -375,8 +378,8 @@ export function AdminProductModal({
                       {t.admin.productsTab.priceReadOnlyHint}
                     </span>
                   ) : originalNotHigher
-                    ? 'The original price is not higher than the selling price, so no discount will be shown.'
-                    : 'Original price shows as a crossed-out price. Cost is only used for Profit & Analytics.'}
+                    ? tf.originalNotHigher
+                    : tf.originalHint}
                 </p>
               </section>
 
@@ -384,7 +387,7 @@ export function AdminProductModal({
                 <SectionTitle
                   icon={FileText}
                   title={withoutRequiredMark(t.admin.modals.description)}
-                  hint={<span className="tabular-nums">{form.description.length} characters</span>}
+                  hint={<span className="tabular-nums">{fill(tf.characters, { n: form.description.length })}</span>}
                 />
                 <textarea
                   id="pm-description"
@@ -393,25 +396,25 @@ export function AdminProductModal({
                   required
                   value={form.description}
                   onChange={(e) => onChangeForm({ ...form, description: e.target.value })}
-                  placeholder="Material, size, how it is worn…"
+                  placeholder={tf.descPlaceholder}
                   className={`${adminTheme.input.base} resize-y leading-relaxed`}
                 />
               </section>
 
               <section>
-                <SectionTitle icon={Eye} title="Visibility" />
+                <SectionTitle icon={Eye} title={tf.visibility} />
                 <div className="grid gap-3 sm:grid-cols-2">
                   <ToggleCard
                     checked={form.isFeatured}
                     onChange={(checked) => onChangeForm({ ...form, isFeatured: checked })}
                     title={t.admin.modals.featuredStorefront}
-                    hint="Shown in the home page collection"
+                    hint={tf.featuredHint}
                   />
                   <ToggleCard
                     checked={form.isNew}
                     onChange={(checked) => onChangeForm({ ...form, isNew: checked })}
                     title={t.admin.modals.markNewArrival}
-                    hint="Adds the “New Arrival” badge"
+                    hint={tf.newHint}
                   />
                 </div>
               </section>
@@ -421,17 +424,17 @@ export function AdminProductModal({
             <aside className="space-y-4 border-t border-slate-200 bg-slate-50/70 px-5 py-5 sm:px-6 lg:border-l lg:border-t-0">
               <SectionTitle
                 icon={ImageIcon}
-                title="Photos"
-                hint={`${allImages.length} ${allImages.length === 1 ? 'photo' : 'photos'}`}
+                title={tf.photos}
+                hint={allImages.length === 1 ? tf.onePhoto : fill(tf.nPhotos, { n: allImages.length })}
               />
 
               {/* Cover preview */}
               <div className="relative mx-auto aspect-[4/5] w-full max-w-[260px] overflow-hidden rounded-xl border border-slate-200 bg-white lg:max-w-none">
                 {form.imageUrl ? (
                   <>
-                    <SafeImage src={form.imageUrl} alt="Cover preview" fill unoptimized className="object-cover" />
+                    <SafeImage src={form.imageUrl} alt={tf.coverPreview} fill unoptimized className="object-cover" />
                     <span className="absolute left-2 top-2 rounded-full bg-slate-900/85 px-2 py-0.5 text-[10px] font-semibold text-white">
-                      Cover
+                      {tf.cover}
                     </span>
                     {onZoomImage && (
                       <button
@@ -439,12 +442,12 @@ export function AdminProductModal({
                         onClick={() =>
                           onZoomImage({
                             src: form.imageUrl,
-                            title: form.name || 'Image Preview',
-                            subtitle: 'Primary Cover',
+                            title: form.name || tf.imagePreview,
+                            subtitle: tf.primaryCover,
                           })
                         }
                         className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded-lg bg-white/90 text-slate-700 shadow-xs transition hover:bg-white hover:text-slate-900 cursor-pointer"
-                        aria-label="Zoom cover image"
+                        aria-label={tf.zoomCover}
                       >
                         <ZoomIn className="h-4 w-4" />
                       </button>
@@ -453,13 +456,13 @@ export function AdminProductModal({
                 ) : (
                   <div className="flex h-full flex-col items-center justify-center gap-2 text-slate-400">
                     <ImageIcon className="h-8 w-8" />
-                    <span className="text-xs">No cover image yet</span>
+                    <span className="text-xs">{tf.noCover}</span>
                   </div>
                 )}
               </div>
 
               <div>
-                <FieldLabel htmlFor="pm-cover" label="Cover image URL" required />
+                <FieldLabel htmlFor="pm-cover" label={tf.coverUrl} required />
                 <input
                   id="pm-cover"
                   type="text"
@@ -479,14 +482,14 @@ export function AdminProductModal({
                       key={`${url}-${idx}`}
                       className="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-white"
                     >
-                      <SafeImage src={url} alt={`Gallery photo ${idx + 1}`} fill unoptimized className="object-cover" />
+                      <SafeImage src={url} alt={fill(tf.galleryPhotoN, { n: idx + 1 })} fill unoptimized className="object-cover" />
                       <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-slate-900/70 to-transparent p-1">
                         <button
                           type="button"
                           onClick={() => handleSetMainCover(url)}
                           className="flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-slate-700 transition hover:bg-white hover:text-amber-600 cursor-pointer"
-                          title="Set as cover"
-                          aria-label="Set as cover"
+                          title={tf.setCover}
+                          aria-label={tf.setCover}
                         >
                           <Star className="h-3 w-3" />
                         </button>
@@ -497,13 +500,13 @@ export function AdminProductModal({
                               onClick={() =>
                                 onZoomImage({
                                   src: url,
-                                  title: form.name || 'Image Preview',
-                                  subtitle: 'Gallery Image',
+                                  title: form.name || tf.imagePreview,
+                                  subtitle: tf.galleryImage,
                                 })
                               }
                               className="flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-slate-700 transition hover:bg-white cursor-pointer"
-                              title="Zoom in"
-                              aria-label="Zoom in"
+                              title={tf.zoomIn}
+                              aria-label={tf.zoomIn}
                             >
                               <ZoomIn className="h-3 w-3" />
                             </button>
@@ -512,8 +515,8 @@ export function AdminProductModal({
                             type="button"
                             onClick={() => handleRemoveImage(url)}
                             className="flex h-6 w-6 items-center justify-center rounded-md bg-white/90 text-rose-600 transition hover:bg-rose-50 cursor-pointer"
-                            title="Remove photo"
-                            aria-label="Remove photo"
+                            title={tf.removePhoto}
+                            aria-label={tf.removePhoto}
                           >
                             <Trash2 className="h-3 w-3" />
                           </button>
@@ -530,13 +533,13 @@ export function AdminProductModal({
                   onClick={() => handleRemoveImage(form.imageUrl)}
                   className="text-xs font-medium text-rose-600 hover:text-rose-700 cursor-pointer"
                 >
-                  {galleryImages.length > 0 ? 'Remove cover (next photo becomes the cover)' : 'Remove cover'}
+                  {galleryImages.length > 0 ? tf.removeCoverNext : tf.removeCover}
                 </button>
               )}
 
               <div>
                 <label htmlFor="pm-gallery" className="mb-1.5 block text-xs font-medium text-slate-700">
-                  Add another photo
+                  {tf.addPhoto}
                 </label>
                 <div className="flex gap-2">
                   <input
@@ -550,7 +553,7 @@ export function AdminProductModal({
                         handleAddGalleryImage();
                       }
                     }}
-                    placeholder="Paste a photo URL"
+                    placeholder={tf.pasteUrl}
                     className={`${adminTheme.input.base} min-w-0 font-mono text-xs`}
                   />
                   <button
@@ -560,7 +563,7 @@ export function AdminProductModal({
                     className={`${adminTheme.button.secondary} shrink-0`}
                   >
                     <Plus className="h-4 w-4" />
-                    <span>Add</span>
+                    <span>{t.admin.common.add}</span>
                   </button>
                 </div>
               </div>
@@ -576,7 +579,7 @@ export function AdminProductModal({
               <span className="ml-1.5 tabular-nums text-slate-400 line-through">৳{originalPrice.toLocaleString()}</span>
             )}
             <span className="mx-1.5 text-slate-300">·</span>
-            <span className="tabular-nums">{stock} in stock</span>
+            <span className="tabular-nums">{fill(t.admin.common.inStockCount, { n: stock })}</span>
           </div>
           <div className="flex items-center gap-2">
             <button type="button" onClick={onClose} className={`${adminTheme.button.secondary} max-sm:hidden`}>

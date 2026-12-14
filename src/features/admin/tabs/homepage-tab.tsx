@@ -11,6 +11,7 @@ import { Product } from '@/core/models/product.model';
 import { HeroContent, StoreContent } from '@/core/models/store-content.model';
 import { storeContentService } from '@/core/services/store-content.service';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { adminTheme } from '../admin.palette';
 import {
   Save,
@@ -57,22 +58,20 @@ export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) 
     const updated = storeContentService.updateHeroContent(heroForm);
     setStoreContent(updated);
     setIsSaved(true);
-    onNotify('Homepage & Hero content updated successfully!');
+    onNotify(t.admin.homepage.saved);
     setTimeout(() => setIsSaved(false), 3000);
   };
 
   const handleReset = () => {
     if (
-      !window.confirm(
-        'Are you sure you want to reset all Hero & Homepage texts to defaults?'
-      )
+      !window.confirm(t.admin.homepage.resetConfirm)
     ) {
       return;
     }
     const reset = storeContentService.resetToDefaults();
     setStoreContent(reset);
     setHeroForm(reset.hero);
-    onNotify('Homepage content reset to defaults.');
+    onNotify(t.admin.homepage.resetDone);
   };
 
   return (
@@ -116,7 +115,7 @@ export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) 
                 {t.admin.homepageTab.primaryArch}
               </span>
               <span className="text-[10px] uppercase tracking-widest text-amber-600 font-semibold">
-                Large Arch Frame
+                {t.admin.homepage.largeArch}
               </span>
             </div>
 
@@ -133,7 +132,7 @@ export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) 
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.slug}>
-                    [{p.category.toUpperCase()}] {p.name} — ৳{p.priceBDT} (Stock: {p.stock})
+                    [{p.category.toUpperCase()}] {p.name} — ৳{p.priceBDT} {fill(t.admin.homepage.stockN, { n: p.stock })}
                   </option>
                 ))}
               </select>
@@ -194,7 +193,7 @@ export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) 
                 {t.admin.homepageTab.secondaryCard}
               </span>
               <span className="text-[10px] uppercase tracking-widest text-amber-600 font-semibold">
-                Bottom-Left Overlap
+                {t.admin.homepage.bottomLeft}
               </span>
             </div>
 
@@ -211,7 +210,7 @@ export function AdminHomepageTab({ products, onNotify }: AdminHomepageTabProps) 
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.slug}>
-                    [{p.category.toUpperCase()}] {p.name} — ৳{p.priceBDT} (Stock: {p.stock})
+                    [{p.category.toUpperCase()}] {p.name} — ৳{p.priceBDT} {fill(t.admin.homepage.stockN, { n: p.stock })}
                   </option>
                 ))}
               </select>

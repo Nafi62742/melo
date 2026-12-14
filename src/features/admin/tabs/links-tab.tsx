@@ -9,6 +9,7 @@ import React from 'react';
 import { StoreLink, StoreLinkCategory } from '@/core/models/store-link.model';
 import { Link2, Trash2, Plus } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { adminTheme } from '../admin.palette';
 
 interface AdminLinksTabProps {
@@ -102,12 +103,12 @@ export function AdminLinksTab({
                     }}
                     placeholder={
                       item.key === 'whatsapp'
-                        ? 'https://wa.me/88017XXXXXXXX or 017XXXXXXXX'
+                        ? t.admin.links.waPlaceholder
                         : item.key === 'messenger'
-                        ? 'https://m.me/yourpage or page username'
+                        ? t.admin.links.msgPlaceholder
                         : 'https://...'
                     }
-                    aria-label={`${item.label} URL`}
+                    aria-label={fill(t.admin.aria.urlOf, { name: item.label })}
                     className={adminTheme.input.base}
                   />
                 </div>
@@ -137,8 +138,8 @@ export function AdminLinksTab({
                       type="button"
                       onClick={() => onDeleteStoreLink(item)}
                       className={`${btn.icon} hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600`}
-                      title={`Delete ${item.label}`}
-                      aria-label={`Delete ${item.label}`}
+                      title={fill(t.admin.aria.deleteName, { name: item.label })}
+                      aria-label={fill(t.admin.aria.deleteName, { name: item.label })}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -168,7 +169,7 @@ export function AdminLinksTab({
               required
               value={newLinkLabel}
               onChange={(e) => onChangeNewLinkLabel(e.target.value)}
-              placeholder="e.g. Telegram Support / YouTube"
+              placeholder={t.admin.links.labelPlaceholder}
               className={adminTheme.input.base}
             />
           </div>
@@ -182,7 +183,7 @@ export function AdminLinksTab({
               type="text"
               value={newLinkKey}
               onChange={(e) => onChangeNewLinkKey(e.target.value)}
-              placeholder="e.g. telegram"
+              placeholder={t.admin.links.keyPlaceholder}
               className={`${adminTheme.input.base} font-mono`}
             />
           </div>
@@ -212,9 +213,9 @@ export function AdminLinksTab({
               onChange={(e) => onChangeNewLinkCategory(e.target.value as StoreLinkCategory)}
               className={adminTheme.input.base}
             >
-              <option value="chat">Floating Concierge Chat</option>
-              <option value="social">Footer Social Icon</option>
-              <option value="other">Other</option>
+              <option value="chat">{t.admin.links.catChat}</option>
+              <option value="social">{t.admin.links.catSocial}</option>
+              <option value="other">{t.admin.links.catOther}</option>
             </select>
           </div>
         </div>
@@ -222,7 +223,7 @@ export function AdminLinksTab({
         <div className="flex justify-end border-t border-slate-100 px-5 py-3">
           <button type="submit" className={btn.primary}>
             <Plus className="h-4 w-4" />
-            <span>Add store link</span>
+            <span>{t.admin.links.add}</span>
           </button>
         </div>
       </form>

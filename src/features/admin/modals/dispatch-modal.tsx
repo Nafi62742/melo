@@ -152,7 +152,7 @@ export function AdminDispatchModal({ order, settings, onClose, onSave }: Dispatc
                 value={customName}
                 maxLength={50}
                 onChange={(e) => setCustomName(e.target.value)}
-                placeholder="e.g. SA Paribahan"
+                placeholder={t.admin.misc.courierPlaceholder}
                 className={inputClass}
               />
             </div>

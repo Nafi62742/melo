@@ -18,6 +18,7 @@ import {
   Loader2,
 } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 
 /** Image descriptor passed to `AdminImageZoomModal`. */
 export interface AdminZoomImage {
@@ -134,7 +135,7 @@ function AdminImageZoomContent({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`${image.title} image viewer`}
+      aria-label={fill(t.admin.zoom.viewer, { title: image.title })}
       className="fixed inset-0 flex flex-col text-[#FAF7F2] select-none animate-in fade-in duration-200"
       style={{ zIndex: 99999, backgroundColor: '#090807' }}
       onClick={onClose}
@@ -171,7 +172,7 @@ function AdminImageZoomContent({
                   onClick={handleZoomOut}
                   disabled={scale <= 1}
                   className="p-1 hover:text-[#C5A059] disabled:opacity-30 cursor-pointer"
-                  title="Zoom Out (-)"
+                  title={t.admin.zoom.zoomOut}
                 >
                   <ZoomOut className="w-3 h-3" />
                 </button>
@@ -179,7 +180,7 @@ function AdminImageZoomContent({
                   type="button"
                   onClick={handleResetZoom}
                   className="px-1.5 py-0.5 text-[10px] font-mono hover:text-[#C5A059] cursor-pointer"
-                  title="Reset zoom to 100%"
+                  title={t.admin.zoom.reset100}
                 >
                   {Math.round(scale * 100)}%
                 </button>
@@ -188,7 +189,7 @@ function AdminImageZoomContent({
                   onClick={handleZoomIn}
                   disabled={scale >= 3.5}
                   className="p-1 hover:text-[#C5A059] disabled:opacity-30 cursor-pointer"
-                  title="Zoom In (+)"
+                  title={t.admin.zoom.zoomIn}
                 >
                   <ZoomIn className="w-3 h-3" />
                 </button>
@@ -200,7 +201,7 @@ function AdminImageZoomContent({
                 type="button"
                 onClick={handleResetZoom}
                 className="p-1.5 bg-[#25201A] hover:bg-[#322B23] border border-[#4E4338] text-[#FAF7F2] transition cursor-pointer rounded-full"
-                title="Reset Zoom (1x)"
+                title={t.admin.zoom.reset1x}
               >
                 <RotateCcw className="w-3 h-3" />
               </button>
@@ -211,7 +212,7 @@ function AdminImageZoomContent({
               target="_blank"
               rel="noopener noreferrer"
               className="p-1.5 bg-[#25201A] hover:bg-[#322B23] border border-[#4E4338] text-[#D4C3A3] hover:text-white transition cursor-pointer rounded-full"
-              title="Open raw image in new tab"
+              title={t.admin.zoom.openRaw}
             >
               <ExternalLink className="w-3 h-3" />
             </a>
@@ -221,8 +222,8 @@ function AdminImageZoomContent({
               type="button"
               onClick={onClose}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-red-900/95 hover:bg-red-800 border border-red-500/80 text-white font-medium text-xs transition cursor-pointer rounded-full shadow-md ml-0.5"
-              title="Close Zoom (Esc)"
-              aria-label="Close image zoom"
+              title={t.admin.zoom.closeEsc}
+              aria-label={t.admin.zoom.close}
             >
               <X className="w-3.5 h-3.5" />
               <span>{t.admin.modals.close}</span>
@@ -324,7 +325,7 @@ function AdminImageZoomContent({
       >
         <span className="wrap-anywhere max-w-[320px] sm:max-w-md font-mono">{image.src}</span>
         <span className="hidden sm:inline italic">
-          Click image to toggle 2x &bull; Move mouse to pan &bull; Esc to close
+          {t.admin.zoom.help}
         </span>
       </div>
     </div>
