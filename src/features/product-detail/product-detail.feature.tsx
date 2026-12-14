@@ -97,10 +97,14 @@ export function ProductDetailFeature({ product: initialProduct }: ProductDetailF
     ...extraImages,
   ].filter(Boolean);
 
-  const relatedProducts = productService
-    .getProductsByCategory(product.category)
-    .filter((p) => p.id !== product.id)
-    .slice(0, 4);
+  // The browser's product list (cached from the database) is ordered differently from the
+  // server's, so pick related pieces only after hydration to keep the first render identical.
+  const relatedProducts = isHydrated
+    ? productService
+        .getProductsByCategory(product.category)
+        .filter((p) => p.id !== product.id)
+        .slice(0, 4)
+    : [];
 
   const handleDecrease = () => {
     setQuantity((prev) => Math.max(1, prev - 1));

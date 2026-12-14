@@ -61,6 +61,7 @@ export const EN = {
   home: {
     newArrivalsTitle: 'Fresh From The Studio',
     newArrivalsSubtitle: 'Recently unboxed pieces crafted for light luxury & everyday sparkle.',
+    curatedEyebrow: 'Curated Selection',
     curatedTitle: 'The Curated Collection',
     curatedSubtitle: 'Explore our handpicked jewellery pieces, from transparent silicone ear clips to stainless steel rings.',
     categoriesTitle: 'Explore By Category',

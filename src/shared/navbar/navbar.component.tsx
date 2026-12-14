@@ -480,6 +480,8 @@ export function Navbar() {
       />
 
       <aside
+        // Closed, the drawer only slides off screen: keep its links out of tab order and screen readers.
+        inert={!mobileMenuOpen}
         className={`fixed top-0 left-0 bottom-0 z-50 w-[86%] max-w-sm bg-canvas shadow-2xl flex flex-col transition-transform duration-300 ease-out lg:hidden ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
@@ -515,6 +517,35 @@ export function Navbar() {
             />
           </form>
 
+          {/* Language first, so it is on screen without scrolling the menu on short phones */}
+          <div className="rounded-2xl border border-line bg-white p-3">
+            <div className="flex items-center gap-1.5 px-1 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-accent-muted">
+              <Globe className="w-3.5 h-3.5 text-accent-strong" />
+              <span>Language / ভাষা নির্বাচন</span>
+            </div>
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
+              {(
+                [
+                  { code: 'en', label: 'English (EN)' },
+                  { code: 'bn', label: 'বাংলা (BN)' },
+                ] as const
+              ).map((option) => (
+                <button
+                  key={option.code}
+                  type="button"
+                  onClick={() => setLanguage(option.code)}
+                  aria-pressed={language === option.code}
+                  className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold transition cursor-pointer ${
+                    language === option.code ? 'bg-brand text-canvas shadow-xs' : 'text-ink hover:bg-white/70'
+                  }`}
+                >
+                  <span>{option.label}</span>
+                  {language === option.code && <Check className="w-3.5 h-3.5 text-accent" />}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <div>
             <div className="flex items-center gap-2 px-1 mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-accent-muted">
               <span className="h-px w-4 bg-accent" />
@@ -545,7 +576,7 @@ export function Navbar() {
           <div className="space-y-3">
             <div className="flex items-center gap-2 px-1 text-[10px] font-bold uppercase tracking-[0.2em] text-accent-muted">
               <span className="h-px w-4 bg-accent" />
-              Account &amp; Language
+              {t.nav.account}
             </div>
 
             {isAdminLoggedIn ? (
@@ -585,32 +616,6 @@ export function Navbar() {
               </Link>
             )}
 
-            <div className="rounded-2xl border border-line bg-white p-3">
-              <div className="flex items-center gap-1.5 px-1 pb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-accent-muted">
-                <Globe className="w-3.5 h-3.5 text-accent-strong" />
-                <span>Language / ভাষা নির্বাচন</span>
-              </div>
-              <div className="grid grid-cols-2 gap-1 rounded-full bg-muted p-1">
-                {(
-                  [
-                    { code: 'en', label: 'English (EN)' },
-                    { code: 'bn', label: 'বাংলা (BN)' },
-                  ] as const
-                ).map((option) => (
-                  <button
-                    key={option.code}
-                    type="button"
-                    onClick={() => setLanguage(option.code)}
-                    className={`flex items-center justify-center gap-1.5 rounded-full py-2 text-xs font-semibold transition cursor-pointer ${
-                      language === option.code ? 'bg-brand text-canvas shadow-xs' : 'text-ink hover:bg-white/70'
-                    }`}
-                  >
-                    <span>{option.label}</span>
-                    {language === option.code && <Check className="w-3.5 h-3.5 text-accent" />}
-                  </button>
-                ))}
-              </div>
-            </div>
           </div>
         </div>
 

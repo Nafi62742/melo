@@ -140,6 +140,10 @@ export function OrderDetailsDrawer({ order: o, onClose }: OrderDetailsDrawerProp
             <dl className="mt-2 space-y-1 px-1 text-sm">
               <div className="flex justify-between text-slate-600"><dt>Subtotal</dt><dd className="font-mono">{formatBDT(o.subtotal)}</dd></div>
               <div className="flex justify-between text-slate-600"><dt>Delivery</dt><dd className="font-mono">{formatBDT(o.deliveryFee)}</dd></div>
+              {/* Same derivation as the invoice email: whatever the total holds beyond items and delivery. */}
+              {o.total - o.subtotal - o.deliveryFee > 0 && (
+                <div className="flex justify-between text-slate-600"><dt>COD handling fee</dt><dd className="font-mono">{formatBDT(o.total - o.subtotal - o.deliveryFee)}</dd></div>
+              )}
               <div className="flex justify-between font-bold text-slate-900"><dt>Total</dt><dd className="font-mono">{formatBDT(o.total)}</dd></div>
             </dl>
           </section>

@@ -63,6 +63,7 @@ export const BN: TranslationType = {
   home: {
     newArrivalsTitle: 'স্টুডিওর নতুন কালেকশন',
     newArrivalsSubtitle: 'সম্প্রতি সংগৃহীত লাইট লাক্সারি ও নিত্যদিনের সাজের জন্য আকর্ষণীয় জুয়েলারি।',
+    curatedEyebrow: 'বাছাই করা পণ্য',
     curatedTitle: 'বাছাইকৃত কালেকশন',
     curatedSubtitle: 'সিলিকন কুশন কানের দুল থেকে শুরু করে স্টেইনলেস স্টিল আংটি—সবকিছুই বিশেষ যত্নে সংগৃহীত।',
     categoriesTitle: 'ক্যাটাগরি অনুযায়ী দেখুন',
