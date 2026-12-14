@@ -115,6 +115,8 @@ function AccountContent() {
       mode === 'login' ? `Welcome back, ${signedIn.fullName}!` : `Welcome to MELO, ${signedIn.fullName}!`
     );
     if (redirectUrl) router.push(redirectUrl);
+    // Show the welcome message and profile, not the middle of the page where the form ended.
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleLogout = () => {

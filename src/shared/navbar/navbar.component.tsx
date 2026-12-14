@@ -218,6 +218,27 @@ export function Navbar() {
             <Menu className="w-5 h-5" />
           </button>
 
+          {/* Phones: account (or admin) next to the menu, since the right side is full.
+              Tablets and up show it on the right instead. */}
+          {isAdminLoggedIn ? (
+            <Link href="/admin" className={`${ICON_BUTTON} sm:hidden`} aria-label={`${t.nav.admin} Dashboard`}>
+              <ShieldCheck className="w-[18px] h-[18px] text-accent-strong" />
+            </Link>
+          ) : (
+            <Link
+              href="/account"
+              className={`${ICON_BUTTON} sm:hidden ${pathname === '/account' ? 'bg-muted text-accent-strong' : ''}`}
+              aria-label={
+                currentCustomer ? `My account (${currentCustomer.fullName})` : `${t.account.signIn} / ${t.account.register}`
+              }
+            >
+              <User className="w-[18px] h-[18px]" />
+              {currentCustomer && (
+                <span className="absolute right-1.5 bottom-1.5 h-2 w-2 rounded-full bg-emerald-500 ring-2 ring-canvas" />
+              )}
+            </Link>
+          )}
+
           <nav className="hidden lg:flex items-center gap-1 xl:gap-2" aria-label="Main">
             <Link
               href="/"
@@ -557,7 +578,7 @@ export function Navbar() {
                   <span>
                     {currentCustomer
                       ? `Account (${currentCustomer.fullName.split(' ')[0]})`
-                      : 'My Orders & Tracking'}
+                      : `${t.account.signIn} / ${t.account.register}`}
                   </span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-ink-subtle transition-transform group-hover:translate-x-0.5" />

@@ -16,6 +16,7 @@ describe('normalizeBdPhone', () => {
     expect(normalizeBdPhone('+8801712345678')).toBe('01712345678');
     expect(normalizeBdPhone('8801712345678')).toBe('01712345678');
     expect(normalizeBdPhone('017-1234 5678')).toBe('01712345678');
+    expect(normalizeBdPhone('০১৭১২৩৪৫৬৭৮')).toBe('01712345678');
   });
 
   it('rejects numbers that are not Bangladeshi mobiles', () => {
@@ -30,6 +31,7 @@ describe('sanitizePhoneInput', () => {
   it('keeps digits only and caps the length', () => {
     expect(sanitizePhoneInput('017a1234-5678999')).toBe('01712345678');
     expect(sanitizePhoneInput('+880 1712 345678')).toBe('+8801712345678');
+    expect(sanitizePhoneInput('০১৭১২-৩৪৫৬৭৮')).toBe('01712345678');
   });
 });
 
@@ -42,7 +44,8 @@ describe('field validators', () => {
     expect(validateFullName('A')).toMatch(/at least 2/);
     expect(validateFullName('Rahim123')).toMatch(/letters/);
     expect(validateFullName('-Rahim')).toMatch(/letters/);
-    expect(validateFullName('A'.repeat(31))).toMatch(/30/);
+    expect(validateFullName('Mohammad Abdullah Al Mamun Chowdhury')).toBeNull();
+    expect(validateFullName('A'.repeat(51))).toMatch(/50/);
   });
 
   it('checks emails, optional unless required', () => {

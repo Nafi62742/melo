@@ -4,7 +4,8 @@
  * Each validator returns an error message, or null when the value is fine.
  */
 
-export const NAME_MAX = 30;
+/** Long enough for full Bangladeshi names such as "Mohammad Abdullah Al Mamun Chowdhury". */
+export const NAME_MAX = 50;
 export const EMAIL_MAX = 100;
 export const ADDRESS_MIN = 10;
 export const ADDRESS_MAX = 250;
@@ -13,9 +14,17 @@ export const PASSWORD_MAX = 64;
 /** Long enough for any email; phone numbers are shorter. */
 export const LOGIN_ID_MAX = EMAIL_MAX;
 
+/**
+ * Turns Bengali digits (০–৯), which Bangla phone keyboards type, into 0–9.
+ * Without this they are dropped and a number typed in Bangla never appears in the field.
+ */
+export function toAsciiDigits(value: string): string {
+  return value.replace(/[০-৯]/g, (d) => String(d.charCodeAt(0) - 0x09e6));
+}
+
 /** Keeps digits and a leading "+", capped so "+8801XXXXXXXXX" still fits. Used while typing. */
 export function sanitizePhoneInput(value: string): string {
-  const clean = value.replace(/[^\d+]/g, '');
+  const clean = toAsciiDigits(value).replace(/[^\d+]/g, '');
   if (clean.startsWith('+')) return '+' + clean.slice(1).replace(/\D/g, '').slice(0, 13);
   if (clean.startsWith('880')) return clean.slice(0, 13);
   return clean.replace(/\+/g, '').slice(0, 11);
@@ -27,7 +36,7 @@ export function sanitizePhoneInput(value: string): string {
  * the country code), with spaces or dashes.
  */
 export function normalizeBdPhone(value: string): string | null {
-  const clean = value.replace(/[\s\-()]/g, '');
+  const clean = toAsciiDigits(value).replace(/[\s\-()]/g, '');
   const match = /^(?:\+?880|0)(1[3-9]\d{8})$/.exec(clean);
   return match ? `0${match[1]}` : null;
 }

@@ -21,6 +21,7 @@ import {
   PASSWORD_MAX,
   hasErrors,
   sanitizePhoneInput,
+  toAsciiDigits,
   validateAddress,
   validateEmail,
   validateFullName,
@@ -203,16 +204,6 @@ export function CustomerAuthForm({
         ]}
       />
 
-      {formError && (
-        <div
-          role="alert"
-          className="mt-5 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
-        >
-          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-          <span>{formError}</span>
-        </div>
-      )}
-
       <form onSubmit={(e) => void handleSubmit(e)} noValidate className="mt-6 space-y-5">
         {isRegister && (
           <div>
@@ -223,6 +214,7 @@ export function CustomerAuthForm({
               id={id('fullName')}
               type="text"
               autoComplete="name"
+              autoCapitalize="words"
               maxLength={NAME_MAX}
               value={fullName}
               onChange={(e) => onEdit('fullName', setFullName)(e.target.value)}
@@ -265,13 +257,12 @@ export function CustomerAuthForm({
             <input
               id={id('identifier')}
               type="text"
-              inputMode="email"
               autoComplete="username"
               autoCapitalize="none"
               spellCheck={false}
               maxLength={LOGIN_ID_MAX}
               value={identifier}
-              onChange={(e) => onEdit('identifier', setIdentifier)(e.target.value.replace(/\s/g, ''))}
+              onChange={(e) => onEdit('identifier', setIdentifier)(toAsciiDigits(e.target.value).replace(/\s/g, ''))}
               onBlur={onBlur('identifier', identifier)}
               placeholder={t.account.loginIdPlaceholder}
               aria-invalid={!!errors.identifier}
@@ -380,6 +371,17 @@ export function CustomerAuthForm({
               </div>
             </div>
           </>
+        )}
+
+        {/* Right above the button, so it is on screen on a phone after tapping it. */}
+        {formError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+            <span>{formError}</span>
+          </div>
         )}
 
         <button
