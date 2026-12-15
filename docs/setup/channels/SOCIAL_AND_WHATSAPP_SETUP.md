@@ -64,6 +64,8 @@ This guide walks you step-by-step through setting up your **Facebook Page + Mess
 
 ## 3. WhatsApp Business Setup
 
+> Ready-to-paste profile text, quick replies (with the ৳10 COD fee) and a starter catalog: [`WHATSAPP_BUSINESS_PROFILE_AND_CATALOG.md`](./WHATSAPP_BUSINESS_PROFILE_AND_CATALOG.md).
+
 ### 3.1 Register WhatsApp Business
 1. Download the **WhatsApp Business** app (Android / iOS) and verify your store phone number (e.g., `017XXXXXXXX`).
 2. Go to **Settings → Business Tools → Business Profile** and fill in:
