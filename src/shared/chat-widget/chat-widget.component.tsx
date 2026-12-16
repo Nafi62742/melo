@@ -76,12 +76,15 @@ export function ChatWidget() {
   return (
     <div
       ref={widgetRef}
-      className="fixed bottom-4 right-4 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end"
+      // The wrapper is as big as the (hidden) card, so it must not catch taps itself: otherwise an
+      // invisible box over the lower right of a phone screen swallows taps on the page below.
+      className="pointer-events-none fixed bottom-4 right-4 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end"
       onPointerEnter={(e) => e.pointerType === 'mouse' && setIsOpen(true)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && setIsOpen(false)}
     >
       {/* Hover / Click Popup Card */}
       <div
+        inert={!isOpen}
         className={`mb-3 w-72 sm:w-80 max-w-[calc(100vw-2rem)] border border-accent bg-canvas shadow-2xl transition-all duration-300 origin-bottom-right ${
           isOpen
             ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto'
@@ -196,7 +199,7 @@ export function ChatWidget() {
       </div>
 
       {/* Floating Bottom-Right Hovering Action Buttons */}
-      <div className="flex items-center gap-2.5">
+      <div className="pointer-events-auto flex items-center gap-2.5">
         {/* Quick Direct WhatsApp Floating Circle */}
         {whatsappUrl && (
           <a

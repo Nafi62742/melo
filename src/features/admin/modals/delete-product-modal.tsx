@@ -66,7 +66,7 @@ export function AdminDeleteProductModal({
             </div>
             <div className="text-[11px] text-slate-400 mt-0.5">
               {product.categoryName} ·{' '}
-              <span className="font-mono font-bold text-white">৳{product.priceBDT}</span> · Stock:{' '}
+              <span className="font-mono font-bold text-white">৳{product.priceBDT}</span> · {t.admin.misc.stockLabel}{' '}
               <span className="font-bold text-indigo-400">{product.stock}</span>
             </div>
           </div>

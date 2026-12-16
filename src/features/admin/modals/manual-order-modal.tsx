@@ -27,6 +27,7 @@ import {
   X,
 } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { adminTheme } from '../admin.palette';
 
 interface AdminManualOrderModalProps {
@@ -177,11 +178,12 @@ function QtyStepper({
   onStep: (step: number) => void;
   label: string;
 }) {
+  const tmo = useI18n().t.admin.manual;
   const stepBtn =
     'flex h-7 w-7 items-center justify-center text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer disabled:cursor-not-allowed disabled:opacity-30';
   return (
     <div className="inline-flex shrink-0 items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
-      <button type="button" onClick={() => onStep(-1)} className={stepBtn} aria-label={`Remove one ${label}`}>
+      <button type="button" onClick={() => onStep(-1)} className={stepBtn} aria-label={fill(tmo.removeOne, { name: label })}>
         <Minus className="h-3 w-3" />
       </button>
       <span className="w-7 text-center text-sm font-medium tabular-nums text-slate-900">{qty}</span>
@@ -190,7 +192,7 @@ function QtyStepper({
         disabled={qty >= max}
         onClick={() => onStep(1)}
         className={stepBtn}
-        aria-label={`Add one ${label}`}
+        aria-label={fill(tmo.addOneOf, { name: label })}
       >
         <Plus className="h-3 w-3" />
       </button>
@@ -227,6 +229,8 @@ export function AdminManualOrderModal({
 }: AdminManualOrderModalProps) {
   const delivery = useDeliverySettings();
   const { t } = useI18n();
+  const tmo = t.admin.manual;
+  const tc = t.admin.common;
   const [pieceSearch, setPieceSearch] = useState('');
   const [pieceCategory, setPieceCategory] = useState<string>('all');
 
@@ -316,9 +320,13 @@ export function AdminManualOrderModal({
   const manualFee = hasItems ? deliveryFeeFor(delivery, manualDeliveryZone, manualSubtotal) : 0;
   const isFreeDelivery = hasItems && manualFee === 0;
   const manualCodFee = hasItems && manualPaymentMethod === 'cod' ? delivery.codFee : 0;
-  const zoneHint = (zone: DeliveryZone) => `${taka(delivery.zones[zone].fee)} delivery`;
+  const zoneHint = (zone: DeliveryZone) => fill(tmo.zoneHint, { amount: taka(delivery.zones[zone].fee) });
   const paymentHint = (method: PaymentMethod) =>
-    method === 'cod' ? `+${taka(delivery.codFee)} fee` : method === 'bkash' ? `Saves ${taka(delivery.codFee)}` : 'Online';
+    method === 'cod'
+      ? fill(tmo.codHint, { amount: taka(delivery.codFee) })
+      : method === 'bkash'
+        ? fill(tmo.bkashHint, { amount: taka(delivery.codFee) })
+        : tmo.online;
   const manualTotal = manualSubtotal + manualFee + manualCodFee;
   const totalSelectedUnits = manualItems.reduce((s, i) => s + i.quantity, 0);
 
@@ -370,9 +378,9 @@ export function AdminManualOrderModal({
           {/* Left: customer, delivery and payment */}
           <div className="space-y-7 px-5 py-5 sm:px-6 lg:overflow-y-auto">
             <section>
-              <SectionTitle step={1} title="Customer" />
+              <SectionTitle step={1} title={tmo.customer} />
 
-              <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1" role="radiogroup" aria-label="Order channel">
+              <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1" role="radiogroup" aria-label={tmo.channel}>
                 <button
                   type="button"
                   role="radio"
@@ -381,7 +389,7 @@ export function AdminManualOrderModal({
                   className={channelBtn(manualSource === 'whatsapp', 'whatsapp')}
                 >
                   <MessageCircle className="h-4 w-4" />
-                  WhatsApp
+                  {tc.sourceWhatsapp}
                 </button>
                 <button
                   type="button"
@@ -391,7 +399,7 @@ export function AdminManualOrderModal({
                   className={channelBtn(manualSource === 'messenger', 'messenger')}
                 >
                   <MessageCircle className="h-4 w-4" />
-                  Messenger
+                  {tc.sourceMessenger}
                 </button>
               </div>
 
@@ -399,7 +407,7 @@ export function AdminManualOrderModal({
                 <div className="mb-4">
                   <div className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-slate-500">
                     <UserCheck className="h-3.5 w-3.5" />
-                    Returning customer? Tap to fill in
+                    {tmo.returning}
                   </div>
                   <div className="flex gap-1.5 overflow-x-auto pb-1">
                     {customerSuggestions.map((c) => (
@@ -419,7 +427,7 @@ export function AdminManualOrderModal({
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <FieldLabel htmlFor="mo-name" label="Full name" required count={manualCustName.length} max={30} />
+                  <FieldLabel htmlFor="mo-name" label={tmo.fullName} required count={manualCustName.length} max={30} />
                   <input
                     id="mo-name"
                     type="text"
@@ -428,12 +436,12 @@ export function AdminManualOrderModal({
                     autoComplete="off"
                     value={manualCustName}
                     onChange={(e) => onChangeManualCustName(e.target.value)}
-                    placeholder="e.g. Tasnim Ahmed"
+                    placeholder={tmo.namePlaceholder}
                     className={adminTheme.input.base}
                   />
                 </div>
                 <div>
-                  <FieldLabel htmlFor="mo-phone" label="Phone" required count={manualCustPhone.length} max={11} />
+                  <FieldLabel htmlFor="mo-phone" label={tmo.phone} required count={manualCustPhone.length} max={11} />
                   <input
                     id="mo-phone"
                     type="tel"
@@ -450,7 +458,7 @@ export function AdminManualOrderModal({
                 <div className="sm:col-span-2">
                   <FieldLabel
                     htmlFor="mo-address"
-                    label="Delivery address"
+                    label={tmo.address}
                     required
                     count={manualCustAddress.length}
                     max={250}
@@ -462,7 +470,7 @@ export function AdminManualOrderModal({
                     maxLength={250}
                     value={manualCustAddress}
                     onChange={(e) => onChangeManualCustAddress(e.target.value)}
-                    placeholder="House, road, area, city"
+                    placeholder={tmo.addressPlaceholder}
                     className={`${adminTheme.input.base} resize-none`}
                   />
                 </div>
@@ -470,10 +478,10 @@ export function AdminManualOrderModal({
             </section>
 
             <section>
-              <SectionTitle step={2} title="Delivery & payment" />
+              <SectionTitle step={2} title={tmo.deliveryPayment} />
 
               <fieldset>
-                <legend className="mb-1.5 text-xs font-medium text-slate-700">Delivery zone</legend>
+                <legend className="mb-1.5 text-xs font-medium text-slate-700">{tmo.zone}</legend>
                 <div className="grid grid-cols-2 gap-2">
                   {ZONE_OPTIONS.map((z) => (
                     <ChoiceCard
@@ -481,7 +489,7 @@ export function AdminManualOrderModal({
                       name="mo-zone"
                       checked={manualDeliveryZone === z.value}
                       onSelect={() => onChangeManualDeliveryZone(z.value)}
-                      label={z.label}
+                      label={z.value === 'inside_dhaka' ? tc.insideDhaka : tc.outsideDhaka}
                       hint={zoneHint(z.value)}
                     />
                   ))}
@@ -489,7 +497,7 @@ export function AdminManualOrderModal({
               </fieldset>
 
               <fieldset className="mt-4">
-                <legend className="mb-1.5 text-xs font-medium text-slate-700">Payment method</legend>
+                <legend className="mb-1.5 text-xs font-medium text-slate-700">{tmo.payment}</legend>
                 <div className="grid grid-cols-3 gap-2">
                   {PAYMENT_OPTIONS.map((m) => (
                     <ChoiceCard
@@ -497,7 +505,7 @@ export function AdminManualOrderModal({
                       name="mo-payment"
                       checked={manualPaymentMethod === m.value}
                       onSelect={() => onChangeManualPaymentMethod(m.value)}
-                      label={m.label}
+                      label={m.value === 'card' ? tmo.card : m.label}
                       hint={paymentHint(m.value)}
                       icon={m.icon}
                     />
@@ -510,7 +518,7 @@ export function AdminManualOrderModal({
                   <div>
                     <FieldLabel
                       htmlFor="mo-sender"
-                      label="bKash sender number"
+                      label={tmo.sender}
                       count={manualSenderPhone.length}
                       max={11}
                     />
@@ -528,7 +536,7 @@ export function AdminManualOrderModal({
                     />
                   </div>
                   <div>
-                    <FieldLabel htmlFor="mo-trx" label="Transaction ID" count={manualTrxId.length} max={15} />
+                    <FieldLabel htmlFor="mo-trx" label={tmo.trx} count={manualTrxId.length} max={15} />
                     <input
                       id="mo-trx"
                       type="text"
@@ -539,12 +547,12 @@ export function AdminManualOrderModal({
                           e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 15)
                         )
                       }
-                      placeholder="e.g. BKS982341A"
+                      placeholder={tmo.trxPlaceholder}
                       className={`${adminTheme.input.base} font-mono uppercase placeholder:normal-case placeholder:font-sans`}
                     />
                   </div>
                   <p className="text-xs text-pink-800 sm:col-span-2">
-                    Adding a transaction ID marks the payment as verified.
+                    {tmo.trxNote}
                   </p>
                 </div>
               )}
@@ -554,7 +562,7 @@ export function AdminManualOrderModal({
           {/* Right: piece picker and order summary */}
           <div className="flex flex-col border-t border-slate-200 bg-slate-50/70 lg:min-h-0 lg:border-l lg:border-t-0">
             <section className="flex flex-col px-5 pt-5 sm:px-6 lg:min-h-0 lg:flex-1">
-              <SectionTitle step={3} title="Pieces" hint={`${inStockProducts.length} in stock`} />
+              <SectionTitle step={3} title={tmo.pieces} hint={fill(tc.inStockCount, { n: inStockProducts.length })} />
 
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -562,14 +570,14 @@ export function AdminManualOrderModal({
                   type="search"
                   value={pieceSearch}
                   onChange={(e) => setPieceSearch(e.target.value)}
-                  placeholder="Search pieces…"
-                  aria-label="Search pieces"
+                  placeholder={tmo.search}
+                  aria-label={tmo.searchLabel}
                   className={`${adminTheme.input.base} pl-9`}
                 />
               </div>
 
               <div className="-mx-1 mt-2 flex gap-1 overflow-x-auto px-1 pb-1">
-                {[{ value: 'all', label: 'All', count: inStockProducts.length }, ...categories].map((cat) => {
+                {[{ value: 'all', label: tc.all, count: inStockProducts.length }, ...categories].map((cat) => {
                   const active = pieceCategory === cat.value;
                   return (
                     <button
@@ -593,7 +601,7 @@ export function AdminManualOrderModal({
               <ul className="mt-2 max-h-72 min-h-[10rem] divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 bg-white lg:max-h-none lg:flex-1">
                 {availableProducts.length === 0 ? (
                   <li className="px-4 py-10 text-center text-sm text-slate-500">
-                    No in-stock pieces match your search.
+                    {tmo.noMatch}
                   </li>
                 ) : (
                   availableProducts.map((p) => {
@@ -612,7 +620,7 @@ export function AdminManualOrderModal({
                             <span className="font-medium tabular-nums text-slate-700">{taka(p.priceBDT)}</span>
                             <span aria-hidden="true">·</span>
                             <span className={p.stock <= 2 ? 'font-medium text-amber-600' : ''}>
-                              {p.stock} left
+                              {fill(tc.leftCount, { n: p.stock })}
                             </span>
                           </div>
                         </div>
@@ -630,7 +638,7 @@ export function AdminManualOrderModal({
                             className={`${adminTheme.button.secondary} shrink-0 px-2.5 py-1.5 text-xs`}
                           >
                             <Plus className="h-3.5 w-3.5" />
-                            Add
+                            {tc.add}
                           </button>
                         )}
                       </li>
@@ -644,17 +652,17 @@ export function AdminManualOrderModal({
               <div className="mb-2 flex items-center justify-between">
                 <h4 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
                   <ShoppingBag className="h-4 w-4 text-slate-500" />
-                  Order
+                  {tmo.order}
                 </h4>
                 <span className="text-xs tabular-nums text-slate-500">
-                  {totalSelectedUnits} {totalSelectedUnits === 1 ? 'piece' : 'pieces'}
+                  {totalSelectedUnits === 1 ? tmo.onePiece : fill(tmo.nPieces, { n: totalSelectedUnits })}
                 </span>
               </div>
 
               <div className="rounded-lg border border-slate-200 bg-white">
                 {!hasItems ? (
                   <div className="px-4 py-5 text-center text-sm text-slate-500">
-                    No pieces yet. Use <span className="font-medium text-slate-700">Add</span> on a piece above.
+                    {tmo.emptyBefore} <span className="font-medium text-slate-700">{tc.add}</span> {tmo.emptyAfter}
                   </div>
                 ) : (
                   <ul className="max-h-36 divide-y divide-slate-100 overflow-y-auto">
@@ -683,18 +691,18 @@ export function AdminManualOrderModal({
 
                 <dl className="space-y-1 border-t border-slate-100 px-3 py-2.5 text-sm">
                   <div className="flex justify-between text-slate-500">
-                    <dt>Subtotal</dt>
+                    <dt>{tc.subtotal}</dt>
                     <dd className="tabular-nums">{taka(manualSubtotal)}</dd>
                   </div>
                   <div className="flex justify-between text-slate-500">
-                    <dt>Delivery ({manualDeliveryZone === 'inside_dhaka' ? 'inside Dhaka' : 'outside Dhaka'})</dt>
+                    <dt>{manualDeliveryZone === 'inside_dhaka' ? tmo.deliveryInside : tmo.deliveryOutside}</dt>
                     <dd className={`tabular-nums ${isFreeDelivery ? 'font-medium text-emerald-600' : ''}`}>
-                      {isFreeDelivery ? 'Free' : taka(manualFee)}
+                      {isFreeDelivery ? tc.free : taka(manualFee)}
                     </dd>
                   </div>
                   {manualCodFee > 0 && (
                     <div className="flex justify-between text-slate-500">
-                      <dt>COD fee</dt>
+                      <dt>{tmo.codFee}</dt>
                       <dd className="tabular-nums">{taka(manualCodFee)}</dd>
                     </div>
                   )}
@@ -707,12 +715,12 @@ export function AdminManualOrderModal({
         {/* Footer */}
         <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-5 py-3.5 sm:px-6">
           <div className="min-w-0">
-            <div className="text-xs text-slate-500">Total</div>
+            <div className="text-xs text-slate-500">{tc.total}</div>
             <div className="text-xl font-semibold tabular-nums leading-tight text-slate-900">{taka(manualTotal)}</div>
           </div>
           <div className="flex items-center gap-2">
             {!hasItems && (
-              <span className="hidden text-xs text-slate-400 md:inline">Add at least one piece</span>
+              <span className="hidden text-xs text-slate-400 md:inline">{tmo.addOne}</span>
             )}
             <button type="button" onClick={onClose} className={`${adminTheme.button.secondary} max-sm:hidden`}>
               {t.admin.modals.cancel}

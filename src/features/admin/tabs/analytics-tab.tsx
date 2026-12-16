@@ -11,6 +11,7 @@ import { ProductType } from '@/core/models/product-type.model';
 import { Order } from '@/core/models/order.model';
 import { formatBDT } from '@/core/utils/currency.util';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 
 interface AdminAnalyticsTabProps {
   products: Product[];
@@ -129,8 +130,11 @@ export function AdminAnalyticsTab({
             {formatBDT(totalInventoryLandedCost)}
           </div>
           <div className="text-xs text-slate-500 mt-1">
-            Base: {formatBDT(totalInventoryBaseCost)} + Ship:{' '}
-            {formatBDT(totalStock * shippingCostPerPiece)} ({totalStock} pcs)
+            {fill(t.admin.analytics.baseShip, {
+              base: formatBDT(totalInventoryBaseCost),
+              ship: formatBDT(totalStock * shippingCostPerPiece),
+              n: totalStock,
+            })}
           </div>
         </div>
 
@@ -143,7 +147,7 @@ export function AdminAnalyticsTab({
             {formatBDT(totalExpectedRevenue)}
           </div>
           <div className="text-xs text-slate-500 mt-1">
-            If all {totalStock} in-stock units sell at current price
+            {fill(t.admin.analytics.ifAllSell, { n: totalStock })}
           </div>
         </div>
 
@@ -156,7 +160,7 @@ export function AdminAnalyticsTab({
             +{formatBDT(totalExpectedNetProfit)}
           </div>
           <div className="text-xs font-bold text-emerald-800 mt-1">
-            {expectedMarginPercent}% Avg Net Profit Margin
+            {fill(t.admin.analytics.avgMargin, { n: expectedMarginPercent })}
           </div>
         </div>
 
@@ -171,8 +175,11 @@ export function AdminAnalyticsTab({
             +{formatBDT(realizedOrderStats.netProfit)}
           </div>
           <div className="text-xs font-medium text-emerald-800 mt-1">
-            Revenue: {formatBDT(realizedOrderStats.itemRevenue)} · Cost:{' '}
-            {formatBDT(realizedOrderStats.itemLandedCost)} ({realizedOrderStats.unitsSold} pcs sold)
+            {fill(t.admin.analytics.revenueCost, {
+              revenue: formatBDT(realizedOrderStats.itemRevenue),
+              cost: formatBDT(realizedOrderStats.itemLandedCost),
+              n: realizedOrderStats.unitsSold,
+            })}
           </div>
         </div>
       </div>
@@ -184,7 +191,7 @@ export function AdminAnalyticsTab({
             {t.admin.analyticsTab.tableTitle}
           </h3>
           <span className="text-xs font-medium text-slate-500">
-            {t.admin.analyticsTab.shippingIncluded} ৳{shippingCostPerPiece} / piece
+            {t.admin.analyticsTab.shippingIncluded} {fill(t.admin.analytics.perPiece, { n: shippingCostPerPiece })}
           </span>
         </div>
 
@@ -239,9 +246,7 @@ export function AdminAnalyticsTab({
                       {pt.name}
                     </td>
                     <td className="py-3.5 px-3 text-slate-600">
-                      <span className="font-bold text-slate-900">{catProducts.length}</span>{' '}
-                      designs · <span className="font-bold text-slate-900">{catUnits}</span>{' '}
-                      units
+                      {fill(t.admin.analytics.designsUnits, { designs: catProducts.length, units: catUnits })}
                     </td>
                     <td className="py-3.5 px-3 text-sm font-medium tabular-nums text-slate-800">
                       {formatBDT(catLandedCost)}
@@ -257,7 +262,7 @@ export function AdminAnalyticsTab({
                         {catMargin}%
                       </span>
                     </td>
-                    <td className="py-3.5 px-3 font-semibold text-slate-800">{catSoldUnits} pcs</td>
+                    <td className="py-3.5 px-3 font-semibold text-slate-800">{catSoldUnits} {t.admin.common.pcs}</td>
                     <td className="py-3.5 px-3 text-right text-sm font-semibold tabular-nums text-emerald-700">
                       +{formatBDT(catRealizedProfit)}
                     </td>

@@ -6,6 +6,7 @@
  */
 
 import React from 'react';
+import { useI18n } from '@/core/i18n/i18n.context';
 import { AlertTriangle, Bell, CheckCircle, ChevronRight, Clock, ShoppingBag, X } from 'lucide-react';
 
 /** Single actionable alert rendered inside the admin notifications popover. */
@@ -52,6 +53,8 @@ export function AdminNotices({
   containerRef,
   label,
 }: AdminNoticesProps) {
+  const { t } = useI18n();
+  const tn = t.admin.notices;
   const total = notices.length;
 
   return (
@@ -84,13 +87,13 @@ export function AdminNotices({
           <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
             <div>
               <h3 className="text-sm font-semibold text-slate-900">{label}</h3>
-              <p className="text-xs text-slate-500">Orders and stock that need your attention</p>
+              <p className="text-xs text-slate-500">{tn.subtitle}</p>
             </div>
             <button
               type="button"
               onClick={onClose}
               className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
-              aria-label="Close notices"
+              aria-label={tn.close}
             >
               <X className="h-4 w-4" />
             </button>
@@ -98,9 +101,9 @@ export function AdminNotices({
 
           <div className="grid grid-cols-3 divide-x divide-slate-100 border-b border-slate-100 bg-slate-50/60 text-center">
             {[
-              { label: 'Pending', value: pendingCount, tone: 'text-amber-600' },
-              { label: 'Overdue 2d+', value: overdueCount, tone: 'text-rose-600' },
-              { label: 'Alerts', value: alertCount, tone: 'text-slate-900' },
+              { label: tn.chipPending, value: pendingCount, tone: 'text-amber-600' },
+              { label: tn.chipOverdue, value: overdueCount, tone: 'text-rose-600' },
+              { label: tn.chipAlerts, value: alertCount, tone: 'text-slate-900' },
             ].map((chip) => (
               <div key={chip.label} className="px-2 py-2.5">
                 <div className={`text-lg font-semibold tabular-nums ${chip.value > 0 ? chip.tone : 'text-slate-300'}`}>
@@ -115,9 +118,9 @@ export function AdminNotices({
             {notices.length === 0 ? (
               <div className="px-5 py-10 text-center">
                 <CheckCircle className="mx-auto mb-2 h-8 w-8 text-emerald-500" />
-                <p className="text-sm font-medium text-slate-900">All caught up</p>
+                <p className="text-sm font-medium text-slate-900">{tn.allCaughtUp}</p>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  No pending orders, overdue shipments or stock alerts.
+                  {tn.allCaughtUpSub}
                 </p>
               </div>
             ) : (

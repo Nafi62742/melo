@@ -38,6 +38,8 @@ docs/
 | :--- | :--- |
 | [`setup/channels/GMAIL_INVOICE_SETUP.md`](./setup/channels/GMAIL_INVOICE_SETUP.md) | Turning on email invoices via Gmail SMTP |
 | [`setup/channels/SOCIAL_AND_WHATSAPP_SETUP.md`](./setup/channels/SOCIAL_AND_WHATSAPP_SETUP.md) | Facebook, Instagram, WhatsApp Business, store links, manual social orders |
+| [`setup/channels/WHATSAPP_BUSINESS_PROFILE_AND_CATALOG.md`](./setup/channels/WHATSAPP_BUSINESS_PROFILE_AND_CATALOG.md) | Ready-to-paste WhatsApp Business profile, greeting/away messages, quick replies and a 15-item catalog with images |
+| [`setup/channels/FACEBOOK_POSTS.md`](./setup/channels/FACEBOOK_POSTS.md) | Two weeks of ready-to-post Facebook posts (captions, images, Reel shot lists), comment replies and hashtags |
 
 ## Plans (proposed or in progress)
 

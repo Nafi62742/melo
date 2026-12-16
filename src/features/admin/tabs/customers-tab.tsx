@@ -5,6 +5,9 @@
  * Supports search, WhatsApp/call quick actions, and an expandable drawer with order history and saved TrxIDs.
  */
 
+import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
+import { orderStatusLabel } from '../components/order-bits';
 import React, { useState, useMemo } from 'react';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { Order } from '@/core/models/order.model';
@@ -51,6 +54,9 @@ export function AdminCustomersTab({
   customers = [],
   onZoomImage,
 }: AdminCustomersTabProps) {
+  const { t } = useI18n();
+  const tcu = t.admin.customers;
+  const tc = t.admin.common;
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedPhone, setExpandedPhone] = useState<string | null>(null);
 
@@ -86,7 +92,7 @@ export function AdminCustomersTab({
       if (!entry) {
         entry = {
           phone,
-          fullName: o.customer.fullName || 'Guest Customer',
+          fullName: o.customer.fullName || '',
           email: o.customer.email,
           address: o.customer.address,
           deliveryZone: o.customer.deliveryZone,
@@ -163,11 +169,11 @@ export function AdminCustomersTab({
           </div>
           <div>
             <h2 className="text-sm font-semibold text-slate-900">
-              Customer directory{' '}
+              {tcu.title}{' '}
               <span className="font-normal tabular-nums text-slate-400">{filteredCustomers.length}</span>
             </h2>
             <p className="text-xs text-slate-500">
-              Customer profiles, delivery addresses, bKash TrxIDs, and full order histories.
+              {tcu.subtitle}
             </p>
           </div>
         </div>
@@ -179,7 +185,7 @@ export function AdminCustomersTab({
             maxLength={60}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, phone, email..."
+            placeholder={tcu.search}
             className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
           />
         </div>
@@ -188,9 +194,9 @@ export function AdminCustomersTab({
       {filteredCustomers.length === 0 ? (
         <div className="py-14 text-center text-slate-500">
           <Users className="w-8 h-8 mx-auto text-slate-400 mb-2 stroke-[1.5]" />
-          <div className="text-sm font-bold text-slate-800">No customers found</div>
+          <div className="text-sm font-bold text-slate-800">{tcu.empty}</div>
           <div className="text-xs text-slate-500 mt-1">
-            Try searching by another phone number or name.
+            {tcu.emptyHint}
           </div>
         </div>
       ) : (
@@ -211,13 +217,13 @@ export function AdminCustomersTab({
             </colgroup>
             <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-500 font-medium text-xs">
               <tr>
-                <th className="py-3 px-3.5">Customer Name</th>
-                <th className="py-3 px-3.5">Phone</th>
-                <th className="py-3 px-3.5">Address</th>
-                <th className="py-3 px-3.5">Zone</th>
-                <th className="py-3 px-3.5">Total Orders</th>
-                <th className="py-3 px-3.5">Lifetime Spend</th>
-                <th className="sticky right-0 z-20 bg-slate-50 py-3 px-3.5 text-right shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)]">Actions &amp; Details</th>
+                <th className="py-3 px-3.5">{tcu.colName}</th>
+                <th className="py-3 px-3.5">{tcu.colPhone}</th>
+                <th className="py-3 px-3.5">{tcu.colAddress}</th>
+                <th className="py-3 px-3.5">{tcu.colZone}</th>
+                <th className="py-3 px-3.5">{tcu.colOrders}</th>
+                <th className="py-3 px-3.5">{tcu.colSpend}</th>
+                <th className="sticky right-0 z-20 bg-slate-50 py-3 px-3.5 text-right shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)]">{tcu.colActions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 bg-white">
@@ -242,7 +248,7 @@ export function AdminCustomersTab({
                           <User className="w-4 h-4 text-slate-600 shrink-0 mt-0.5" />
                           <div>
                             <div className="whitespace-normal break-words text-slate-900 font-bold">
-                              {c.fullName || 'Guest Customer'}
+                              {c.fullName || tc.guestCustomer}
                             </div>
                             {c.email && (
                               <div className="text-[10px] font-normal text-slate-500 whitespace-normal break-all">
@@ -273,13 +279,13 @@ export function AdminCustomersTab({
 
                       <td style={{ verticalAlign: 'top' }} className="py-3.5 px-3.5">
                         <span className="inline-block rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200">
-                          {c.deliveryZone === 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'}
+                          {c.deliveryZone === 'inside_dhaka' ? tc.insideDhaka : tc.outsideDhaka}
                         </span>
                       </td>
 
                       <td style={{ verticalAlign: 'top' }} className="py-3.5 px-3.5">
                         <span className="inline-block rounded-full px-2.5 py-0.5 font-bold text-[11px] bg-slate-100 text-slate-800 border border-slate-200">
-                          {c.totalOrders} order{c.totalOrders === 1 ? '' : 's'}
+                          {c.totalOrders === 1 ? tcu.oneOrder : fill(tcu.nOrders, { n: c.totalOrders })}
                         </span>
                       </td>
 
@@ -301,7 +307,7 @@ export function AdminCustomersTab({
                                 : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                             }`}
                           >
-                            <span>{isExpanded ? 'Hide' : 'Details'}</span>
+                            <span>{isExpanded ? tcu.hide : tcu.details}</span>
                             {isExpanded ? (
                               <ChevronUp className="w-3 h-3" />
                             ) : (
@@ -316,9 +322,9 @@ export function AdminCustomersTab({
                             target="_blank"
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 px-2.5 py-1.5 text-xs font-bold rounded-lg transition"
-                            title="Chat on WhatsApp"
+                            title={tcu.chatWa}
                           >
-                            <span>WA</span>
+                            <span>{tcu.wa}</span>
                           </a>
                         </div>
                       </td>
@@ -338,10 +344,10 @@ export function AdminCustomersTab({
                                   </div>
                                   <div>
                                     <div className="text-xs font-bold text-slate-900 whitespace-normal break-words">
-                                      {c.fullName || 'Guest Customer'}
+                                      {c.fullName || tc.guestCustomer}
                                     </div>
                                     <div className="text-[10px] text-slate-500 font-medium">
-                                      {c.isRegistered ? 'Registered Account' : 'Guest Checkout Profile'}
+                                      {c.isRegistered ? tcu.registered : tcu.guestProfile}
                                     </div>
                                   </div>
                                 </div>
@@ -354,13 +360,13 @@ export function AdminCustomersTab({
                                     rel="noopener noreferrer"
                                     className="border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-bold text-emerald-800 hover:bg-emerald-100 rounded-lg"
                                   >
-                                    WhatsApp
+                                    {tcu.whatsapp}
                                   </a>
                                   <a
                                     href={`tel:${c.phone}`}
                                     className="border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 hover:bg-slate-50 rounded-lg"
                                   >
-                                    Call
+                                    {tcu.call}
                                   </a>
                                 </div>
                               </div>
@@ -370,7 +376,7 @@ export function AdminCustomersTab({
                                   <Phone className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
                                   <div>
                                     <span className="text-[11px] font-medium text-slate-500 block">
-                                      Phone Number
+                                      {tcu.phoneNumber}
                                     </span>
                                     <span className="font-mono font-bold text-emerald-800 break-all">
                                       {c.phone}
@@ -383,7 +389,7 @@ export function AdminCustomersTab({
                                     <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
                                     <div>
                                       <span className="text-[11px] font-medium text-slate-500 block">
-                                        Email Address
+                                        {tcu.email}
                                       </span>
                                       <span className="font-semibold text-slate-800 break-all">
                                         {c.email}
@@ -396,7 +402,7 @@ export function AdminCustomersTab({
                                   <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
                                   <div style={{ wordBreak: 'break-word', overflowWrap: 'anywhere' }}>
                                     <span className="text-[11px] font-medium text-slate-500 block">
-                                      Delivery Address ({c.deliveryZone === 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'})
+                                      {fill(tcu.addressZone, { zone: c.deliveryZone === 'inside_dhaka' ? tc.insideDhaka : tc.outsideDhaka })}
                                     </span>
                                     <span className="font-medium text-slate-700 whitespace-normal leading-relaxed">
                                       {c.address || '—'}
@@ -408,7 +414,7 @@ export function AdminCustomersTab({
                                   <Calendar className="w-3.5 h-3.5 text-slate-500 shrink-0 mt-0.5" />
                                   <div>
                                     <span className="text-[11px] font-medium text-slate-500 block">
-                                      Last Active / Latest Order
+                                      {tcu.lastActive}
                                     </span>
                                     <span className="font-medium text-slate-700">
                                       {c.latestOrderDate
@@ -429,7 +435,7 @@ export function AdminCustomersTab({
                               <div className="grid grid-cols-2 gap-2 pt-2 border-t border-slate-200">
                                 <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
                                   <div className="text-[11px] font-medium text-slate-500">
-                                    Total Orders
+                                    {tcu.colOrders}
                                   </div>
                                   <div className="font-mono text-lg font-bold text-slate-900">
                                     {c.totalOrders}
@@ -437,7 +443,7 @@ export function AdminCustomersTab({
                                 </div>
                                 <div className="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
                                   <div className="text-[11px] font-medium text-slate-500">
-                                    Lifetime Spend
+                                    {tcu.colSpend}
                                   </div>
                                   <div className="font-mono text-lg font-bold text-slate-900">
                                     {formatBDT(c.totalSpent)}
@@ -449,7 +455,7 @@ export function AdminCustomersTab({
                                 <div className="pt-2 border-t border-slate-200">
                                   <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-pink-700 mb-1">
                                     <CreditCard className="w-3 h-3" />
-                                    <span>Submitted bKash TrxIDs ({c.savedTrxIds.length})</span>
+                                    <span>{fill(tcu.trxIds, { n: c.savedTrxIds.length })}</span>
                                   </div>
                                   <div className="flex flex-wrap gap-1.5">
                                     {c.savedTrxIds.map((trx, idx) => (
@@ -471,14 +477,14 @@ export function AdminCustomersTab({
                                 <div className="flex items-center gap-2">
                                   <ShoppingBag className="w-4 h-4 text-slate-700" />
                                   <h3 className="text-sm font-semibold text-slate-900">
-                                    Customer Order History ({c.customerOrders.length})
+                                    {fill(tcu.history, { n: c.customerOrders.length })}
                                   </h3>
                                 </div>
                               </div>
 
                               {c.customerOrders.length === 0 ? (
                                 <div className="text-center py-6 text-xs text-slate-500">
-                                  No previous orders recorded for this profile.
+                                  {tcu.noHistory}
                                 </div>
                               ) : (
                                 <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
@@ -515,7 +521,7 @@ export function AdminCustomersTab({
                                                 : 'bg-amber-50 text-amber-900 border-amber-200'
                                             }`}
                                           >
-                                            {co.status}
+                                            {orderStatusLabel(co.status, t)}
                                           </span>
 
                                           <span className="font-mono font-bold text-slate-900 text-sm">
@@ -539,7 +545,7 @@ export function AdminCustomersTab({
                                                     onZoomImage({
                                                       src: it.product.imageUrl!,
                                                       title: it.product.name,
-                                                      subtitle: `Qty: ${it.quantity} • ৳${it.product.priceBDT}`,
+                                                      subtitle: fill(t.admin.orders.qtyPrice, { qty: it.quantity, price: it.product.priceBDT }),
                                                     })
                                                   }
                                                   className="relative h-7 w-7 rounded overflow-hidden border border-slate-200 bg-white shrink-0 cursor-zoom-in"

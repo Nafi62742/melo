@@ -20,6 +20,8 @@ import {
   sourceBadge,
   zoneBadge,
 } from '../components/order-bits';
+import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 
 /** Items shown per table row before collapsing the rest into "+N more". */
 const MAX_ROW_ITEMS = 2;
@@ -71,6 +73,9 @@ export function AdminOrdersTab({
   onUpdateOrderTracking,
   onZoomImage,
 }: AdminOrdersTabProps) {
+  const { t } = useI18n();
+  const to = t.admin.orders;
+  const tc = t.admin.common;
   const [activeOrderTab, setActiveOrderTab] = useState<OrderSubTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -148,43 +153,43 @@ export function AdminOrdersTab({
   }> = [
     {
       key: 'all',
-      label: 'All Orders',
+      label: to.tabAll,
       count: orders.length,
       showRedDot: false,
     },
     {
       key: 'pending',
-      label: 'Pending',
+      label: tc.statusPending,
       count: pendingCount,
       showRedDot: pendingCount > 0,
     },
     {
       key: 'bkash_pending',
-      label: 'bKash Check',
+      label: to.tabBkash,
       count: bkashPendingCount,
       showRedDot: bkashPendingCount > 0,
     },
     {
       key: 'confirmed',
-      label: 'Confirmed',
+      label: tc.statusConfirmed,
       count: confirmedCount,
       showRedDot: false,
     },
     {
       key: 'dispatched',
-      label: 'Dispatched',
+      label: tc.statusDispatched,
       count: dispatchedCount,
       showRedDot: false,
     },
     {
       key: 'delivered',
-      label: 'Delivered',
+      label: tc.statusDelivered,
       count: deliveredCount,
       showRedDot: false,
     },
     {
       key: 'cancelled',
-      label: 'Cancelled',
+      label: tc.statusCancelled,
       count: cancelledCount,
       showRedDot: false,
     },
@@ -200,10 +205,10 @@ export function AdminOrdersTab({
               <label
                 htmlFor="admin-bkash-number"
                 className="flex items-center gap-2 text-sm font-medium text-slate-700"
-                title="Customers send bKash payments to this number at checkout"
+                title={to.bkashNumberHint}
               >
                 <Smartphone className="h-4 w-4 text-pink-600" />
-                bKash number
+                {to.bkashNumber}
               </label>
               <input
                 id="admin-bkash-number"
@@ -217,7 +222,7 @@ export function AdminOrdersTab({
                 type="submit"
                 className="rounded-lg bg-slate-900 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-slate-800 cursor-pointer"
               >
-                Save
+                {tc.save}
               </button>
             </form>
           ) : (
@@ -228,10 +233,10 @@ export function AdminOrdersTab({
             type="button"
             onClick={onRefreshOrders}
             className="inline-flex items-center gap-2 self-start rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-2xs transition hover:bg-slate-50 hover:text-slate-900 cursor-pointer sm:self-auto"
-            title="Reload orders and customers from the database"
+            title={to.refreshHint}
           >
             <RefreshCw className="h-4 w-4 text-slate-500" />
-            Refresh
+            {t.admin.ordersTab.refresh}
           </button>
         </div>
 
@@ -274,7 +279,7 @@ export function AdminOrdersTab({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search order #, phone, name, TrxID…"
+                  placeholder={to.search}
                   className="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
                 />
               </div>
@@ -284,9 +289,9 @@ export function AdminOrdersTab({
             {filteredOrders.length === 0 ? (
               <div className="py-14 text-center text-slate-500">
                 <ShoppingBag className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-                <div className="text-sm font-bold text-slate-800">No orders found</div>
+                <div className="text-sm font-bold text-slate-800">{to.empty}</div>
                 <div className="text-xs text-slate-500 mt-1">
-                  Try clearing your search query or switching your status filter.
+                  {t.admin.ordersTab.noOrdersSub}
                 </div>
               </div>
             ) : (
@@ -307,13 +312,13 @@ export function AdminOrdersTab({
                   </colgroup>
                   <thead className="sticky top-0 z-10 bg-slate-50 border-b border-slate-200 text-slate-600 uppercase font-bold text-[10px] tracking-wider">
                     <tr>
-                      <th className="py-3 px-3.5">Order Ref &amp; Date</th>
-                      <th className="py-3 px-3.5">Customer Details</th>
-                      <th className="py-3 px-3.5">Items</th>
-                      <th className="py-3 px-3.5">Total</th>
-                      <th className="py-3 px-3.5">Payment &amp; TrxID</th>
-                      <th className="py-3 px-3.5">Courier &amp; Tracking</th>
-                      <th className="sticky right-0 z-20 bg-slate-50 py-3 px-3.5 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)]">Fulfillment Status</th>
+                      <th className="py-3 px-3.5">{t.admin.ordersTab.colRef}</th>
+                      <th className="py-3 px-3.5">{t.admin.ordersTab.colCustomer}</th>
+                      <th className="py-3 px-3.5">{t.admin.ordersTab.colItems}</th>
+                      <th className="py-3 px-3.5">{t.admin.ordersTab.colTotal}</th>
+                      <th className="py-3 px-3.5">{t.admin.ordersTab.colPayment}</th>
+                      <th className="py-3 px-3.5">{t.admin.ordersTab.colCourier}</th>
+                      <th className="sticky right-0 z-20 bg-slate-50 py-3 px-3.5 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)]">{t.admin.ordersTab.colStatus}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
@@ -333,13 +338,13 @@ export function AdminOrdersTab({
                               <button
                                 type="button"
                                 onClick={() => setDetailsOrderId(o.id)}
-                                title="View full order details"
+                                title={to.viewDetails}
                                 className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold text-slate-900 transition hover:border-slate-400 hover:bg-white cursor-pointer"
                               >
                                 <span className="truncate">{o.orderNumber}</span>
                                 <PanelRightOpen className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                               </button>
-                              {sourceBadge(o)}
+                              {sourceBadge(o, t)}
                               <span className="text-[11px] font-medium text-slate-500">
                                 {formatOrderDate(o.createdAt)}
                               </span>
@@ -353,7 +358,7 @@ export function AdminOrdersTab({
                                 className="truncate text-sm font-bold text-slate-900"
                                 title={o.customer.fullName}
                               >
-                                {o.customer.fullName || 'Guest Customer'}
+                                {o.customer.fullName || tc.guestCustomer}
                               </div>
                               {phone && (
                                 <div className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 font-mono text-xs font-semibold text-emerald-800">
@@ -370,7 +375,7 @@ export function AdminOrdersTab({
                                 </p>
                               )}
                               <div className="flex flex-wrap items-center gap-1.5">
-                                {zoneBadge(o)}
+                                {zoneBadge(o, t)}
                               </div>
                               {o.customer.notes && (
                                 <p
@@ -399,10 +404,10 @@ export function AdminOrdersTab({
                                         onZoomImage?.({
                                           src: it.product.imageUrl!,
                                           title: it.product.name,
-                                          subtitle: `Qty: ${it.quantity} • ৳${it.product.priceBDT}`,
+                                          subtitle: fill(to.qtyPrice, { qty: it.quantity, price: it.product.priceBDT }),
                                         })
                                       }
-                                      aria-label={`Zoom ${it.product.name}`}
+                                      aria-label={fill(to.zoom, { name: it.product.name })}
                                       className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-white cursor-zoom-in"
                                     >
                                       <SafeImage
@@ -430,7 +435,7 @@ export function AdminOrdersTab({
                             </ul>
                             {hiddenItems > 0 && (
                               <div className="mt-1.5 pl-1 text-[11px] font-medium text-slate-500">
-                                +{hiddenItems} more item{hiddenItems > 1 ? 's' : ''}
+                                {fill(to.moreItems, { n: hiddenItems })}
                               </div>
                             )}
                           </td>
@@ -441,7 +446,7 @@ export function AdminOrdersTab({
                               {formatBDT(o.total)}
                             </div>
                             <div className="mt-0.5 font-mono text-[11px] font-medium text-slate-500">
-                              Fee {formatBDT(o.deliveryFee)}
+                              {fill(to.fee, { amount: formatBDT(o.deliveryFee) })}
                             </div>
                           </td>
 
@@ -454,7 +459,7 @@ export function AdminOrdersTab({
                                 onChange={(e) =>
                                   onPaymentStatusChange(o.id, e.target.value as PaymentStatus)
                                 }
-                                aria-label={`Payment status for ${o.orderNumber}`}
+                                aria-label={fill(to.paymentStatusFor, { num: o.orderNumber })}
                                 className={`w-full rounded-lg border px-2 py-1 text-xs font-bold transition cursor-pointer ${
                                   o.paymentStatus === 'verified'
                                     ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
@@ -463,14 +468,14 @@ export function AdminOrdersTab({
                                     : 'bg-amber-50 border-amber-300 text-amber-900'
                                 }`}
                               >
-                                <option value="pending" className="bg-white text-amber-900">Pending</option>
-                                <option value="verified" className="bg-white text-emerald-900">Verified ✓</option>
-                                <option value="failed" className="bg-white text-rose-900">Failed ✗</option>
+                                <option value="pending" className="bg-white text-amber-900">{tc.payPending}</option>
+                                <option value="verified" className="bg-white text-emerald-900">{tc.payVerified} ✓</option>
+                                <option value="failed" className="bg-white text-rose-900">{tc.payFailed} ✗</option>
                               </select>
                               {senderNumber && (
                                 <div
                                   className="flex items-center gap-1 text-[11px] text-slate-600"
-                                  title="bKash sender number"
+                                  title={to.senderNumber}
                                 >
                                   <Smartphone className="h-3 w-3 shrink-0 text-pink-600" />
                                   <span className="truncate font-mono">{senderNumber}</span>
@@ -478,14 +483,14 @@ export function AdminOrdersTab({
                               )}
                               {o.trxId && (
                                 <div className="flex min-w-0 items-center gap-1 rounded-md border border-slate-200 bg-slate-50 py-0.5 pl-2 pr-1">
-                                  <span className="shrink-0 text-[10px] font-semibold uppercase text-slate-500">Trx</span>
+                                  <span className="shrink-0 text-[10px] font-semibold uppercase text-slate-500">{to.trx}</span>
                                   <span
                                     className="min-w-0 flex-1 truncate font-mono text-[11px] font-bold text-slate-900"
                                     title={o.trxId}
                                   >
                                     {o.trxId}
                                   </span>
-                                  <CopyButton value={o.trxId} label="Copy TrxID" />
+                                  <CopyButton value={o.trxId} label={tc.copyTrx} />
                                 </div>
                               )}
                             </div>
@@ -496,7 +501,7 @@ export function AdminOrdersTab({
                             {o.trackingNumber ? (
                               <div className="space-y-1">
                                 <div className="truncate text-xs font-bold text-slate-900" title={o.courierName}>
-                                  {o.courierName || 'Courier'}
+                                  {o.courierName || tc.courier}
                                 </div>
                                 <div
                                   className="truncate rounded-md border border-indigo-200 bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-bold text-indigo-900"
@@ -513,7 +518,7 @@ export function AdminOrdersTab({
                                       className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
                                     >
                                       <ExternalLink className="h-3 w-3" />
-                                      Track
+                                      {to.track}
                                     </a>
                                   )}
                                   <button
@@ -521,7 +526,7 @@ export function AdminOrdersTab({
                                     onClick={() => openTrackingModal(o)}
                                     className="text-[11px] font-medium text-slate-500 hover:text-slate-900 hover:underline cursor-pointer"
                                   >
-                                    Edit
+                                    {tc.edit}
                                   </button>
                                 </div>
                               </div>
@@ -532,7 +537,7 @@ export function AdminOrdersTab({
                                 className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 cursor-pointer"
                               >
                                 <Truck className="h-3.5 w-3.5" />
-                                Add courier
+                                {to.addCourier}
                               </button>
                             )}
                           </td>
@@ -544,7 +549,7 @@ export function AdminOrdersTab({
                               onChange={(e) =>
                                 onOrderStatusChange(o.id, e.target.value as OrderStatus)
                               }
-                              aria-label={`Fulfillment status for ${o.orderNumber}`}
+                              aria-label={fill(to.statusFor, { num: o.orderNumber })}
                               className={`w-full rounded-lg border px-2.5 py-1.5 text-xs font-bold transition cursor-pointer ${
                                 o.status === 'delivered'
                                   ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
@@ -557,11 +562,11 @@ export function AdminOrdersTab({
                                   : 'bg-amber-50 border-amber-300 text-amber-900'
                               }`}
                             >
-                              <option value="pending" className="bg-white text-amber-900">Pending</option>
-                              <option value="confirmed" className="bg-white text-indigo-900">Confirmed</option>
-                              <option value="dispatched" className="bg-white text-sky-900">Dispatched</option>
-                              <option value="delivered" className="bg-white text-emerald-900">Delivered</option>
-                              <option value="cancelled" className="bg-white text-rose-900">Cancelled</option>
+                              <option value="pending" className="bg-white text-amber-900">{tc.statusPending}</option>
+                              <option value="confirmed" className="bg-white text-indigo-900">{tc.statusConfirmed}</option>
+                              <option value="dispatched" className="bg-white text-sky-900">{tc.statusDispatched}</option>
+                              <option value="delivered" className="bg-white text-emerald-900">{tc.statusDelivered}</option>
+                              <option value="cancelled" className="bg-white text-rose-900">{tc.statusCancelled}</option>
                             </select>
                           </td>
                         </tr>

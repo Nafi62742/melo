@@ -8,6 +8,7 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
+import { useI18n } from '@/core/i18n/i18n.context';
 import {
   ChevronDown,
   ExternalLink,
@@ -67,6 +68,8 @@ interface AdminShellProps<K extends string> {
   description?: string;
   /** Buttons shown on the right of the top bar. */
   actions?: React.ReactNode;
+  /** Extra controls in the sidebar's account area, shown on small phones only (e.g. language). */
+  menuExtras?: React.ReactNode;
   /**
    * Table pages: on large screens the page fills the window and does not scroll; the page's own
    * table area (marked with `flex-1 min-h-0 overflow-auto`) scrolls instead.
@@ -157,12 +160,14 @@ export function AdminShell<K extends string>({
   title,
   description,
   actions,
+  menuExtras,
   fill = false,
   adminEmail,
   onSignOut,
   labels,
   children,
 }: AdminShellProps<K>) {
+  const { t } = useI18n();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(() => readStoredBoolean(SIDEBAR_COLLAPSED_KEY));
   const [closedGroups, setClosedGroups] = useState<string[]>(() => readStoredList(CLOSED_GROUPS_KEY));
@@ -330,7 +335,7 @@ export function AdminShell<K extends string>({
         className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-[transform,width] duration-200 lg:translate-x-0 ${c('lg:w-[76px]')} ${
           isMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
         }`}
-        aria-label="Admin navigation"
+        aria-label={t.admin.shell.navLabel}
       >
         {/* Brand */}
         <div
@@ -348,7 +353,7 @@ export function AdminShell<K extends string>({
             </div>
             <div className={`leading-tight ${c('lg:hidden')}`}>
               <div className="text-sm font-semibold tracking-[0.18em] text-slate-900">MELO</div>
-              <div className="text-[11px] text-slate-500">Admin</div>
+              <div className="text-[11px] text-slate-500">{t.admin.shell.admin}</div>
             </div>
           </div>
           <button
@@ -439,6 +444,8 @@ export function AdminShell<K extends string>({
             </div>
           </div>
 
+          {menuExtras && <div className="sm:hidden">{menuExtras}</div>}
+
           <Link
             href="/"
             target="_blank"
@@ -485,9 +492,9 @@ export function AdminShell<K extends string>({
             type="button"
             onClick={toggleCollapsed}
             className="-ml-2 hidden rounded-lg p-2 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 lg:inline-flex cursor-pointer"
-            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-label={isCollapsed ? t.admin.shell.expandSidebar : t.admin.shell.collapseSidebar}
             aria-pressed={isCollapsed}
-            title={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={isCollapsed ? t.admin.shell.expandSidebar : t.admin.shell.collapseSidebar}
           >
             {isCollapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
           </button>

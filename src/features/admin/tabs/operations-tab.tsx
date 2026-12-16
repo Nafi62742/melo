@@ -17,6 +17,7 @@ import {
   CheckCircle,
 } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { adminTheme } from '../admin.palette';
 
 /** Tracked supplier/product sourcing entry saved in `localStorage`. */
@@ -171,6 +172,28 @@ const DEFAULT_NOTES = `MELO BUSINESS STRATEGY & OPERATIONS NOTES
 /** Local-only operations workspace managing sourcing, expenses, tasks, and strategy notes. */
 export function AdminOperationsTab() {
   const { t } = useI18n();
+  const to = t.admin.ops;
+  const sourcingCategoryLabel: Record<SourcingItem['category'], string> = {
+    gadgets: to.catGadgets,
+    toys: to.catToys,
+    jewellery: to.catJewellery,
+    packaging: to.catPackaging,
+  };
+  const sourcingStatusLabel: Record<SourcingItem['status'], string> = {
+    researching: to.stResearching,
+    sample_ordered: to.stSample,
+    bulk_ordered: to.stBulk,
+    in_transit: to.stTransit,
+    received: to.stReceived,
+  };
+  const expenseCategoryLabel: Record<BusinessExpense['category'], string> = {
+    packaging: to.expPackaging,
+    courier_deposit: to.expCourier,
+    marketing: to.expMarketing,
+    logistics: to.expLogistics,
+    other: to.expOther,
+  };
+  const priorityLabel: Record<BusinessTask['priority'], string> = { high: to.high, medium: to.medium, low: to.low };
   const [subTab, setSubTab] = useState<'sourcing' | 'expenses' | 'tasks' | 'notes'>('sourcing');
 
   // Sourcing State
@@ -274,7 +297,7 @@ export function AdminOperationsTab() {
       id: `src-${Date.now()}`,
       name: newSrcName.trim(),
       category: newSrcCat,
-      supplier: newSrcSupplier.trim() || 'Unknown Supplier',
+      supplier: newSrcSupplier.trim() || to.unknownSupplier,
       unitCostCNY: Number(newSrcCny) || 0,
       estLandedBDT: Number(newSrcBdt) || 0,
       moq: Number(newSrcMoq) || 1,
@@ -339,13 +362,13 @@ export function AdminOperationsTab() {
   };
 
   const deleteSourcingItem = (id: string) => {
-    if (confirm('Delete this sourcing item?')) {
+    if (confirm(to.deleteSourcingConfirm)) {
       setSourcingItems(sourcingItems.filter((i) => i.id !== id));
     }
   };
 
   const deleteExpense = (id: string) => {
-    if (confirm('Delete this expense entry?')) {
+    if (confirm(to.deleteExpenseConfirm)) {
       setExpenses(expenses.filter((e) => e.id !== id));
     }
   };
@@ -462,17 +485,17 @@ export function AdminOperationsTab() {
               className="bg-white border border-slate-900 p-4 space-y-3 rounded-xl shadow-xs"
             >
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                New Sourced Item Record
+                {to.newSourced}
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                    Product / Item Name *
+                    {to.itemName}
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Robot Desktop Fidget Toy"
+                    placeholder={to.itemPlaceholder}
                     value={newSrcName}
                     onChange={(e) => setNewSrcName(e.target.value)}
                     className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
@@ -480,26 +503,26 @@ export function AdminOperationsTab() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                    Vertical / Category
+                    {to.vertical}
                   </label>
                   <select
                     value={newSrcCat}
                     onChange={(e) => setNewSrcCat(e.target.value as SourcingItem['category'])}
                     className="w-full border border-slate-200 bg-white px-3 py-2 text-xs rounded-lg"
                   >
-                    <option value="gadgets">Gadgets &amp; Desk Tech</option>
-                    <option value="toys">Toys &amp; Collectibles</option>
-                    <option value="jewellery">French Jewellery &amp; Clips</option>
-                    <option value="packaging">Packaging &amp; Pouches</option>
+                    <option value="gadgets">{to.catGadgets}</option>
+                    <option value="toys">{to.catToys}</option>
+                    <option value="jewellery">{to.catJewellery}</option>
+                    <option value="packaging">{to.catPackaging}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                    Supplier / Source
+                    {to.supplierSource}
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. 1688 Factory / Shenzhen"
+                    placeholder={to.supplierPlaceholder}
                     value={newSrcSupplier}
                     onChange={(e) => setNewSrcSupplier(e.target.value)}
                     className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
@@ -507,7 +530,7 @@ export function AdminOperationsTab() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                    Unit Cost (CNY)
+                    {to.unitCostCny}
                   </label>
                   <input
                     type="number"
@@ -520,7 +543,7 @@ export function AdminOperationsTab() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                    Est. Landed Cost (BDT)
+                    {to.landedBdt}
                   </label>
                   <input
                     type="number"
@@ -532,12 +555,12 @@ export function AdminOperationsTab() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                    MOQ &amp; Status
+                    {to.moqStatus}
                   </label>
                   <div className="flex gap-2">
                     <input
                       type="number"
-                      placeholder="MOQ"
+                      placeholder={to.moq}
                       value={newSrcMoq}
                       onChange={(e) => setNewSrcMoq(e.target.value)}
                       className="w-20 border border-slate-200 px-3 py-2 text-xs rounded-lg"
@@ -547,22 +570,22 @@ export function AdminOperationsTab() {
                       onChange={(e) => setNewSrcStatus(e.target.value as SourcingItem['status'])}
                       className="flex-1 border border-slate-200 bg-white px-2 py-2 text-xs rounded-lg"
                     >
-                      <option value="researching">Researching</option>
-                      <option value="sample_ordered">Sample Ordered</option>
-                      <option value="bulk_ordered">Bulk Ordered</option>
-                      <option value="in_transit">In Transit</option>
-                      <option value="received">Received / In Stock</option>
+                      <option value="researching">{to.stResearching}</option>
+                      <option value="sample_ordered">{to.stSample}</option>
+                      <option value="bulk_ordered">{to.stBulk}</option>
+                      <option value="in_transit">{to.stTransit}</option>
+                      <option value="received">{to.stReceived}</option>
                     </select>
                   </div>
                 </div>
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                  Notes / Supplier Specs
+                  {to.notesSpecs}
                 </label>
                 <input
                   type="text"
-                  placeholder="e.g. Needs USB-C charging cable, test packaging size..."
+                  placeholder={to.notesPlaceholder}
                   value={newSrcNotes}
                   onChange={(e) => setNewSrcNotes(e.target.value)}
                   className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
@@ -591,14 +614,14 @@ export function AdminOperationsTab() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="py-3 px-4">Item &amp; Vertical</th>
-                  <th className="py-3 px-4">Supplier</th>
-                  <th className="py-3 px-4">Unit Cost</th>
-                  <th className="py-3 px-4">Est. Landed (BDT)</th>
-                  <th className="py-3 px-4">MOQ</th>
-                  <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Notes</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{to.colItem}</th>
+                  <th className="py-3 px-4">{to.colSupplier}</th>
+                  <th className="py-3 px-4">{to.colUnitCost}</th>
+                  <th className="py-3 px-4">{to.colLanded}</th>
+                  <th className="py-3 px-4">{to.moq}</th>
+                  <th className="py-3 px-4">{t.admin.common.status}</th>
+                  <th className="py-3 px-4">{t.admin.common.notes}</th>
+                  <th className="py-3 px-4 text-right">{t.admin.common.actions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -607,14 +630,14 @@ export function AdminOperationsTab() {
                     <td className="py-3.5 px-4">
                       <div className="font-semibold text-slate-900">{item.name}</div>
                       <span className="inline-block mt-0.5 text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 bg-stone-100 text-slate-500">
-                        {item.category}
+                        {sourcingCategoryLabel[item.category]}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-slate-500">
                       {item.supplier}
                       {item.trackingNumber && (
                         <div className="text-[10px] font-mono text-slate-700">
-                          Trk: {item.trackingNumber}
+                          {fill(to.trk, { n: item.trackingNumber })}
                         </div>
                       )}
                     </td>
@@ -624,7 +647,7 @@ export function AdminOperationsTab() {
                     <td className="py-3.5 px-4 font-mono font-semibold text-slate-700">
                       ৳{item.estLandedBDT}
                     </td>
-                    <td className="py-3.5 px-4 text-slate-500">{item.moq} pcs</td>
+                    <td className="py-3.5 px-4 text-slate-500">{item.moq} {t.admin.common.pcs}</td>
                     <td className="py-3.5 px-4">
                       <span
                         className={`inline-block px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-sm ${
@@ -637,7 +660,7 @@ export function AdminOperationsTab() {
                             : 'bg-stone-100 text-stone-700'
                         }`}
                       >
-                        {item.status.replace('_', ' ')}
+                        {sourcingStatusLabel[item.status]}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-slate-500 max-w-xs wrap-anywhere">
@@ -648,7 +671,7 @@ export function AdminOperationsTab() {
                         type="button"
                         onClick={() => deleteSourcingItem(item.id)}
                         className="text-stone-400 hover:text-red-700 transition p-1"
-                        title="Delete record"
+                        title={to.deleteRecord}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -692,17 +715,17 @@ export function AdminOperationsTab() {
               className="bg-white border border-slate-900 p-4 space-y-3 rounded-xl shadow-xs"
             >
               <h4 className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                Record Business Overhead Expense
+                {to.recordExpense}
               </h4>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                    Expense Title *
+                    {to.expenseTitle}
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder="e.g. Courier advance balance"
+                    placeholder={to.expensePlaceholder}
                     value={newExpTitle}
                     onChange={(e) => setNewExpTitle(e.target.value)}
                     className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
@@ -710,23 +733,23 @@ export function AdminOperationsTab() {
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                    Category
+                    {t.admin.common.category}
                   </label>
                   <select
                     value={newExpCat}
                     onChange={(e) => setNewExpCat(e.target.value as BusinessExpense['category'])}
                     className="w-full border border-slate-200 bg-white px-3 py-2 text-xs rounded-lg"
                   >
-                    <option value="packaging">Packaging &amp; Boxes</option>
-                    <option value="courier_deposit">Courier COD Advance</option>
-                    <option value="marketing">Social Media Ads &amp; Marketing</option>
-                    <option value="logistics">Air / Sea Freight &amp; Customs</option>
-                    <option value="other">General Office / Studio Overhead</option>
+                    <option value="packaging">{to.expPackaging}</option>
+                    <option value="courier_deposit">{to.expCourier}</option>
+                    <option value="marketing">{to.expMarketing}</option>
+                    <option value="logistics">{to.expLogistics}</option>
+                    <option value="other">{to.expOther}</option>
                   </select>
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                    Amount (BDT) *
+                    {to.amountReq}
                   </label>
                   <input
                     type="number"
@@ -740,11 +763,11 @@ export function AdminOperationsTab() {
               </div>
               <div>
                 <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-                  Notes
+                  {t.admin.common.notes}
                 </label>
                 <input
                   type="text"
-                  placeholder="Receipt number or details..."
+                  placeholder={to.receiptPlaceholder}
                   value={newExpNotes}
                   onChange={(e) => setNewExpNotes(e.target.value)}
                   className="w-full border border-slate-200 px-3 py-2 text-xs rounded-lg"
@@ -773,12 +796,12 @@ export function AdminOperationsTab() {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4">Expense Title</th>
-                  <th className="py-3 px-4">Category</th>
-                  <th className="py-3 px-4">Amount (BDT)</th>
-                  <th className="py-3 px-4">Notes</th>
-                  <th className="py-3 px-4 text-right">Actions</th>
+                  <th className="py-3 px-4">{t.admin.common.date}</th>
+                  <th className="py-3 px-4">{to.colExpenseTitle}</th>
+                  <th className="py-3 px-4">{t.admin.common.category}</th>
+                  <th className="py-3 px-4">{to.amount}</th>
+                  <th className="py-3 px-4">{t.admin.common.notes}</th>
+                  <th className="py-3 px-4 text-right">{t.admin.common.actions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -788,7 +811,7 @@ export function AdminOperationsTab() {
                     <td className="py-3.5 px-4 font-semibold text-slate-900">{exp.title}</td>
                     <td className="py-3.5 px-4">
                       <span className="inline-block text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 bg-stone-100 text-slate-500 rounded">
-                        {exp.category.replace('_', ' ')}
+                        {expenseCategoryLabel[exp.category]}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 font-mono font-bold text-slate-900">
@@ -800,7 +823,7 @@ export function AdminOperationsTab() {
                         type="button"
                         onClick={() => deleteExpense(exp.id)}
                         className="text-stone-400 hover:text-red-700 transition p-1 rounded-full hover:bg-red-50 cursor-pointer"
-                        title="Delete expense"
+                        title={to.deleteExpense}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -839,9 +862,9 @@ export function AdminOperationsTab() {
               onChange={(e) => setNewTaskPriority(e.target.value as BusinessTask['priority'])}
               className="border border-slate-200 bg-white px-3 py-2 text-xs rounded-lg"
             >
-              <option value="high">High Priority</option>
-              <option value="medium">Medium Priority</option>
-              <option value="low">Low Priority</option>
+              <option value="high">{to.prHigh}</option>
+              <option value="medium">{to.prMedium}</option>
+              <option value="low">{to.prLow}</option>
             </select>
             <button
               type="submit"
@@ -883,7 +906,7 @@ export function AdminOperationsTab() {
                         : 'bg-stone-100 text-stone-600'
                     }`}
                   >
-                    {task.priority}
+                    {priorityLabel[task.priority]}
                   </span>
                 </div>
                 <button

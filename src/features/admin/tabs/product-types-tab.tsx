@@ -10,6 +10,7 @@ import { Product } from '@/core/models/product.model';
 import { ProductType } from '@/core/models/product-type.model';
 import { X, Layers, Plus } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { adminTheme } from '../admin.palette';
 
 interface AdminProductTypesTabProps {
@@ -81,8 +82,8 @@ export function AdminProductTypesTab({
                     type="button"
                     onClick={() => onDeleteProductType(pt)}
                     className={`${btn.icon} hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600`}
-                    title={`Remove unused type ${pt.name}`}
-                    aria-label={`Remove unused type ${pt.name}`}
+                    title={fill(t.admin.aria.removeUnusedType, { name: pt.name })}
+                    aria-label={fill(t.admin.aria.removeUnusedType, { name: pt.name })}
                   >
                     <X className="h-4 w-4" />
                   </button>
@@ -118,7 +119,7 @@ export function AdminProductTypesTab({
           />
           <button type="submit" className={`${btn.primary} sm:col-span-3`}>
             <Plus className="h-4 w-4" />
-            <span>Add product type</span>
+            <span>{t.admin.typesExtra.add}</span>
           </button>
         </form>
       </section>

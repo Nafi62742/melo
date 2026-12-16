@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { Lock, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
 import { adminTheme } from '../admin.palette';
+import { AdminLanguageToggle } from './admin-language-toggle';
 
 interface AdminLoginProps {
   loginId: string;
@@ -42,6 +43,9 @@ export function AdminLogin({
           <div className="leading-tight">
             <div className="text-sm font-semibold text-slate-900">MELO</div>
             <div className="text-xs text-slate-500">{t.admin.login.protectedArea}</div>
+          </div>
+          <div className="ml-auto">
+            <AdminLanguageToggle />
           </div>
         </div>
 

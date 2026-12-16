@@ -13,6 +13,7 @@ import { AdminZoomImage } from '../modals/image-zoom-modal';
 import { adminTheme } from '../admin.palette';
 import { Star, Minus, Plus, Pencil, Trash2, Search, X, PackageOpen, Lock, Check, Undo2 } from 'lucide-react';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 
 /** Stock/visibility filter chip values for the products list. */
 export type StockFilterType = 'all' | 'in_stock' | 'low_stock' | 'sold_out' | 'featured';
@@ -91,11 +92,12 @@ const FROZEN_RIGHT = 'sticky right-0 shadow-[-8px_0_8px_-8px_rgba(15,23,42,0.15)
 /* ---------- Small building blocks shared by the table and the mobile cards ---------- */
 
 function StockBadge({ stock }: { stock: number }) {
+  const tp = useI18n().t.admin.products;
   if (stock <= 0) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2 py-0.5 text-xs font-medium text-rose-700 ring-1 ring-inset ring-rose-200">
         <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
-        Sold out
+        {tp.badgeSoldOut}
       </span>
     );
   }
@@ -103,19 +105,20 @@ function StockBadge({ stock }: { stock: number }) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700 ring-1 ring-inset ring-amber-200">
         <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-        Low
+        {tp.badgeLow}
       </span>
     );
   }
   return (
     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-inset ring-emerald-200">
       <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-      In stock
+      {tp.badgeInStock}
     </span>
   );
 }
 
 function StockStepper({ product, onStockDelta }: { product: Product; onStockDelta: (id: string, delta: number) => void }) {
+  const ta = useI18n().t.admin.aria;
   return (
     <div className="inline-flex h-8 items-center overflow-hidden rounded-lg border border-slate-200 bg-white shadow-2xs">
       <button
@@ -123,7 +126,7 @@ function StockStepper({ product, onStockDelta }: { product: Product; onStockDelt
         onClick={() => onStockDelta(product.id, -1)}
         disabled={product.stock <= 0}
         className="flex h-full w-8 items-center justify-center text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30 cursor-pointer"
-        aria-label={`Decrease stock of ${product.name}`}
+        aria-label={fill(ta.decreaseStock, { name: product.name })}
       >
         <Minus className="h-3.5 w-3.5" />
       </button>
@@ -134,7 +137,7 @@ function StockStepper({ product, onStockDelta }: { product: Product; onStockDelt
         type="button"
         onClick={() => onStockDelta(product.id, 1)}
         className="flex h-full w-8 items-center justify-center text-slate-500 transition hover:bg-slate-50 hover:text-slate-900 cursor-pointer"
-        aria-label={`Increase stock of ${product.name}`}
+        aria-label={fill(ta.increaseStock, { name: product.name })}
       >
         <Plus className="h-3.5 w-3.5" />
       </button>
@@ -151,6 +154,7 @@ function QuickStockActions({
   handlers: RowHandlers;
   labels: ProductLabels;
 }) {
+  const tp = useI18n().t.admin.products;
   const base =
     'inline-flex h-8 items-center whitespace-nowrap rounded-lg px-2.5 text-xs font-medium transition cursor-pointer';
   if (product.stock <= 0) {
@@ -159,7 +163,7 @@ function QuickStockActions({
         type="button"
         onClick={() => handlers.onQuickRestock(product, 3)}
         className={`${base} bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-200 hover:bg-emerald-100`}
-        title="Quickly restock +3 units"
+        title={tp.restockHint}
       >
         {labels.restock3}
       </button>
@@ -171,7 +175,7 @@ function QuickStockActions({
         type="button"
         onClick={() => handlers.onMarkOneSold(product)}
         className={`${base} text-slate-700 ring-1 ring-inset ring-slate-200 hover:bg-slate-50 hover:text-slate-900`}
-        title="Deduct 1 unit sold via WhatsApp / Messenger / offline"
+        title={tp.soldOneHint}
       >
         {labels.soldOne}
       </button>
@@ -179,7 +183,7 @@ function QuickStockActions({
         type="button"
         onClick={() => handlers.onMarkSoldOut(product)}
         className={`${base} text-rose-600 ring-1 ring-inset ring-rose-200 hover:bg-rose-50 hover:text-rose-700`}
-        title="Set stock to 0 (shows as out of stock on the storefront)"
+        title={tp.soldOutHint}
       >
         {labels.soldOutBtn}
       </button>
@@ -188,6 +192,7 @@ function QuickStockActions({
 }
 
 function RowActions({ product, handlers, labels }: { product: Product; handlers: RowHandlers; labels: ProductLabels }) {
+  const ta = useI18n().t.admin.aria;
   return (
     <div className="inline-flex items-center gap-1.5">
       <button
@@ -203,8 +208,8 @@ function RowActions({ product, handlers, labels }: { product: Product; handlers:
         type="button"
         onClick={() => handlers.onDeleteProduct(product)}
         className={`${adminTheme.button.icon} hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600`}
-        aria-label={`Delete ${product.name}`}
-        title={`Delete ${product.name}`}
+        aria-label={fill(ta.deleteName, { name: product.name })}
+        title={fill(ta.deleteName, { name: product.name })}
       >
         <Trash2 className="h-3.5 w-3.5" />
       </button>
@@ -213,6 +218,7 @@ function RowActions({ product, handlers, labels }: { product: Product; handlers:
 }
 
 function ProductThumb({ product, onZoomImage, size }: { product: Product; onZoomImage: RowHandlers['onZoomImage']; size: 'sm' | 'md' }) {
+  const tp = useI18n().t.admin.products;
   return (
     <button
       type="button"
@@ -226,8 +232,8 @@ function ProductThumb({ product, onZoomImage, size }: { product: Product; onZoom
       className={`relative shrink-0 overflow-hidden rounded-md bg-slate-100 ring-1 ring-slate-200 transition hover:ring-slate-400 cursor-zoom-in ${
         size === 'sm' ? 'h-12 w-10' : 'h-16 w-14'
       }`}
-      title="View larger image"
-      aria-label={`View larger image of ${product.name}`}
+      title={tp.viewLarger}
+      aria-label={fill(tp.viewLargerOf, { name: product.name })}
     >
       <SafeImage src={product.imageUrl} alt="" fill unoptimized sizes="56px" className="object-cover" />
     </button>
@@ -235,12 +241,13 @@ function ProductThumb({ product, onZoomImage, size }: { product: Product; onZoom
 }
 
 function FeaturedToggle({ product, onToggleFeatured }: { product: Product; onToggleFeatured: RowHandlers['onToggleFeatured'] }) {
+  const tp = useI18n().t.admin.products;
   return (
     <button
       type="button"
       onClick={() => onToggleFeatured(product)}
-      title={product.isFeatured ? 'Featured on storefront (click to unfeature)' : 'Feature on storefront'}
-      aria-label={product.isFeatured ? `Unfeature ${product.name}` : `Feature ${product.name}`}
+      title={product.isFeatured ? tp.featuredHint : tp.featureHint}
+      aria-label={fill(product.isFeatured ? tp.unfeatureName : tp.featureName, { name: product.name })}
       aria-pressed={Boolean(product.isFeatured)}
       className="-m-1 shrink-0 rounded-md p-1 transition hover:bg-amber-50 cursor-pointer"
     >
@@ -254,10 +261,11 @@ function FeaturedToggle({ product, onToggleFeatured }: { product: Product; onTog
 }
 
 function ProfitLine({ profit }: { profit: number }) {
+  const { t } = useI18n();
   return (
     <span className={`text-xs font-medium tabular-nums ${profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
       {profit >= 0 ? '+' : '−'}
-      {formatTaka(Math.abs(profit))} / pc
+      {formatTaka(Math.abs(profit))} {t.admin.common.perPiece}
     </span>
   );
 }
@@ -412,9 +420,10 @@ function ReadOnlyHeading({ label, readOnly, hint }: { label: string; readOnly: s
 }
 
 function ReadOnlyStock({ stock, hint }: { stock: number; hint: string }) {
+  const { t } = useI18n();
   return (
     <div className="inline-flex items-center gap-2" title={hint}>
-      <span className="min-w-[2.25rem] text-sm font-semibold tabular-nums text-slate-700">{stock} pcs</span>
+      <span className="min-w-[2.25rem] text-sm font-semibold tabular-nums text-slate-700">{stock} {t.admin.common.pcs}</span>
       <StockBadge stock={stock} />
     </div>
   );
@@ -624,7 +633,7 @@ export function AdminProductsTab({
                 type="button"
                 onClick={() => onChangeSearchQuery('')}
                 className="rounded p-0.5 text-slate-400 hover:text-slate-700 cursor-pointer"
-                aria-label="Clear search"
+                aria-label={t.admin.products.clearSearch}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -692,7 +701,7 @@ export function AdminProductsTab({
           </div>
           <div className="ml-auto flex items-center gap-3 text-xs text-slate-500">
             <span>
-              Showing <span className="font-medium text-slate-700">{filteredProducts.length}</span> of {products.length}
+              {fill(t.admin.products.showingOf, { shown: filteredProducts.length, total: products.length })}
             </span>
             {hasActiveFilters && (
               <button
@@ -704,7 +713,7 @@ export function AdminProductsTab({
                 }}
                 className="font-medium text-slate-700 underline-offset-2 hover:text-slate-900 hover:underline cursor-pointer"
               >
-                Clear filters
+                {t.admin.products.clearFilters}
               </button>
             )}
           </div>
@@ -780,7 +789,7 @@ export function AdminProductsTab({
                         <>
                           <td className="px-2 py-2.5 align-top">
                             {inputs.cost}
-                            <div className="mt-1 text-[11px] tabular-nums text-slate-500" title={`Minimum sell price ${formatTaka(minSell)}`}>
+                            <div className="mt-1 text-[11px] tabular-nums text-slate-500" title={fill(t.admin.products.minSellHint, { amount: formatTaka(minSell) })}>
                               {labels.landed} {formatTaka(landed)}
                             </div>
                           </td>
@@ -788,12 +797,12 @@ export function AdminProductsTab({
                           <td className="px-2 py-2.5 align-top">
                             {inputs.original}
                             {discount > 0 && (
-                              <div className="mt-1 text-[11px] font-medium text-emerald-600">{discount}% off</div>
+                              <div className="mt-1 text-[11px] font-medium text-emerald-600">{fill(t.admin.products.percentOff, { n: discount })}</div>
                             )}
                           </td>
                           <td className="whitespace-nowrap px-2.5 py-2.5">
                             <ProfitLine profit={profit} />
-                            <div className="mt-0.5 text-[11px] tabular-nums text-slate-400">min {formatTaka(minSell)}</div>
+                            <div className="mt-0.5 text-[11px] tabular-nums text-slate-400">{fill(t.admin.products.minPrice, { amount: formatTaka(minSell) })}</div>
                           </td>
                           <td className="whitespace-nowrap bg-slate-50/60 px-2.5 py-2.5">
                             <ReadOnlyStock stock={p.stock} hint={stockHint} />
@@ -803,7 +812,7 @@ export function AdminProductsTab({
                         <>
                           <td className="whitespace-nowrap bg-slate-50/60 px-2.5 py-2.5" title={priceHint}>
                             <div className="font-medium tabular-nums text-slate-700">¥{p.costPriceCNY ?? 0}</div>
-                            <div className="mt-0.5 text-xs tabular-nums text-slate-500" title={`Landed cost ${formatTaka(landed)}, minimum sell price ${formatTaka(minSell)}`}>
+                            <div className="mt-0.5 text-xs tabular-nums text-slate-500" title={fill(t.admin.products.landedHint, { landed: formatTaka(landed), min: formatTaka(minSell) })}>
                               {labels.landed} {formatTaka(landed)}
                             </div>
                           </td>
@@ -884,12 +893,12 @@ export function AdminProductsTab({
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
                           <span>{p.categoryName}</span>
                           <ProfitLine profit={profit} />
-                          {discount > 0 && <span className="font-medium text-emerald-600">{discount}% off</span>}
+                          {discount > 0 && <span className="font-medium text-emerald-600">{fill(t.admin.products.percentOff, { n: discount })}</span>}
                         </div>
                       ) : (
                         <>
                           <div className="mt-0.5 text-xs text-slate-500">
-                            {p.categoryName} · cost ¥{p.costPriceCNY ?? 0}
+                            {fill(t.admin.products.categoryCost, { category: p.categoryName, cost: p.costPriceCNY ?? 0 })}
                           </div>
                           <div className="mt-1 flex items-baseline gap-2" title={priceHint}>
                             <Lock className="h-3 w-3 shrink-0 self-center text-slate-400" />

@@ -197,6 +197,8 @@ function CheckoutContent() {
     setEmail(signedIn.email || '');
     setAddress(signedIn.defaultAddress);
     if (signedIn.deliveryZone) setDeliveryZone(signedIn.deliveryZone);
+    // The form is replaced by the order form: start it from the top, not mid-page on a phone.
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

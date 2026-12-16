@@ -39,6 +39,8 @@ import { slugify } from '@/core/utils/slug.util';
 import { exportProductsToCsv, mergeProductsFromCsv } from '@/core/utils/csv-products.util';
 import { generateOrderNumber } from '@/core/utils/order-number.util';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
+import { orderStatusLabel } from './components/order-bits';
 
 // Organized Admin Sub-Modules
 import { AdminLogin } from './components/admin-login';
@@ -46,6 +48,7 @@ import { AdminMetrics } from './components/admin-metrics';
 import { AdminShell, type AdminNavGroup } from './components/admin-shell';
 import { AdminNotices, type AdminNoticeItem } from './components/admin-notices';
 import { AdminColorModeToggle, useAdminColorMode } from './components/admin-color-mode';
+import { AdminLanguageToggle } from './components/admin-language-toggle';
 import { AdminProductsTab, type StockFilterType, type PriceUpdate } from './tabs/products-tab';
 import type { ProductFormState } from './modals/product-modal';
 import type { AdminZoomImage } from './modals/image-zoom-modal';
@@ -352,7 +355,7 @@ export function AdminFeature({
     refreshProducts();
     if (ok) {
       setSyncFailure(null);
-      setSyncMessage('All product changes are saved to the database.');
+      setSyncMessage(t.admin.msg.allSaved);
       setTimeout(() => setSyncMessage(null), 3000);
     } else {
       const pending = productService.getPendingWrites();
@@ -384,6 +387,7 @@ export function AdminFeature({
     (o) => o.paymentMethod === 'bkash' && o.paymentStatus === 'pending' && o.status !== 'cancelled'
   );
 
+  const tn = t.admin.notices;
   const adminNotices: AdminNoticeItem[] = [
     ...hangingOrders.map((o) => {
       const daysOld = Math.max(2, Math.floor((currentNow - new Date(o.createdAt).getTime()) / (24 * 60 * 60 * 1000)));
@@ -391,9 +395,9 @@ export function AdminFeature({
         id: `hanging-${o.id}`,
         category: 'hanging' as const,
         severity: 'critical' as const,
-        title: `Order #${o.orderNumber} hanging for ${daysOld} days`,
-        description: `${o.customer.fullName} (${o.customer.phone}) • Status: ${o.status.toUpperCase()} • ৳${o.total.toLocaleString()}`,
-        badge: `${daysOld}d overdue`,
+        title: fill(tn.hangingTitle, { num: o.orderNumber, days: daysOld }),
+        description: `${o.customer.fullName} (${o.customer.phone}) • ${fill(tn.statusLine, { status: orderStatusLabel(o.status, t) })} • ৳${o.total.toLocaleString()}`,
+        badge: fill(tn.overdueBadge, { n: daysOld }),
         onClick: () => {
           setAdminSystem('orders');
           setNotifOpen(false);
@@ -404,9 +408,9 @@ export function AdminFeature({
       id: `pending-${o.id}`,
       category: 'pending' as const,
       severity: 'warning' as const,
-      title: `Pending Order #${o.orderNumber} awaiting confirmation`,
-      description: `${o.customer.fullName} (${o.customer.phone}) • ${o.items.reduce((s, i) => s + i.quantity, 0)} item(s) • ৳${o.total.toLocaleString()}`,
-      badge: 'Pending Order',
+      title: fill(tn.pendingTitle, { num: o.orderNumber }),
+      description: `${o.customer.fullName} (${o.customer.phone}) • ${fill(tn.itemsLine, { n: o.items.reduce((s, i) => s + i.quantity, 0) })} • ৳${o.total.toLocaleString()}`,
+      badge: tn.pendingBadge,
       onClick: () => {
         setAdminSystem('orders');
         setNotifOpen(false);
@@ -416,9 +420,9 @@ export function AdminFeature({
       id: `bkash-${o.id}`,
       category: 'alert' as const,
       severity: 'critical' as const,
-      title: `bKash TrxID verification needed (#${o.orderNumber})`,
-      description: `TrxID: ${o.trxId || 'Not provided'} • Sender: ${o.bkashSenderNumber || o.customer.phone} • ৳${o.total.toLocaleString()}`,
-      badge: 'bKash Check',
+      title: fill(tn.bkashTitle, { num: o.orderNumber }),
+      description: `${fill(tn.trxLine, { trx: o.trxId || tn.notProvided })} • ${fill(tn.senderLine, { sender: o.bkashSenderNumber || o.customer.phone })} • ৳${o.total.toLocaleString()}`,
+      badge: tn.bkashBadge,
       onClick: () => {
         setAdminSystem('orders');
         setNotifOpen(false);
@@ -430,9 +434,9 @@ export function AdminFeature({
             id: 'alert-sold-out',
             category: 'alert' as const,
             severity: 'critical' as const,
-            title: `${soldOutCount} product(s) are completely Sold Out`,
-            description: 'Restock sold-out pieces or mark them restocked in Store Management.',
-            badge: 'Inventory Alert',
+            title: fill(tn.soldOutTitle, { n: soldOutCount }),
+            description: tn.soldOutDesc,
+            badge: tn.soldOutBadge,
             onClick: () => {
               setAdminSystem('store');
               setActiveTab('stock');
@@ -448,9 +452,9 @@ export function AdminFeature({
             id: 'alert-low-stock',
             category: 'alert' as const,
             severity: 'warning' as const,
-            title: `${lowStockCount} product(s) running low on stock (≤2 left)`,
-            description: 'Review low-stock items to prevent stockouts on high-demand pieces.',
-            badge: 'Low Stock',
+            title: fill(tn.lowTitle, { n: lowStockCount }),
+            description: tn.lowDesc,
+            badge: tn.lowBadge,
             onClick: () => {
               setAdminSystem('store');
               setActiveTab('stock');
@@ -466,9 +470,9 @@ export function AdminFeature({
             id: 'alert-db-connection',
             category: 'alert' as const,
             severity: 'info' as const,
-            title: 'Store running in local fallback mode',
-            description: 'Verify cloud connection to sync live changes.',
-            badge: 'System Notice',
+            title: tn.localTitle,
+            description: tn.localDesc,
+            badge: tn.localBadge,
             onClick: () => {
               setNotifOpen(false);
             },
@@ -549,7 +553,7 @@ export function AdminFeature({
         });
         refreshProducts();
         setSyncMessage(
-          `Order ${existingOrder.orderNumber} cancelled — restored stock for ${existingOrder.items.length} item(s).`
+          fill(t.admin.msg.orderCancelled, { num: existingOrder.orderNumber, n: existingOrder.items.length })
         );
         setTimeout(() => setSyncMessage(null), 4000);
       } else if (previousStatus === 'cancelled') {
@@ -558,7 +562,7 @@ export function AdminFeature({
         });
         refreshProducts();
         setSyncMessage(
-          `Order ${existingOrder.orderNumber} reactivated — deducted stock for ${existingOrder.items.length} item(s).`
+          fill(t.admin.msg.orderReactivated, { num: existingOrder.orderNumber, n: existingOrder.items.length })
         );
         setTimeout(() => setSyncMessage(null), 4000);
       }
@@ -574,7 +578,7 @@ export function AdminFeature({
     orderService.updateOrderTracking(orderId, tracking);
     setOrders([...orderService.getOrders()]);
     setSyncMessage(
-      `Assigned tracking ${tracking.trackingNumber} (${tracking.courierName || 'Courier'}) to order`
+      fill(t.admin.msg.trackingAssigned, { tracking: tracking.trackingNumber, courier: tracking.courierName || t.admin.common.courier })
     );
     setTimeout(() => setSyncMessage(null), 3500);
   };
@@ -582,7 +586,7 @@ export function AdminFeature({
   const handleSaveBkashNumber = (e: React.FormEvent) => {
     e.preventDefault();
     orderService.setBkashNumber(bkashNumber);
-    setSyncMessage(`Store bKash number updated to ${bkashNumber}!`);
+    setSyncMessage(fill(t.admin.msg.bkashUpdated, { number: bkashNumber }));
     setTimeout(() => setSyncMessage(null), 3000);
   };
 
@@ -628,8 +632,8 @@ export function AdminFeature({
       refreshProducts();
       setSyncMessage(
         nextStock === 0
-          ? `Sold 1 × "${product.name}" — item is now SOLD OUT (0 left).`
-          : `Sold 1 × "${product.name}" — ${nextStock} unit(s) remaining in stock.`
+          ? fill(t.admin.msg.soldOneNowOut, { name: product.name })
+          : fill(t.admin.msg.soldOneLeft, { name: product.name, n: nextStock })
       );
       setTimeout(() => setSyncMessage(null), 3500);
     });
@@ -639,7 +643,7 @@ export function AdminFeature({
     confirmStock(product, 0, () => {
       productService.setProductStock(product.id, 0);
       refreshProducts();
-      setSyncMessage(`Marked "${product.name}" as SOLD OUT (stock set to 0).`);
+      setSyncMessage(fill(t.admin.msg.markedSoldOut, { name: product.name }));
       setTimeout(() => setSyncMessage(null), 3500);
     });
   };
@@ -648,7 +652,7 @@ export function AdminFeature({
     confirmStock(product, product.stock + addQty, () => {
       productService.updateProductStock(product.id, addQty);
       refreshProducts();
-      setSyncMessage(`Restocked "${product.name}" (+${addQty} units).`);
+      setSyncMessage(fill(t.admin.msg.restocked, { name: product.name, n: addQty }));
       setTimeout(() => setSyncMessage(null), 3500);
     });
   };
@@ -700,19 +704,19 @@ export function AdminFeature({
     const cleanAddress = manualCustAddress.trim().slice(0, 250);
 
     if (!cleanName || cleanName.length < 2) {
-      alert('Please enter a valid customer full name (at least 2 characters, max 30).');
+      alert(t.admin.msg.nameInvalid);
       return;
     }
     if (!cleanPhone || !/^(?:\+?8801|01)[3-9]\d{8}$/.test(cleanPhone)) {
-      alert('Please enter a valid 11-digit Bangladeshi mobile number (e.g. 017XXXXXXXX).');
+      alert(t.admin.msg.phoneInvalid);
       return;
     }
     if (!cleanAddress || cleanAddress.length < 5) {
-      alert('Please enter a complete delivery address (at least 5 characters, max 250).');
+      alert(t.admin.msg.addressInvalid);
       return;
     }
     if (manualItems.length === 0) {
-      alert('Please add at least 1 jewellery piece to the manual order.');
+      alert(t.admin.msg.noItems);
       return;
     }
 
@@ -763,7 +767,12 @@ export function AdminFeature({
     setIsManualOrderOpen(false);
     setAdminSystem('orders');
     setSyncMessage(
-      `Created ${manualSource.toUpperCase()} Order ${orderNumber} for ${manualCustName.trim()} (${manualCustPhone.trim()})! Stock automatically deducted and customer can track on /account.`
+      fill(t.admin.msg.manualCreated, {
+        source: manualSource === 'whatsapp' ? t.admin.common.sourceWhatsapp : t.admin.common.sourceMessenger,
+        num: orderNumber,
+        name: manualCustName.trim(),
+        phone: manualCustPhone.trim(),
+      })
     );
     setTimeout(() => setSyncMessage(null), 5000);
   };
@@ -809,7 +818,7 @@ export function AdminFeature({
   const handleConfirmDeleteProduct = (product: Product) => {
     productService.deleteProduct(product.id);
     refreshProducts();
-    setSyncMessage(`Deleted "${product.name}" from catalogue.`);
+    setSyncMessage(fill(t.admin.msg.deleted, { name: product.name }));
     setTimeout(() => setSyncMessage(null), 3000);
     setProductToDelete(null);
   };
@@ -851,7 +860,7 @@ export function AdminFeature({
       lastName = existing.name;
     }
     refreshProducts();
-    setSyncMessage(saved === 1 ? `Saved new price for "${lastName}".` : `Saved new prices for ${saved} products.`);
+    setSyncMessage(saved === 1 ? fill(t.admin.msg.priceSaved, { name: lastName }) : fill(t.admin.msg.pricesSaved, { n: saved }));
     setTimeout(() => setSyncMessage(null), 3000);
   };
 
@@ -867,8 +876,8 @@ export function AdminFeature({
         refreshProducts();
         setSyncMessage(
           product.isFeatured
-            ? `Removed "${product.name}" from featured pieces`
-            : `Marked "${product.name}" as Featured ★`
+            ? fill(t.admin.msg.unfeatured, { name: product.name })
+            : fill(t.admin.msg.featured, { name: product.name })
         );
         setTimeout(() => setSyncMessage(null), 3000);
       }
@@ -883,7 +892,7 @@ export function AdminFeature({
     setNewTypeName('');
     setNewTypeDesc('');
     setSyncMessage(
-      `Product type "${created.name}" (${created.slug}) added to public.product_types! You can now add products of this type.`
+      fill(t.admin.msg.typeAdded, { name: created.name, slug: created.slug })
     );
     setTimeout(() => setSyncMessage(null), 4000);
   };
@@ -892,17 +901,17 @@ export function AdminFeature({
     const usedCount = products.filter((p) => p.category === typeItem.slug).length;
     if (usedCount > 0) {
       alert(
-        `Cannot remove product type "${typeItem.name}" because ${usedCount} product(s) currently belong to this type.`
+        fill(t.admin.msg.typeInUse, { name: typeItem.name, n: usedCount })
       );
       return;
     }
-    if (!confirm(`Remove product type "${typeItem.name}" (${typeItem.slug})?`)) return;
+    if (!confirm(fill(t.admin.msg.typeRemoveConfirm, { name: typeItem.name, slug: typeItem.slug }))) return;
     productTypeService.deleteProductType(typeItem.slug);
     setProductTypes([...productTypeService.getAllProductTypes()]);
     if (selectedCategory === typeItem.slug) {
       setSelectedCategory('all');
     }
-    setSyncMessage(`Removed product type "${typeItem.name}".`);
+    setSyncMessage(fill(t.admin.msg.typeRemoved, { name: typeItem.name }));
     setTimeout(() => setSyncMessage(null), 3000);
   };
 
@@ -911,7 +920,7 @@ export function AdminFeature({
     const matchedType = productTypeService.getProductTypeBySlug(form.category);
     if (!matchedType) {
       alert(
-        `Product type "${form.category}" does not exist yet! Please add it in the Product Types table first.`
+        fill(t.admin.msg.typeMissing, { name: form.category })
       );
       return;
     }
@@ -976,12 +985,12 @@ export function AdminFeature({
         add(tm.fieldFeatured, yesNo(existing.isFeatured), yesNo(next.isFeatured));
         add(tm.fieldNewArrival, yesNo(existing.isNew), yesNo(next.isNew));
         if (changes.length === 0) {
-          finish('No changes to save.');
+          finish(t.admin.msg.noChanges);
           return;
         }
         askConfirm({ title: tm.confirmEditTitle, product: existing, changes }, () => {
           productService.updateProduct(next);
-          finish('Product updated successfully!');
+          finish(t.admin.msg.productUpdated);
         });
       }
     } else {
@@ -1025,7 +1034,7 @@ export function AdminFeature({
         },
         () => {
           productService.addProduct(newProd);
-          finish('New product added to catalogue!');
+          finish(t.admin.msg.productAdded);
         }
       );
     }
@@ -1049,7 +1058,7 @@ export function AdminFeature({
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
     setSyncMessage(
-      `Exported ${targetList.length} product(s) to CSV! You can edit prices or stock and import it back.`
+      fill(t.admin.msg.exported, { n: targetList.length })
     );
     setTimeout(() => setSyncMessage(null), 4000);
   };
@@ -1071,22 +1080,25 @@ export function AdminFeature({
 
       const skippedNotice =
         diff.skippedTypes.length > 0
-          ? ` (Skipped unknown product type(s): ${diff.skippedTypes.join(
-              ', '
-            )} — add them in Product Types tab first!)`
+          ? fill(t.admin.msg.skippedTypes, { types: diff.skippedTypes.join(', ') })
           : '';
 
       const apply = async () => {
         await productService.applyImportedProductsDiff(diff.mergedProducts, diff.changedProducts);
         refreshProducts();
         setSyncMessage(
-          `CSV Import Complete ("${file.name}"): ${diff.updatedCount} updated, ${diff.addedCount} new added, ${diff.unchangedCount} unchanged (kept as-is).${skippedNotice}`
+          fill(t.admin.msg.importDone, {
+            file: file.name,
+            updated: diff.updatedCount,
+            added: diff.addedCount,
+            unchanged: diff.unchangedCount,
+          }) + skippedNotice
         );
         setTimeout(() => setSyncMessage(null), 6000);
       };
 
       if (diff.changedProducts.length === 0) {
-        setSyncMessage(`Nothing to import from "${file.name}": every product is unchanged.${skippedNotice}`);
+        setSyncMessage(fill(t.admin.msg.importNothing, { file: file.name }) + skippedNotice);
         setTimeout(() => setSyncMessage(null), 5000);
         return;
       }
@@ -1112,7 +1124,7 @@ export function AdminFeature({
       }
       askConfirm({ title: tm.confirmImportTitle, subject: file.name, changes }, () => void apply());
     } catch {
-      setSyncMessage('Could not parse CSV file. Please check the file format.');
+      setSyncMessage(t.admin.msg.csvError);
       setTimeout(() => setSyncMessage(null), 4000);
     } finally {
       if (csvFileInputRef.current) {
@@ -1124,19 +1136,19 @@ export function AdminFeature({
   const handlePushToDatabase = async () => {
     if (!isSupabaseConnected) {
       setSyncMessage(
-        'Saved in browser storage! Add NEXT_PUBLIC_SUPABASE_URL & NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local to sync with cloud DB.'
+        t.admin.msg.savedLocalOnly
       );
       setTimeout(() => setSyncMessage(null), 5000);
       return;
     }
-    setSyncMessage('Syncing product types, products, and store URLs to Supabase PostgreSQL...');
+    setSyncMessage(t.admin.msg.syncing);
     const okProducts = await adminService.pushAllToDatabase();
     refreshProducts();
     if (okProducts && productService.getPendingWrites().length === 0) setSyncFailure(null);
     setSyncMessage(
       okProducts
-        ? 'All product types, products, and store URLs synced to Supabase database successfully!'
-        : 'Could not sync — run supabase/sql/01_schema.sql (and supabase/sql/legacy/product_types.sql on older DBs) in Supabase first.'
+        ? t.admin.msg.synced
+        : t.admin.msg.syncFailed
     );
     setTimeout(() => setSyncMessage(null), 4000);
   };
@@ -1144,7 +1156,7 @@ export function AdminFeature({
   const handleUpdateStoreLink = (link: StoreLink) => {
     storeLinkService.upsertLink(link);
     setStoreLinks([...storeLinkService.getAllLinks()]);
-    setSyncMessage(`Updated "${link.label}" URL!`);
+    setSyncMessage(fill(t.admin.msg.linkUpdated, { label: link.label }));
     setTimeout(() => setSyncMessage(null), 3000);
   };
 
@@ -1164,15 +1176,15 @@ export function AdminFeature({
     setNewLinkLabel('');
     setNewLinkUrl('');
     setNewLinkCategory('other');
-    setSyncMessage(`Added "${newLinkLabel.trim()}" to Store Links!`);
+    setSyncMessage(fill(t.admin.msg.linkAdded, { label: newLinkLabel.trim() }));
     setTimeout(() => setSyncMessage(null), 3000);
   };
 
   const handleDeleteStoreLink = (link: StoreLink) => {
-    if (!confirm(`Remove "${link.label}" (${link.key}) URL?`)) return;
+    if (!confirm(fill(t.admin.msg.linkRemoveConfirm, { label: link.label, key: link.key }))) return;
     storeLinkService.deleteLink(link.key);
     setStoreLinks([...storeLinkService.getAllLinks()]);
-    setSyncMessage(`Removed "${link.label}" URL.`);
+    setSyncMessage(fill(t.admin.msg.linkRemoved, { label: link.label }));
     setTimeout(() => setSyncMessage(null), 3000);
   };
 
@@ -1302,7 +1314,7 @@ export function AdminFeature({
           type="button"
           onClick={openManualOrderModal}
           className={btn.success}
-          title="Create an order from WhatsApp or Facebook Messenger and automatically deduct stock"
+          title={t.admin.orders.manualOrderHint}
         >
           <Plus className="h-4 w-4" />
           <span className="hidden sm:inline">{t.admin.header.manualOrder}</span>
@@ -1312,12 +1324,16 @@ export function AdminFeature({
         type="button"
         onClick={handlePushToDatabase}
         className={`${btn.secondary} px-2.5 sm:px-3.5`}
-        title="Push the local catalogue, product types and links to Supabase"
+        title={t.admin.orders.syncHint}
         aria-label={t.admin.header.syncToDb}
       >
         <Database className="h-4 w-4 text-slate-500" />
         <span className="hidden xl:inline">{t.admin.header.syncToDb}</span>
       </button>
+      {/* Small phones get the switch in the side menu instead, so the page title keeps its room */}
+      <div className="hidden sm:block">
+        <AdminLanguageToggle />
+      </div>
       <AdminColorModeToggle
         mode={colorMode.mode}
         onToggle={colorMode.toggle}
@@ -1358,6 +1374,7 @@ export function AdminFeature({
         title={pageTitles[currentView]}
         description={t.admin.pages[currentView]}
         actions={topBarActions}
+        menuExtras={<AdminLanguageToggle variant="menu" />}
         fill={FILL_VIEWS.includes(currentView)}
         adminEmail={adminEmail}
         onSignOut={handleLogout}
@@ -1525,10 +1542,12 @@ export function AdminFeature({
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500" />
           <div className="flex-1 space-y-2">
             <p>
-              <span className="font-semibold">Not saved to the database:</span> could not{' '}
-              {syncFailure.kind === 'delete' ? 'delete' : 'save'} &ldquo;{syncFailure.productName}&rdquo;.
-              {syncFailure.pendingCount > 1 && ` ${syncFailure.pendingCount} changes are waiting.`} The change is
-              kept in this browser only. Customers on other devices do not see it yet.
+              <span className="font-semibold">{t.admin.msg.notSavedTitle}</span>{' '}
+              {fill(syncFailure.kind === 'delete' ? t.admin.msg.couldNotDelete : t.admin.msg.couldNotSave, {
+                name: syncFailure.productName,
+              })}
+              {syncFailure.pendingCount > 1 && ` ${fill(t.admin.msg.changesWaiting, { n: syncFailure.pendingCount })}`}{' '}
+              {t.admin.msg.keptLocally}
             </p>
             <button
               type="button"
@@ -1537,7 +1556,7 @@ export function AdminFeature({
               className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${isRetryingSync ? 'animate-spin' : ''}`} />
-              {isRetryingSync ? 'Retrying…' : 'Retry now'}
+              {isRetryingSync ? t.admin.msg.retrying : t.admin.msg.retryNow}
             </button>
           </div>
         </div>
@@ -1553,7 +1572,7 @@ export function AdminFeature({
             type="button"
             onClick={() => setSyncMessage(null)}
             className="rounded-md p-0.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-900 cursor-pointer"
-            aria-label="Dismiss"
+            aria-label={t.admin.common.dismiss}
           >
             <X className="h-4 w-4" />
           </button>

@@ -46,7 +46,7 @@ const emptySubscribe = () => () => {};
 
 /** Renders the landing page sections, scroll-reveal observer, and quick-view modal. */
 export function HomeFeature() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [activeTab, setActiveTab] = useState<string>('all');
   const isHydrated = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [storedProducts, setAllProducts] = useState<Product[]>(() => productService.getAllProducts());
@@ -91,6 +91,20 @@ export function HomeFeature() {
   }, []);
 
   const hero = storeContent.hero;
+
+  // The hero text edited in admin is English only. In Bangla, show the translated copy instead,
+  // otherwise switching language leaves the first screen (the whole first view on a phone) in English.
+  const isBangla = language === 'bn';
+  const heroText = {
+    badge: isBangla ? t.hero.badge : hero.badge || t.hero.badge,
+    titleLine1: isBangla ? t.hero.titleLine1 : hero.titleLine1 || t.hero.titleLine1,
+    titleHighlight: isBangla ? t.hero.titleHighlight : hero.titleHighlight || t.hero.titleHighlight,
+    subtitle: isBangla ? t.hero.subheading : hero.subtitle || t.hero.subheading,
+    primaryCta: isBangla ? t.hero.shopNow : hero.primaryCtaText || t.hero.shopNow,
+    secondaryCta: hero.secondaryCtaText ? (isBangla ? t.hero.viewCategories : hero.secondaryCtaText) : '',
+    primaryBadge: isBangla ? t.hero.primaryBadge : hero.primaryProductBadge || t.hero.primaryBadge,
+    secondaryBadge: isBangla ? t.hero.secondaryBadge : hero.secondaryProductBadge,
+  };
 
   const heroPrimaryProduct = useMemo(
     () =>
@@ -154,12 +168,12 @@ export function HomeFeature() {
   }, [productTypes, allProducts]);
 
   const filterTabs = useMemo(() => {
-    const tabs: Array<{ id: string; label: string }> = [{ id: 'all', label: 'Featured' }];
+    const tabs: Array<{ id: string; label: string }> = [{ id: 'all', label: t.catalog.sortFeatured }];
     for (const pt of productTypes) {
       tabs.push({ id: pt.slug, label: pt.name });
     }
     return tabs;
-  }, [productTypes]);
+  }, [productTypes, t]);
 
   useEffect(() => {
     const observer = initRevealObserver();
@@ -177,16 +191,16 @@ export function HomeFeature() {
             <div className="relative">
               <div className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.16em] text-accent-deep ring-1 ring-line reveal">
                 <Sparkles className="h-3.5 w-3.5 text-accent-strong" />
-                <span>{hero.badge || t.hero.badge}</span>
+                <span>{heroText.badge}</span>
               </div>
 
               <h1 className="mt-5 font-serif-display text-[2.4rem] leading-[1.02] text-ink sm:text-6xl lg:mt-7 lg:text-[4.5rem] reveal delay-1">
-                {hero.titleLine1 || 'Where Little Wonders'}{' '}
-                <span className="block text-accent-strong">{hero.titleHighlight || 'Light Up.'}</span>
+                {heroText.titleLine1}{' '}
+                <span className="block text-accent-strong">{heroText.titleHighlight}</span>
               </h1>
 
               <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-ink-muted sm:text-base lg:mt-6 reveal delay-2">
-                {hero.subtitle || t.hero.subheading}
+                {heroText.subtitle}
               </p>
 
               <div className="mt-6 flex flex-wrap items-center gap-3 lg:mt-8 reveal delay-3">
@@ -194,15 +208,15 @@ export function HomeFeature() {
                   href={hero.primaryCtaLink || '/shop'}
                   className="group inline-flex items-center justify-center gap-2.5 boutique-btn-primary px-6 py-3.5 sm:px-7"
                 >
-                  <span>{hero.primaryCtaText || t.hero.shopNow}</span>
+                  <span>{heroText.primaryCta}</span>
                   <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
                 </Link>
-                {hero.secondaryCtaText && (
+                {heroText.secondaryCta && (
                   <Link
                     href={hero.secondaryCtaLink || '/#categories'}
                     className="inline-flex items-center justify-center gap-2 boutique-btn-outline px-6 py-3.5 sm:px-7"
                   >
-                    {hero.secondaryCtaText}
+                    {heroText.secondaryCta}
                   </Link>
                 )}
               </div>
@@ -229,7 +243,7 @@ export function HomeFeature() {
               <div className="absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 text-canvas sm:inset-x-6 sm:bottom-6">
                 <div className="min-w-0">
                   <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-accent-soft">
-                    {hero.primaryProductBadge || 'Signature Piece'}
+                    {heroText.primaryBadge}
                   </span>
                   <span className="mt-0.5 block font-serif-display text-xl sm:text-2xl">
                     {heroPrimaryProduct?.name || 'Wreath Flowers'}
@@ -256,7 +270,7 @@ export function HomeFeature() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-accent-strong">
-                    {hero.secondaryProductBadge || heroSecondaryProduct.categoryName}
+                    {heroText.secondaryBadge || heroSecondaryProduct.categoryName}
                   </span>
                   <span className="mt-0.5 block font-medium text-ink">{heroSecondaryProduct.name}</span>
                   <span className="mt-0.5 flex items-baseline gap-1.5 text-sm">
@@ -332,7 +346,7 @@ export function HomeFeature() {
       <section className="mx-auto w-full max-w-7xl px-4 pt-14 sm:px-6 md:pt-20 lg:px-8">
         <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between reveal">
           <div>
-            <span className="eyebrow mb-2 block">Curated Selection</span>
+            <span className="eyebrow mb-2 block">{t.home.curatedEyebrow}</span>
             <h2 className="font-serif-display text-3xl text-ink sm:text-4xl">{t.home.curatedTitle}</h2>
           </div>
 

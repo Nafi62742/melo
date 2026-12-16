@@ -1,10 +1,15 @@
 'use client';
 
 /**
- * Client i18n context (`en` / `bn`) mounted in the root layout.
- * Persists language selection in `localStorage` (`melo_lang`) and syncs across tabs via `useSyncExternalStore` to avoid hydration mismatches.
+ * Client i18n (`en` / `bn`) for the storefront and admin.
+ * The choice is kept in `localStorage` (`melo_lang`) and synced across tabs.
+ *
+ * Every `useI18n()` call reads the language through `useSyncExternalStore`, which renders the
+ * server value (English) while that component hydrates and switches right after. Reading it once
+ * in the provider instead breaks parts of the page that hydrate later (the navbar sits in a
+ * Suspense boundary): they would hydrate in Bangla against English HTML and be rebuilt.
  */
-import React, { createContext, useContext, useState, useSyncExternalStore, ReactNode } from 'react';
+import React, { createContext, useContext, useMemo, useSyncExternalStore, ReactNode } from 'react';
 import { EN, TranslationType } from './en';
 import { BN } from './bn';
 
@@ -17,87 +22,77 @@ interface I18nContextType {
   toggleLanguage: () => void;
 }
 
-const I18nContext = createContext<I18nContextType | undefined>(undefined);
+const STORAGE_KEY = 'melo_lang';
 
-// Module-level store for `useSyncExternalStore`; SSR always snapshots as 'en'
-let storedLang: SupportedLanguage = 'en';
+let current: SupportedLanguage | null = null;
 const listeners = new Set<() => void>();
+let storageListening = false;
 
-function subscribe(callback: () => void) {
-  listeners.add(callback);
-  const handleStorage = (e: StorageEvent) => {
-    if (e.key === 'melo_lang') {
-      storedLang = (e.newValue as SupportedLanguage) || 'en';
-      callback();
-    }
-  };
-  if (typeof window !== 'undefined') {
-    window.addEventListener('storage', handleStorage);
+function readSavedLanguage(): SupportedLanguage {
+  try {
+    return localStorage.getItem(STORAGE_KEY) === 'bn' ? 'bn' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+const notify = () => listeners.forEach((listener) => listener());
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  if (!storageListening) {
+    storageListening = true;
+    // Another tab changed the language.
+    window.addEventListener('storage', (e) => {
+      if (e.key === STORAGE_KEY) {
+        current = e.newValue === 'bn' ? 'bn' : 'en';
+        notify();
+      }
+    });
   }
   return () => {
-    listeners.delete(callback);
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('storage', handleStorage);
-    }
+    listeners.delete(listener);
   };
 }
 
 function getSnapshot(): SupportedLanguage {
-  if (typeof window !== 'undefined') {
-    const saved = localStorage.getItem('melo_lang') as SupportedLanguage;
-    if (saved === 'en' || saved === 'bn') {
-      storedLang = saved;
-    }
+  if (current === null) current = readSavedLanguage();
+  return current;
+}
+
+const getServerSnapshot = (): SupportedLanguage => 'en';
+
+function setLanguage(lang: SupportedLanguage) {
+  current = lang;
+  try {
+    localStorage.setItem(STORAGE_KEY, lang);
+  } catch {
+    // Private mode or storage full: the choice still applies to this visit.
   }
-  return storedLang;
+  notify();
 }
 
-function getServerSnapshot(): SupportedLanguage {
-  return 'en';
-}
+/** Marks the part of the tree where `useI18n` may be used. */
+const I18nContext = createContext(false);
 
-/** Provides active language, translation dictionary `t`, and setters backed by `localStorage` (`melo_lang`). */
+/** Mounted in the root layout; `useI18n` must be called below it. */
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const syncedLang = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
-  const [overrideLang, setOverrideLang] = useState<SupportedLanguage | null>(null);
-
-  const language = overrideLang ?? syncedLang;
-
-  const setLanguage = (lang: SupportedLanguage) => {
-    setOverrideLang(lang);
-    storedLang = lang;
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('melo_lang', lang);
-    }
-    listeners.forEach((l) => l());
-  };
-
-  const toggleLanguage = () => {
-    const next = language === 'en' ? 'bn' : 'en';
-    setLanguage(next);
-  };
-
-  const translations = language === 'bn' ? BN : EN;
-
-  return (
-    <I18nContext.Provider
-      value={{
-        language,
-        t: translations,
-        setLanguage,
-        toggleLanguage,
-      }}
-    >
-      {children}
-    </I18nContext.Provider>
-  );
+  return <I18nContext.Provider value={true}>{children}</I18nContext.Provider>;
 }
 
-/** Returns `{ language, t, setLanguage, toggleLanguage }` from `I18nProvider`; throws if called outside it. */
-export function useI18n() {
-  const context = useContext(I18nContext);
-  if (!context) {
+/** Returns `{ language, t, setLanguage, toggleLanguage }`; throws if called outside `I18nProvider`. */
+export function useI18n(): I18nContextType {
+  if (!useContext(I18nContext)) {
     throw new Error('useI18n must be used within an I18nProvider');
   }
-  return context;
+  const language = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return useMemo(
+    () => ({
+      language,
+      t: language === 'bn' ? BN : EN,
+      setLanguage,
+      toggleLanguage: () => setLanguage(language === 'en' ? 'bn' : 'en'),
+    }),
+    [language]
+  );
 }
