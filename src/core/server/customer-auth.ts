@@ -4,6 +4,7 @@
  */
 
 import type { CustomerProfile } from '@/core/models/customer.model';
+import { EN } from '@/core/i18n/en';
 import type { DeliveryZone } from '@/core/models/order.model';
 import {
   type FieldErrors,
@@ -129,14 +130,14 @@ export async function registerCustomer(input: RegistrationRequest): Promise<Auth
   if (byPhone?.password) {
     return {
       status: 'conflict',
-      errors: { phone: 'An account with this mobile number already exists. Please sign in instead.' },
+      errors: { phone: EN.messages.phoneTaken },
     };
   }
 
   if (email) {
     const byEmail = await findCustomerByEmail(email);
     if (byEmail && byEmail.id !== byPhone?.id) {
-      return { status: 'conflict', errors: { email: 'This email is already used by another account.' } };
+      return { status: 'conflict', errors: { email: EN.messages.emailTaken } };
     }
   }
 

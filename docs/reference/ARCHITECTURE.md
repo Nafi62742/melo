@@ -17,7 +17,7 @@ _Last reviewed against the code: 2026-12-06._
 | Shapes | Small corners only: 6px buttons, inputs and chips (`rounded-md`), 8px cards (`rounded-lg`), 12px large images and panels (`rounded-xl`). Buttons use `.boutique-btn-primary` / `.boutique-btn-outline` (normal case); section labels use `.eyebrow` |
 | Icons | `lucide-react` |
 | Database | Supabase (PostgreSQL), called directly over the **PostgREST REST API** with `fetch` — there is no `@supabase/supabase-js` dependency |
-| Email | `nodemailer` over Gmail SMTP (off by default) |
+| Email | `nodemailer` over Gmail SMTP (`core/server/mailer.ts`): order invoices (off by default) and password-reset links |
 | Analytics | `@vercel/analytics` |
 | Images | `sharp` (dev-only) via [`scripts/convert-to-webp.mjs`](../../scripts/convert-to-webp.mjs) |
 | Tests | Jest 30 (`next/jest`, `node` environment) |
@@ -84,6 +84,8 @@ src/app  ──mounts──▶  src/features  ──uses──▶  src/shared
 | `POST /api/admin/login` | [`app/api/admin/login/route.ts`](../../src/app/api/admin/login/route.ts) | — | Admin email + password, checked on the server against `public.admins` (`core/server/admin-auth.ts`). Upgrades an old plain-text password to a hash on success. The built-in `melo@gmail.com` login works only when no database is configured. On success sets the httpOnly `melo_admin_session` cookie and clears any customer session |
 | `POST /api/admin/logout` | [`app/api/admin/logout/route.ts`](../../src/app/api/admin/logout/route.ts) | — | Expires the admin cookie |
 | `GET /api/admin/session` | [`app/api/admin/session/route.ts`](../../src/app/api/admin/session/route.ts) | admin cookie | `{ admin: { email } }` or 401. The dashboard asks this on load |
+| `POST /api/customer/password/forgot` | [`app/api/customer/password/forgot/route.ts`](../../src/app/api/customer/password/forgot/route.ts) | — | Email or phone → emails a reset link to the account's email (`core/server/password-reset.ts`). Same `{ sent: true }` answer whether or not an account matched; 429 within a minute of the last link. Needs `GMAIL_USER` + `GMAIL_APP_PASSWORD` (503 without them); in `npm run dev` without them the link is returned as `devLink` and logged instead |
+| `POST /api/customer/password/reset` | [`app/api/customer/password/reset/route.ts`](../../src/app/api/customer/password/reset/route.ts) | reset token | `{ token, password }` → sets the new password and signs in. The token is signed (key derived from the session secret), lasts 30 minutes, and holds a fingerprint of the old password hash, so it works once and dies when the password changes. Page: `/account/reset-password?token=…` |
 | `POST /api/customer/logout` | [`app/api/customer/logout/route.ts`](../../src/app/api/customer/logout/route.ts) | — | Expires the customer cookie |
 | `POST /api/admin/products` | [`app/api/admin/products/route.ts`](../../src/app/api/admin/products/route.ts) | admin cookie | Insert or replace products by `id` (`{ products }`). Rows without `stock` keep the stored stock |
 | `PATCH, DELETE /api/admin/products/[id]` | [`app/api/admin/products/[id]/route.ts`](../../src/app/api/admin/products/[id]/route.ts) | admin cookie | Change only the given columns (`{ fields }`), or delete |
@@ -197,7 +199,23 @@ Key enums:
 
 ### Other
 - `i18n/` — `en.ts` and `bn.ts` dictionaries + `I18nProvider` / `useI18n` (English and বাংলা).
-- `emails/invoice-template.ts` — `generateInvoiceHtml(order)`.
+  - `fill(template, values)` puts values into a phrase; `fillNodes(template, values)` does the same with elements
+    (a bold name or phone inside a sentence), so each language keeps its own word order.
+  - `EN.messages` holds the customer-facing messages built by shared code: the validators in
+    `customer-validation.util.ts`, `customer.service.ts`, `server/customer-auth.ts` and `/api/customer/*`. That code
+    returns the English text (the server and tests stay English); `localizeMessage(message, t)` shows it in the
+    chosen language. `FieldMessage` and the sign-in form already call it. Add new messages there, not as literals.
+  - The language choice lives in the browser only, so pages are always server-rendered (and indexed by Google) in
+    English. To be found in Bangla, metadata and structured data carry Bangla words: the root layout's
+    title/description and Organization + WebSite JSON-LD (`app/layout.tsx`), the shop description, and on each
+    product page a Bangla category phrase plus Product JSON-LD with price and stock (`utils/site.util.ts` holds
+    `SITE_URL`, the logo path and the Bangla phrases). `app/robots.ts` and `app/sitemap.ts` (hourly, every product)
+    serve `/robots.txt` and `/sitemap.xml`.
+- `emails/invoice-template.ts` — `generateInvoiceHtml(order)`. `emails/password-reset-template.ts` — the reset email,
+  in the language the customer used.
+- `utils/product-search.util.ts` — `matchesSearch(product, query)`, used by the shop page and
+  `productService.searchProducts`. Matches word starts in any order, and maps Bangla and Banglish words (আংটি, কানের
+  দুল, angti) and common misspellings to the English catalogue terms. Add new words to its list.
 - `utils/` — `formatBDT`, `slugify`, CSV parse/export/merge, `reveal` (scroll animations), courier tracking-URL builders (`tracking.util.ts`: Steadfast, Pathao, Paperfly, RedX, Sundarban).
 
 ---
@@ -349,12 +367,12 @@ The run order is in [`DATABASE_AND_CHAT_SETUP.md`](../setup/infra/DATABASE_AND_C
 | `SUPABASE_URL` | server | optional | Overrides the URL in `/api/orders` |
 | `SUPABASE_SERVICE_ROLE_KEY` | server | optional (required for admin sign-in once `04_lock_admins.sql` is run) | Used by `/api/orders`, `/api/customer/*` and `/api/admin/*` instead of the anon key. **Never prefix with `NEXT_PUBLIC_`** |
 | `SESSION_SECRET` | server | optional | Signs the session cookies. At least 16 characters. When unset, a key derived from `SUPABASE_SERVICE_ROLE_KEY` is used, so production needs only that key; with neither, production refuses sign-in and local development uses a built-in development secret. Changing either key signs everyone out. **Never prefix with `NEXT_PUBLIC_`** |
-| `NEXT_PUBLIC_SITE_URL` | client + server | optional | `metadataBase` for OG tags (default `https://melo-bd.vercel.app`) |
+| `NEXT_PUBLIC_SITE_URL` | client + server | optional | The live address (default `https://melo-bd.vercel.app`): `metadataBase`, canonical links, `robots.txt`, `sitemap.xml`, structured data and password-reset links |
 | `NEXT_PUBLIC_BKASH_NUMBER` | client | optional | Default bKash collection number |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | client | optional | Default WhatsApp link (`88017…`) |
 | `NEXT_PUBLIC_MESSENGER_USERNAME` | client | optional | Default Messenger link |
 | `ENABLE_EMAIL_INVOICES` | server | optional | `true` turns on invoice emails |
-| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | server | with invoices | Gmail SMTP login |
+| `GMAIL_USER`, `GMAIL_APP_PASSWORD` | server | for invoices and password reset | Gmail SMTP login. Password-reset emails need these but not `ENABLE_EMAIL_INVOICES` |
 | `STORE_NOTIFICATION_EMAIL` | server | optional | BCC copy of every invoice |
 
 Values from the database (bKash number in admin, store links) override the `NEXT_PUBLIC_*` defaults.

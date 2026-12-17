@@ -19,6 +19,9 @@ import { Order, PaymentMethod } from '@/core/models/order.model';
 import { formatBDT } from '@/core/utils/currency.util';
 import { generateOrderNumber } from '@/core/utils/order-number.util';
 import { useI18n } from '@/core/i18n/i18n.context';
+import type { TranslationType } from '@/core/i18n/en';
+import { fillNodes } from '@/core/i18n/fill-nodes';
+import { fill } from '@/core/i18n/fill';
 import { ChoiceCard, FieldLabel, FieldMessage, fieldInputClass } from '@/shared/form-field/form-field.component';
 import { AuthMode, CustomerAuthForm } from '@/shared/customer-auth-form/customer-auth-form.component';
 import {
@@ -54,13 +57,14 @@ const withoutPrice = (label: string) => label.replace(/\s*\([^)]*\)\s*$/, '');
 
 /** Hydration-safe wrapper for `/checkout`; waits for client mount before reading localStorage cart and auth state. */
 export function CheckoutFeature() {
+  const { t } = useI18n();
   const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   if (!isMounted) {
     return (
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-20 flex flex-col items-center justify-center min-h-[40vh]">
         <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mb-3" />
-        <span className="text-sm text-ink-muted">Loading checkout…</span>
+        <span className="text-sm text-ink-muted">{t.checkout.loading}</span>
       </div>
     );
   }
@@ -69,17 +73,17 @@ export function CheckoutFeature() {
 }
 
 /** Customer-facing line for each change made to the bag. */
-function describeCartChanges(changes: CartSyncChange[]): string[] {
+function describeCartChanges(changes: CartSyncChange[], t: TranslationType): string[] {
   return changes.map((c) => {
     switch (c.kind) {
       case 'removed':
-        return `"${c.name}" is no longer available and was removed from your bag.`;
+        return fill(t.checkout.cartRemoved, { name: c.name });
       case 'sold_out':
-        return `"${c.name}" just sold out and was removed from your bag.`;
+        return fill(t.checkout.cartSoldOut, { name: c.name });
       case 'quantity_reduced':
-        return `Only ${c.value} of "${c.name}" left, so the quantity was reduced.`;
+        return fill(t.checkout.cartQtyReduced, { name: c.name, count: c.value ?? 0 });
       case 'price_changed':
-        return `The price of "${c.name}" is now ${formatBDT(c.value ?? 0)}.`;
+        return fill(t.checkout.cartPriceChanged, { name: c.name, price: formatBDT(c.value ?? 0) });
     }
   });
 }
@@ -98,9 +102,9 @@ function CheckoutContent() {
     bagCheckedRef.current = true;
     void productService.refreshProductsFromDb(items.map((item) => item.product.id)).then(() => {
       const changes = syncWithCatalogue((id) => productService.getProductById(id));
-      if (changes.length > 0) setCartNotice(describeCartChanges(changes));
+      if (changes.length > 0) setCartNotice(describeCartChanges(changes, t));
     });
-  }, [items, syncWithCatalogue]);
+  }, [items, syncWithCatalogue, t]);
 
   const [loggedInCustomer, setLoggedInCustomer] = useState<CustomerProfile | null>(() =>
     customerService.getCurrentCustomer()
@@ -231,15 +235,15 @@ function CheckoutContent() {
 
     if (paymentMethod === 'bkash') {
       if (!trxId.trim() || trxId.trim().length < 6) {
-        setTrxIdError('Please enter your bKash Transaction ID (at least 6 characters).');
+        setTrxIdError(t.checkout.trxRequired);
         hasError = true;
       } else if (trxId.trim().length > 15) {
-        setTrxIdError('bKash Transaction ID cannot exceed 15 characters.');
+        setTrxIdError(t.checkout.trxTooLong);
         hasError = true;
       }
       if (bkashSenderNumber.trim()) {
         if (!normalizeBdPhone(bkashSenderNumber)) {
-          setSenderPhoneError('Please enter a valid 11-digit bKash sender number (e.g. 017XXXXXXXX).');
+          setSenderPhoneError(t.checkout.senderInvalid);
           hasError = true;
         }
       }
@@ -259,7 +263,7 @@ function CheckoutContent() {
     await productService.refreshProductsFromDb(items.map((item) => item.product.id));
     const cartChanges = syncWithCatalogue((id) => productService.getProductById(id));
     if (cartChanges.length > 0) {
-      setCartNotice(describeCartChanges(cartChanges));
+      setCartNotice(describeCartChanges(cartChanges, t));
       setIsSubmitting(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -309,7 +313,7 @@ function CheckoutContent() {
       } else if (result.status === 'rejected') {
         await productService.refreshProductsFromDb(items.map((item) => item.product.id));
         const changes = syncWithCatalogue((id) => productService.getProductById(id));
-        setCartNotice([t.checkout.orderBagChanged, ...describeCartChanges(changes)]);
+        setCartNotice([t.checkout.orderBagChanged, ...describeCartChanges(changes, t)]);
       } else {
         setCartNotice([t.checkout.orderFailed]);
       }
@@ -361,7 +365,7 @@ function CheckoutContent() {
           </div>
           {completedOrder.paymentMethod === 'cod' && completedOrder.total - completedOrder.subtotal - completedOrder.deliveryFee > 0 && (
             <div className="flex justify-between gap-4 px-5 py-3.5">
-              <dt className="text-ink-muted">Cash on delivery fee</dt>
+              <dt className="text-ink-muted">{t.checkout.codFee}</dt>
               <dd className="font-medium text-ink">
                 +{formatBDT(completedOrder.total - completedOrder.subtotal - completedOrder.deliveryFee)}
               </dd>
@@ -369,7 +373,7 @@ function CheckoutContent() {
           )}
           {completedOrder.trxId && (
             <div className="flex justify-between gap-4 px-5 py-3.5">
-              <dt className="text-ink-muted">bKash TrxID</dt>
+              <dt className="text-ink-muted">{t.checkout.bkashTrxLabel}</dt>
               <dd className="font-mono font-semibold text-pink-700">{completedOrder.trxId}</dd>
             </div>
           )}
@@ -431,7 +435,7 @@ function CheckoutContent() {
       <div className="mb-4 flex items-baseline justify-between gap-3">
         <h2 className="font-serif-display text-xl font-medium text-ink">{t.checkout.orderSummary}</h2>
         <span className="text-sm text-ink-muted">
-          {itemCount} item{itemCount === 1 ? '' : 's'}
+          {fill(itemCount === 1 ? t.common.itemCountOne : t.common.itemCountMany, { count: itemCount })}
         </span>
       </div>
 
@@ -465,7 +469,7 @@ function CheckoutContent() {
         </div>
         {codFee > 0 && (
           <div className="flex justify-between gap-3">
-            <dt className="text-ink-muted">Cash on delivery fee</dt>
+            <dt className="text-ink-muted">{t.checkout.codFee}</dt>
             <dd className="font-medium text-ink">+{formatBDT(codFee)}</dd>
           </div>
         )}
@@ -483,7 +487,7 @@ function CheckoutContent() {
         // The sign-in form is the only button here; this just says why.
         <p className="mt-5 flex items-center justify-center gap-2 rounded-lg bg-muted px-3 py-2.5 text-center text-xs text-ink-muted">
           <Lock className="h-3.5 w-3.5 shrink-0" />
-          Sign in or create an account to complete your order.
+          {t.checkout.authGateNote}
         </p>
       ) : (
         <button
@@ -518,7 +522,9 @@ function CheckoutContent() {
       >
         <span className="flex items-center gap-2 text-ink-muted">
           <ShoppingBag className="h-4 w-4 text-accent-strong" />
-          {itemCount} item{itemCount === 1 ? '' : 's'} · view summary
+          {fill(t.checkout.viewSummary, {
+            items: fill(itemCount === 1 ? t.common.itemCountOne : t.common.itemCountMany, { count: itemCount }),
+          })}
         </span>
         <span className="font-serif-display text-lg font-semibold text-ink">{formatBDT(finalTotal)}</span>
       </a>
@@ -530,7 +536,7 @@ function CheckoutContent() {
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <div>
-            <p className="font-semibold">Your bag was updated. Please review it before placing your order.</p>
+            <p className="font-semibold">{t.checkout.bagUpdated}</p>
             <ul className="mt-1 list-disc space-y-0.5 pl-4">
               {cartNotice.map((line) => (
                 <li key={line}>{line}</li>
@@ -554,10 +560,10 @@ function CheckoutContent() {
                 </div>
                 <div>
                   <h2 className="font-serif-display text-xl font-medium text-ink sm:text-2xl">
-                    Sign in to place your order
+                    {t.checkout.signInTitle}
                   </h2>
                   <p className="mt-1 text-sm text-ink-muted">
-                    We use your account to fill in your delivery details and show live courier tracking.
+                    {t.checkout.signInDesc}
                   </p>
                 </div>
               </div>
@@ -568,10 +574,10 @@ function CheckoutContent() {
                   mode={authMode}
                   onModeChange={setAuthMode}
                   onAuthenticated={handleAuthenticated}
-                  submitLabels={{ login: 'Sign in and continue', register: 'Create account and continue' }}
+                  submitLabels={{ login: t.checkout.signInContinue, register: t.checkout.registerContinue }}
                   demoLogin={
                     SHOW_DEMO_SIGN_IN
-                      ? { identifier: 'customer@melo.com', password: 'melo1234', label: 'Demo sign in (development only)' }
+                      ? { identifier: 'customer@melo.com', password: 'melo1234', label: t.checkout.demoSignIn }
                       : undefined
                   }
                 />
@@ -594,8 +600,9 @@ function CheckoutContent() {
                 <div className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
                   <p className="text-ink-muted">
-                    Signed in as <span className="font-semibold text-ink">{loggedInCustomer.fullName}</span>. We filled
-                    in your saved details; you can change them for this order.
+                    {fillNodes(t.checkout.signedInAs, {
+                      name: <span className="font-semibold text-ink">{loggedInCustomer.fullName}</span>,
+                    })}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-3 pl-6 text-sm sm:pl-0">
@@ -611,15 +618,15 @@ function CheckoutContent() {
                       }
                     }}
                     className="cursor-pointer font-semibold text-accent-deep hover:underline"
-                    title="Reset form fields to your saved account profile"
+                    title={t.checkout.resetTitle}
                   >
-                    Reset
+                    {t.checkout.reset}
                   </button>
                   <span aria-hidden="true" className="text-line-strong">
                     |
                   </span>
                   <Link href="/account" className="font-semibold text-ink hover:text-accent-deep">
-                    My account
+                    {t.checkout.myAccount}
                   </Link>
                 </div>
               </div>
@@ -673,10 +680,10 @@ function CheckoutContent() {
                 <div>
                   <FieldLabel
                     htmlFor="co-email"
-                    optional="Optional, for your invoice"
+                    optional={t.checkout.emailOptional}
                     count={`${email.length}/${EMAIL_MAX_LENGTH}`}
                   >
-                    Email
+                    {t.checkout.emailLabel}
                   </FieldLabel>
                   <input
                     id="co-email"
@@ -770,7 +777,7 @@ function CheckoutContent() {
                         <span className="text-sm font-semibold text-ink">{t.checkout.bkashTitle}</span>
                         {delivery.codFee > 0 && (
                           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-                            Save {formatBDT(delivery.codFee)}
+                            {fill(t.checkout.bkashSave, { amount: formatBDT(delivery.codFee) })}
                           </span>
                         )}
                       </div>
@@ -786,7 +793,7 @@ function CheckoutContent() {
                           <div className="text-xs font-medium text-pink-800">{t.checkout.bkashNumber}</div>
                           <div className="mt-0.5 font-mono text-lg font-bold text-pink-700">{storeBkashNumber}</div>
                           <div className="text-xs text-ink-muted">
-                            Send <strong className="text-ink">{formatBDT(total)}</strong>
+                            {fillNodes(t.checkout.bkashSend, { amount: <strong className="text-ink">{formatBDT(total)}</strong> })}
                           </div>
                         </div>
                         <button
@@ -887,7 +894,7 @@ function CheckoutContent() {
                       <span className="text-sm font-semibold text-ink">{t.checkout.codTitle}</span>
                       {delivery.codFee > 0 && (
                         <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
-                          +{formatBDT(delivery.codFee)} fee
+                          {fill(t.checkout.codFeeBadge, { amount: formatBDT(delivery.codFee) })}
                         </span>
                       )}
                     </div>

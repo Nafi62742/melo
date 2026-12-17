@@ -7,6 +7,8 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { SafeImage, FALLBACK_IMAGE_SRC } from '@/shared/safe-image/safe-image.component';
 import {
   X,
@@ -73,6 +75,7 @@ function ProductLightboxContent({
   productName,
   onClose,
 }: ProductLightboxContentProps) {
+  const { t } = useI18n();
   const [currentIndex, setCurrentIndex] = useState<number>(initialIndex);
   const [isZoomed, setIsZoomed] = useState<boolean>(false);
   const [zoomOrigin, setZoomOrigin] = useState<{ x: number; y: number }>({ x: 50, y: 50 });
@@ -144,7 +147,7 @@ function ProductLightboxContent({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={`${productName} image viewer`}
+      aria-label={fill(t.lightbox.viewer, { name: productName })}
       className="fixed inset-0 flex flex-col text-canvas select-none animate-in fade-in duration-200"
       style={{ zIndex: 99999, backgroundColor: 'var(--store-night-deep)' }}
       onClick={onClose}
@@ -176,17 +179,17 @@ function ProductLightboxContent({
                 type="button"
                 onClick={toggleZoom}
                 className="flex items-center gap-1.5 px-3 py-1.5 bg-night-raised hover:bg-night-hover border border-night-line-strong text-xs font-medium text-white transition rounded-full cursor-pointer shadow-sm"
-                title={isZoomed ? 'Zoom out (1x)' : 'Zoom in (2.5x)'}
+                title={isZoomed ? t.lightbox.zoomOut : t.lightbox.zoomIn}
               >
                 {isZoomed ? (
                   <>
                     <ZoomOut className="w-3.5 h-3.5 text-accent" />
-                    <span className="hidden sm:inline">1x Normal</span>
+                    <span className="hidden sm:inline">{t.lightbox.normalLabel}</span>
                   </>
                 ) : (
                   <>
                     <ZoomIn className="w-3.5 h-3.5 text-accent" />
-                    <span className="hidden sm:inline">2.5x Zoom</span>
+                    <span className="hidden sm:inline">{t.lightbox.zoomLabel}</span>
                   </>
                 )}
               </button>
@@ -197,7 +200,7 @@ function ProductLightboxContent({
                 type="button"
                 onClick={() => setIsZoomed(false)}
                 className="p-1.5 bg-night-raised hover:bg-night-hover border border-night-line-strong text-xs text-canvas transition rounded-full cursor-pointer"
-                title="Reset Zoom"
+                title={t.lightbox.resetZoom}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
               </button>
@@ -208,11 +211,11 @@ function ProductLightboxContent({
               type="button"
               onClick={onClose}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-red-900/95 hover:bg-red-800 border border-red-500/80 text-white font-medium text-xs transition cursor-pointer rounded-full shadow-md"
-              aria-label="Close image viewer"
-              title="Close (Esc)"
+              aria-label={t.lightbox.closeViewer}
+              title={t.lightbox.closeEsc}
             >
               <X className="w-3.5 h-3.5" />
-              <span>Close</span>
+              <span>{t.common.close}</span>
             </button>
           </div>
         </div>
@@ -234,7 +237,7 @@ function ProductLightboxContent({
             className="absolute top-20 left-1/2 -translate-x-1/2 z-30 inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-night-raised border border-accent text-xs font-medium text-canvas rounded-full shadow-2xl transition cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5 text-accent" />
-            <span>Click to Exit Zoom (1x Normal)</span>
+            <span>{t.lightbox.exitZoom}</span>
           </button>
         )}
 
@@ -247,7 +250,7 @@ function ProductLightboxContent({
               handlePrev();
             }}
             className="absolute left-3 sm:left-6 z-30 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-night hover:bg-night-raised text-white transition border border-night-line-strong shadow-xl cursor-pointer"
-            aria-label="Previous image"
+            aria-label={t.lightbox.previous}
           >
             <ChevronLeft className="w-6 h-6" />
           </button>
@@ -257,7 +260,7 @@ function ProductLightboxContent({
         {isLoading && !hasError && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-ink-subtle z-10 pointer-events-none">
             <Loader2 className="w-8 h-8 animate-spin text-accent" />
-            <span className="text-xs tracking-wider">Loading image...</span>
+            <span className="text-xs tracking-wider">{t.lightbox.loadingImage}</span>
           </div>
         )}
 
@@ -270,7 +273,7 @@ function ProductLightboxContent({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={FALLBACK_IMAGE_SRC}
-              alt={`${productName} — image unavailable`}
+              alt={fill(t.lightbox.unavailable, { name: productName })}
               className="max-h-[70vh] max-w-[80vw] object-contain shadow-2xl rounded-xs select-none"
             />
           </div>
@@ -300,7 +303,7 @@ function ProductLightboxContent({
                 }
               }}
               src={currentImage}
-              alt={`${productName} view ${currentIndex + 1}`}
+              alt={fill(t.lightbox.viewN, { name: productName, n: currentIndex + 1 })}
               onLoad={() => setIsLoading(false)}
               onError={() => {
                 setIsLoading(false);
@@ -321,7 +324,7 @@ function ProductLightboxContent({
               handleNext();
             }}
             className="absolute right-3 sm:right-6 z-30 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full bg-night hover:bg-night-raised text-white transition border border-night-line-strong shadow-xl cursor-pointer"
-            aria-label="Next image"
+            aria-label={t.lightbox.next}
           >
             <ChevronRight className="w-6 h-6" />
           </button>
@@ -347,7 +350,7 @@ function ProductLightboxContent({
             >
               <SafeImage
                 src={img}
-                alt={`Thumbnail ${idx + 1}`}
+                alt={fill(t.lightbox.thumbnail, { n: idx + 1 })}
                 fill
                 unoptimized
                 className="object-cover"

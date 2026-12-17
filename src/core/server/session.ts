@@ -50,6 +50,15 @@ export const isSessionConfigured = (): boolean => secret() !== null;
 
 const sign = (data: string, key: string): string => createHmac('sha256', key).update(data).digest('base64url');
 
+/**
+ * A signing key for something other than sessions (e.g. password-reset links), derived from the
+ * session secret so the two kinds of token can never be swapped. Null when no secret is set.
+ */
+export function purposeKey(purpose: string): string | null {
+  const key = secret();
+  return key ? createHmac('sha256', key).update(`melo-purpose:${purpose}`).digest('base64url') : null;
+}
+
 /** Signs a session token for `role`/`sub`; returns null when no secret is configured. */
 export function createSessionToken(role: SessionRole, sub: string, now = Date.now()): string | null {
   const key = secret();

@@ -20,6 +20,7 @@ import {
 import { ProductCard } from '@/shared/product-card/product-card.component';
 import { QuickViewModal } from '@/shared/quick-view-modal/quick-view-modal.component';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { matchesSearch } from '@/core/utils/product-search.util';
 import {
   Search,
   Sparkles,
@@ -177,14 +178,7 @@ export function CatalogFeature() {
 
     // 2. Search
     if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      list = list.filter(
-        (p) =>
-          p.name.toLowerCase().includes(q) ||
-          p.categoryName.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q) ||
-          p.tags?.some((t) => t.toLowerCase().includes(q))
-      );
+      list = list.filter((p) => matchesSearch(p, searchQuery));
     }
 
     // 3. In Stock Only
@@ -241,7 +235,7 @@ export function CatalogFeature() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <header className="pt-5 pb-5 sm:pt-8 sm:pb-6">
-          <nav aria-label="Breadcrumb" className="mb-2 flex items-center gap-2 text-xs text-ink-subtle">
+          <nav aria-label={t.common.breadcrumb} className="mb-2 flex items-center gap-2 text-xs text-ink-subtle">
             <Link href="/" className="hover:text-ink">
               {t.nav.home}
             </Link>
@@ -258,7 +252,7 @@ export function CatalogFeature() {
 
         {/* Category switcher (scrolls sideways on phones) */}
         <div className="-mx-4 mb-3 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0">
-          <div className="inline-flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Category">
+          <div className="inline-flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label={t.catalog.categoryGroup}>
             {categories.map((cat) => (
               <button
                 key={cat.id}
@@ -295,7 +289,7 @@ export function CatalogFeature() {
                 type="button"
                 onClick={() => setCustomSearchQuery('')}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-ink-subtle hover:text-ink cursor-pointer"
-                aria-label="Clear search"
+                aria-label={t.common.clearSearch}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -306,7 +300,7 @@ export function CatalogFeature() {
             <select
               value={pricePreset}
               onChange={(e) => setPricePreset(e.target.value as PricePreset)}
-              aria-label="Price"
+              aria-label={t.catalog.priceLabel}
               className={`${fieldClass} pl-3 pr-8`}
             >
               <option value="all">

@@ -18,6 +18,7 @@ import { storeThemeForCategory } from '@/core/utils/store-theme.util';
 import { useCart } from '@/core/services/cart.context';
 import { useWishlist } from '@/core/services/wishlist.context';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { useDeliverySettings, useDeliveryText } from '@/core/services/delivery-settings.service';
 import { ProductCard } from '@/shared/product-card/product-card.component';
 import { ProductLightbox } from './components/product-lightbox.component';
@@ -161,13 +162,12 @@ export function ProductDetailFeature({ product: initialProduct }: ProductDetailF
     }
 
     const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
-    const message = `Hello MELO! I would like to order:
-💎 *${product.name}*
-💵 Price: ৳${product.priceBDT.toLocaleString()}
-📦 Quantity: ${quantity}
-🔗 Link: ${currentUrl}
-
-Please confirm availability and Cash on Delivery details. Thank you!`;
+    const message = fill(t.productDetail.waOrderMessage, {
+      name: product.name,
+      price: `৳${product.priceBDT.toLocaleString()}`,
+      qty: quantity,
+      url: currentUrl,
+    });
 
     const waUrl = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
     window.open(waUrl, '_blank', 'noopener,noreferrer');
@@ -184,7 +184,11 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
 
   const handleShareWhatsApp = () => {
     const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
-    const text = `Look at this beautiful piece from MELO: ${product.name} (৳${product.priceBDT.toLocaleString()}) — ${currentUrl}`;
+    const text = fill(t.productDetail.waShareText, {
+      name: product.name,
+      price: `৳${product.priceBDT.toLocaleString()}`,
+      url: currentUrl,
+    });
     window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, '_blank');
   };
 
@@ -201,8 +205,8 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
     if (typeof navigator !== 'undefined' && navigator.share) {
       navigator
         .share({
-          title: `${product.name} | MELO Dhaka`,
-          text: `Check out ${product.name} at MELO Jewellery.`,
+          title: fill(t.productDetail.nativeShareTitle, { name: product.name }),
+          text: fill(t.productDetail.nativeShareText, { name: product.name }),
           url: window.location.href,
         })
         .catch(() => {});
@@ -228,7 +232,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
       data-store-theme={storeThemeForCategory(product.category)}
     >
       {/* Breadcrumb (the one way back) */}
-      <nav aria-label="Breadcrumb" className="mb-4 md:mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle">
+      <nav aria-label={t.common.breadcrumb} className="mb-4 md:mb-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-subtle">
         <Link href="/" className="hover:text-ink">
           {t.nav.home}
         </Link>
@@ -257,7 +261,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 }
               }}
               className="group relative block aspect-[4/5] w-full cursor-zoom-in select-none overflow-hidden rounded-xl bg-muted text-left lg:aspect-square"
-              aria-label={`Enlarge and inspect ${product.name} image`}
+              aria-label={fill(t.productDetail.enlargeImage, { name: product.name })}
             >
               <SafeImage
                 src={selectedImage || product.imageUrl}
@@ -303,7 +307,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                     className={`relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition cursor-pointer sm:h-20 sm:w-20 ${
                       selectedImage === img ? 'border-brand' : 'border-transparent opacity-70 hover:opacity-100'
                     }`}
-                    aria-label={`Show photo ${idx + 1}`}
+                    aria-label={fill(t.productDetail.showPhoto, { n: idx + 1 })}
                   >
                     <SafeImage src={img} alt="" fill unoptimized className="object-cover" />
                   </button>
@@ -326,8 +330,8 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
               type="button"
               onClick={() => toggleWishlist(product.id)}
               aria-pressed={isFavorite}
-              aria-label={isFavorite ? 'Remove from saved pieces' : 'Save this piece'}
-              title={isFavorite ? 'Remove from saved pieces' : 'Save this piece'}
+              aria-label={isFavorite ? t.productDetail.removeSaved : t.productDetail.savePiece}
+              title={isFavorite ? t.productDetail.removeSaved : t.productDetail.savePiece}
               className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border transition cursor-pointer ${
                 isFavorite ? 'border-accent bg-accent/10 text-accent-strong' : 'border-line-strong bg-white text-ink hover:border-brand'
               }`}
@@ -394,7 +398,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                       disabled={quantity <= 1}
                       onClick={handleDecrease}
                       className={`p-2.5 transition ${quantity <= 1 ? 'cursor-not-allowed text-ink-subtle opacity-50' : 'text-ink-muted hover:text-ink cursor-pointer'}`}
-                      aria-label="Decrease quantity"
+                      aria-label={t.common.decreaseQty}
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
@@ -407,7 +411,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                       onClick={handleIncrease}
                       title={isPlusLocked ? t.common.maxLimit : undefined}
                       className={`p-2.5 transition ${isPlusLocked ? 'cursor-not-allowed text-ink-subtle opacity-50' : 'text-ink-muted hover:text-ink cursor-pointer'}`}
-                      aria-label="Increase quantity"
+                      aria-label={t.common.increaseQty}
                     >
                       <Plus className="h-3.5 w-3.5" />
                     </button>
@@ -481,14 +485,14 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
                 <summary className="flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden justify-between gap-3 text-sm font-semibold text-ink">
                   <span className="flex items-center gap-2.5">
                     <Sparkles className="h-4 w-4 text-accent-strong" />
-                    Comfort &amp; Material
+                    {t.productDetail.comfortTitle}
                   </span>
                   <ChevronDown className="h-4 w-4 text-ink-subtle transition-transform group-open:rotate-180" />
                 </summary>
                 <p className="mt-2 pl-[26px] text-[13px] leading-relaxed text-ink-muted">
                   {product.category === 'earrings'
-                    ? 'Includes soft transparent silicone clip cushions for zero-pinch comfort on unpierced or pierced ears.'
-                    : 'Crafted with tarnish-resistant finish for effortless everyday stacking.'}
+                    ? t.productDetail.comfortEarrings
+                    : t.productDetail.comfortOther}
                 </p>
               </details>
             )}
@@ -496,7 +500,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
               <summary className="flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden justify-between gap-3 text-sm font-semibold text-ink">
                 <span className="flex items-center gap-2.5">
                   <Truck className="h-4 w-4 text-accent-strong" />
-                  Bangladesh Delivery Rates
+                  {t.productDetail.deliveryRatesTitle}
                 </span>
                 <ChevronDown className="h-4 w-4 text-ink-subtle transition-transform group-open:rotate-180" />
               </summary>
@@ -510,12 +514,12 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
               <summary className="flex cursor-pointer list-none items-center [&::-webkit-details-marker]:hidden justify-between gap-3 text-sm font-semibold text-ink">
                 <span className="flex items-center gap-2.5">
                   <ShieldCheck className="h-4 w-4 text-accent-strong" />
-                  Doorstep Inspection
+                  {t.productDetail.inspectionTitle}
                 </span>
                 <ChevronDown className="h-4 w-4 text-ink-subtle transition-transform group-open:rotate-180" />
               </summary>
               <p className="mt-2 pl-[26px] text-[13px] leading-relaxed text-ink-muted">
-                Check your package upon arrival before paying the courier agent.
+                {t.productDetail.inspectionDesc}
               </p>
             </details>
           </div>
@@ -524,12 +528,12 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
           <div className="mt-5 flex items-center justify-between gap-3">
             <span className="text-sm font-medium text-ink-muted">{t.productDetail.share}</span>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={handleShareWhatsApp} className={shareButton} aria-label={`Share on ${t.productDetail.shareWhatsApp}`} title={t.productDetail.shareWhatsApp}>
+              <button type="button" onClick={handleShareWhatsApp} className={shareButton} aria-label={fill(t.productDetail.shareOn, { name: t.productDetail.shareWhatsApp })} title={t.productDetail.shareWhatsApp}>
                 <svg viewBox="0 0 24 24" className="h-4 w-4 fill-[#25D366]" aria-hidden="true">
                   <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.54 1.771.82 2.791.82 3.182 0 5.768-2.587 5.768-5.766.001-3.181-2.585-5.766-5.768-5.766zm9.969 5.766c0 5.505-4.495 10-10 10-1.745 0-3.376-.454-4.799-1.246l-5.201 1.362 1.39-5.078c-.902-1.488-1.39-3.208-1.39-5.038 0-5.505 4.495-10 10-10s10 4.495 10 10z" />
                 </svg>
               </button>
-              <button type="button" onClick={handleShareFacebook} className={shareButton} aria-label={`Share on ${t.productDetail.shareFacebook}`} title={t.productDetail.shareFacebook}>
+              <button type="button" onClick={handleShareFacebook} className={shareButton} aria-label={fill(t.productDetail.shareOn, { name: t.productDetail.shareFacebook })} title={t.productDetail.shareFacebook}>
                 <svg viewBox="0 0 24 24" className="h-4 w-4 fill-[#1877F2]" aria-hidden="true">
                   <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
                 </svg>
@@ -543,7 +547,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
               >
                 {copiedLink ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4 text-ink-muted" />}
               </button>
-              <button type="button" onClick={handleNativeShare} className={`${shareButton} sm:hidden`} aria-label="More share options" title="More share options">
+              <button type="button" onClick={handleNativeShare} className={`${shareButton} sm:hidden`} aria-label={t.productDetail.moreShare} title={t.productDetail.moreShare}>
                 <Share2 className="h-4 w-4" />
               </button>
             </div>
@@ -563,7 +567,7 @@ Please confirm availability and Cash on Delivery details. Thank you!`;
               href={`/shop?category=${product.category}`}
               className="group inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold text-ink hover:text-accent-strong"
             >
-              View all {product.categoryName}
+              {fill(t.productDetail.viewAllCategory, { category: product.categoryName })}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>

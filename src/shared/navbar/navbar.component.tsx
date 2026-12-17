@@ -19,6 +19,7 @@ import { adminService, ADMIN_AUTH_CHANGED_EVENT } from '@/core/services/admin.se
 import { customerService, CUSTOMER_AUTH_CHANGED_EVENT } from '@/core/services/customer.service';
 import { CustomerProfile } from '@/core/models/customer.model';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { useDeliverySettings, useDeliveryText } from '@/core/services/delivery-settings.service';
 import { ShopMenu, CategoryTiles, useShopCategories } from './shop-menu.component';
 import {
@@ -213,7 +214,7 @@ export function Navbar() {
           <button
             onClick={() => setMobileMenuOpen(true)}
             className={`${ICON_BUTTON} lg:hidden -ml-1`}
-            aria-label="Open navigation menu"
+            aria-label={t.nav.openMenu}
           >
             <Menu className="w-5 h-5" />
           </button>
@@ -221,7 +222,7 @@ export function Navbar() {
           {/* Phones: account (or admin) next to the menu, since the right side is full.
               Tablets and up show it on the right instead. */}
           {isAdminLoggedIn ? (
-            <Link href="/admin" className={`${ICON_BUTTON} sm:hidden`} aria-label={`${t.nav.admin} Dashboard`}>
+            <Link href="/admin" className={`${ICON_BUTTON} sm:hidden`} aria-label={t.nav.adminDashboard}>
               <ShieldCheck className="w-[18px] h-[18px] text-accent-strong" />
             </Link>
           ) : (
@@ -229,7 +230,9 @@ export function Navbar() {
               href="/account"
               className={`${ICON_BUTTON} sm:hidden ${pathname === '/account' ? 'bg-muted text-accent-strong' : ''}`}
               aria-label={
-                currentCustomer ? `My account (${currentCustomer.fullName})` : `${t.account.signIn} / ${t.account.register}`
+                currentCustomer
+                  ? fill(t.nav.myAccountNamed, { name: currentCustomer.fullName })
+                  : `${t.account.signIn} / ${t.account.register}`
               }
             >
               <User className="w-[18px] h-[18px]" />
@@ -239,7 +242,7 @@ export function Navbar() {
             </Link>
           )}
 
-          <nav className="hidden lg:flex items-center gap-1 xl:gap-2" aria-label="Main">
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-2" aria-label={t.nav.mainNav}>
             <Link
               href="/"
               aria-current={isHome ? 'page' : undefined}
@@ -264,7 +267,7 @@ export function Navbar() {
         </div>
 
         {/* Center: wordmark */}
-        <Link href="/" className="group flex items-center px-1" aria-label="MELO home">
+        <Link href="/" className="group flex items-center px-1" aria-label={t.nav.homeLink}>
           <span className="flex flex-col items-center leading-none">
             <span className="font-serif-display text-[26px] sm:text-[28px] lg:text-[30px] font-semibold tracking-[0.14em] text-ink transition-colors group-hover:text-accent-strong">
               MELO
@@ -281,9 +284,9 @@ export function Navbar() {
             type="button"
             onClick={toggleSearch}
             className={`${ICON_BUTTON} ${searchOpen ? 'bg-muted text-accent-strong' : ''}`}
-            aria-label="Search collection"
+            aria-label={t.nav.searchCollection}
             aria-expanded={searchOpen}
-            title="Search collection"
+            title={t.nav.searchCollection}
           >
             {searchOpen ? <X className="w-[18px] h-[18px]" /> : <Search className="w-[18px] h-[18px]" />}
           </button>
@@ -296,7 +299,7 @@ export function Navbar() {
               className={`flex h-9 lg:h-10 items-center gap-1.5 rounded-full px-3 text-[11px] font-semibold tracking-wider transition cursor-pointer active:scale-95 ${
                 langDropdownOpen ? 'bg-muted text-accent-strong' : 'text-ink hover:bg-muted'
               }`}
-              aria-label="Select language"
+              aria-label="Select language / ভাষা নির্বাচন"
               aria-expanded={langDropdownOpen}
               title="Select Language / ভাষা নির্বাচন"
             >
@@ -349,7 +352,7 @@ export function Navbar() {
             <Link
               href="/admin"
               className="hidden sm:flex h-9 lg:h-10 items-center gap-1.5 rounded-full bg-brand px-3 text-[10px] font-semibold uppercase tracking-wider text-canvas hover:bg-accent-strong transition"
-              title="Admin Dashboard"
+              title={t.nav.adminDashboard}
             >
               <ShieldCheck className="w-4 h-4 text-accent" />
               <span className="hidden xl:inline">{t.nav.admin}</span>
@@ -362,8 +365,8 @@ export function Navbar() {
               }`}
               title={
                 currentCustomer
-                  ? `Logged in as ${currentCustomer.fullName}`
-                  : 'My Account & Order Tracking'
+                  ? fill(t.nav.loggedInAs, { name: currentCustomer.fullName })
+                  : t.nav.accountAndTracking
               }
             >
               <span className="relative">
@@ -382,8 +385,8 @@ export function Navbar() {
             type="button"
             onClick={() => setIsWishlistDrawerOpen(true)}
             className={ICON_BUTTON}
-            aria-label="Open Saved Pieces"
-            title="Saved pieces"
+            aria-label={t.nav.openWishlist}
+            title={t.nav.savedPieces}
           >
             <Heart
               className={`w-[18px] h-[18px] ${
@@ -405,7 +408,7 @@ export function Navbar() {
           <button
             onClick={() => setIsCartDrawerOpen(true)}
             className="relative ml-0.5 flex h-9 lg:h-10 items-center gap-2 rounded-full bg-brand pl-2.5 sm:pl-3.5 pr-1.5 text-canvas shadow-[0_8px_20px_-10px_color-mix(in_srgb,var(--store-brand)_70%,transparent)] hover:bg-accent-strong active:scale-95 transition-all cursor-pointer"
-            aria-label="Open Shopping Bag"
+            aria-label={t.nav.openBag}
           >
             <ShoppingBag className="w-4 h-4 stroke-[1.75]" />
             <span className="hidden sm:inline text-[11px] font-semibold uppercase tracking-[0.14em]">
@@ -444,7 +447,7 @@ export function Navbar() {
                   type="button"
                   onClick={() => setSearchQuery('')}
                   className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-ink-subtle hover:bg-muted hover:text-ink"
-                  aria-label="Clear query"
+                  aria-label={t.common.clearSearch}
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -455,14 +458,14 @@ export function Navbar() {
               type="submit"
               className="h-11 shrink-0 rounded-full bg-brand px-5 sm:px-6 text-xs font-semibold uppercase tracking-wider text-canvas hover:bg-accent-strong active:scale-95 transition cursor-pointer"
             >
-              Search
+              {t.nav.searchButton}
             </button>
 
             <button
               type="button"
               onClick={() => setSearchOpen(false)}
               className={`${ICON_BUTTON} hidden sm:flex`}
-              aria-label="Close search"
+              aria-label={t.nav.closeSearch}
             >
               <X className="w-4 h-4" />
             </button>
@@ -485,7 +488,7 @@ export function Navbar() {
         className={`fixed top-0 left-0 bottom-0 z-50 w-[86%] max-w-sm bg-canvas shadow-2xl flex flex-col transition-transform duration-300 ease-out lg:hidden ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
-        aria-label="Mobile Navigation"
+        aria-label={t.nav.mobileNav}
       >
         {/* Drawer header */}
         <div className="relative flex items-center justify-between px-5 py-4 border-b border-line">
@@ -497,7 +500,7 @@ export function Navbar() {
               </span>
             </span>
           </Link>
-          <button onClick={() => setMobileMenuOpen(false)} className={`${ICON_BUTTON} -mr-1`} aria-label="Close menu">
+          <button onClick={() => setMobileMenuOpen(false)} className={`${ICON_BUTTON} -mr-1`} aria-label={t.nav.closeMenu}>
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -551,7 +554,7 @@ export function Navbar() {
               <span className="h-px w-4 bg-accent" />
               {t.nav.shopByCategory}
             </div>
-            <nav aria-label="Categories" className="space-y-2.5">
+            <nav aria-label={t.nav.categoriesNav} className="space-y-2.5">
               <Link
                 href="/"
                 onClick={() => setMobileMenuOpen(false)}
@@ -589,7 +592,7 @@ export function Navbar() {
                   <span className="flex h-8 w-8 items-center justify-center rounded-full bg-canvas/10">
                     <ShieldCheck className="w-4 h-4 text-accent" />
                   </span>
-                  <span>{t.nav.admin} Dashboard</span>
+                  <span>{t.nav.adminDashboard}</span>
                 </span>
                 <ChevronRight className="w-4 h-4 text-accent" />
               </Link>

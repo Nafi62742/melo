@@ -15,6 +15,7 @@ import { formatBDT } from '@/core/utils/currency.util';
 import { useCart } from '@/core/services/cart.context';
 import { useWishlist } from '@/core/services/wishlist.context';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { useDeliveryText } from '@/core/services/delivery-settings.service';
 import {
   X,
@@ -157,7 +158,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
         <button
           type="button"
           onClick={() => toggleWishlist(product.id)}
-          aria-label={isFavorite ? 'Remove from wishlist' : 'Save to wishlist'}
+          aria-label={isFavorite ? t.common.removeFromWishlist : t.common.saveToWishlist}
           className={`flex h-9 w-9 items-center justify-center rounded-full transition shadow-xs cursor-pointer ${
             isFavorite
               ? 'bg-brand text-canvas'
@@ -172,7 +173,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close modal"
+          aria-label={t.common.close}
           className="flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-ink hover:bg-brand hover:text-white transition shadow-xs cursor-pointer"
         >
           <X className="w-4 h-4" />
@@ -194,7 +195,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
           {/* Out of Stock Ribbon */}
           {isOutOfStock && (
             <div className="absolute top-3 left-3 rounded bg-night px-2.5 py-1 text-[11px] font-semibold text-canvas shadow-xs">
-              Out of Stock
+              {t.common.outOfStock}
             </div>
           )}
         </div>
@@ -213,7 +214,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
                     : 'border-line opacity-70 hover:opacity-100'
                 }`}
               >
-                <SafeImage src={img} alt={`View ${idx + 1}`} fill className="object-cover" />
+                <SafeImage src={img} alt={fill(t.quickView.viewImage, { n: idx + 1 })} fill className="object-cover" />
               </button>
             ))}
           </div>
@@ -231,12 +232,12 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
             {isOutOfStock ? (
               <span className="flex items-center gap-1 text-[11px] font-semibold text-red-700">
                 <AlertCircle className="w-3 h-3" />
-                <span>Out of Stock</span>
+                <span>{t.common.outOfStock}</span>
               </span>
             ) : (
               <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-700">
                 <CheckCircle className="w-3 h-3" />
-                <span>In Stock</span>
+                <span>{t.common.inStock}</span>
               </span>
             )}
           </div>
@@ -260,7 +261,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
               </span>
             )}
             <span className="rounded-full border border-line bg-white px-2 py-0.5 text-[11px] font-medium text-ink-muted">
-              COD Available
+              {t.common.codAvailable}
             </span>
           </div>
 
@@ -277,7 +278,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
             </div>
             <div className="flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5 text-accent-strong" />
-              <span>Inspect Before Payment</span>
+              <span>{t.common.inspectBeforePay}</span>
             </div>
           </div>
 
@@ -285,7 +286,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
           {!isOutOfStock && (
             <div className="mt-4 flex items-center gap-3">
               <span className="text-sm font-semibold text-ink">
-                Quantity
+                {t.common.quantity}
               </span>
               <div className="flex items-center overflow-hidden rounded-md border border-line-strong bg-white">
                 <button
@@ -293,7 +294,7 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
                   disabled={quantity <= 1}
                   onClick={handleDecrease}
                   className="p-1.5 text-ink-muted hover:text-ink disabled:opacity-30 cursor-pointer"
-                  aria-label="Decrease quantity"
+                  aria-label={t.common.decreaseQty}
                 >
                   <Minus className="w-3 h-3" />
                 </button>
@@ -304,15 +305,15 @@ function QuickViewModalContent({ product, onClose }: QuickViewModalContentProps)
                   type="button"
                   disabled={isPlusLocked}
                   onClick={handleIncrease}
-                  title={isPlusLocked ? 'Maximum limit reached' : 'Increase quantity'}
+                  title={isPlusLocked ? t.common.maxReached : t.common.increaseQty}
                   className="p-1.5 text-ink-muted hover:text-ink disabled:opacity-30 cursor-pointer"
-                  aria-label="Increase quantity"
+                  aria-label={t.common.increaseQty}
                 >
                   <Plus className="w-3 h-3" />
                 </button>
               </div>
               {isPlusLocked && !isBagAtMax && (
-                <span className="text-[10px] text-amber-700 font-medium">Max Limit</span>
+                <span className="text-[10px] text-amber-700 font-medium">{t.common.maxLimitShort}</span>
               )}
             </div>
           )}

@@ -12,6 +12,7 @@ import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { useCart } from '@/core/services/cart.context';
 import { useDeliverySettings, useDeliveryText } from '@/core/services/delivery-settings.service';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { formatBDT } from '@/core/utils/currency.util';
 import { X, Trash2, Plus, Minus, ArrowRight, ShoppingBag, Truck } from 'lucide-react';
 
@@ -59,7 +60,7 @@ export function CartDrawer() {
           <button
             onClick={() => setIsCartDrawerOpen(false)}
             className="p-1.5 text-ink-muted hover:bg-muted hover:text-ink transition"
-            aria-label="Close shopping bag"
+            aria-label={t.cart.closeBag}
           >
             <X className="w-5 h-5" />
           </button>
@@ -111,7 +112,7 @@ export function CartDrawer() {
                         <button
                           onClick={() => removeItem(product.id)}
                           className="text-ink-subtle hover:text-red-600 transition"
-                          aria-label={`Remove ${product.name}`}
+                          aria-label={fill(t.common.removeNamed, { name: product.name })}
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -128,7 +129,7 @@ export function CartDrawer() {
                             type="button"
                             onClick={() => updateQuantity(product.id, quantity - 1)}
                             className="p-1.5 text-ink-muted hover:text-ink cursor-pointer"
-                            aria-label="Decrease quantity"
+                            aria-label={t.common.decreaseQty}
                           >
                             <Minus className="w-3 h-3" />
                           </button>
@@ -141,22 +142,22 @@ export function CartDrawer() {
                             onClick={() => updateQuantity(product.id, quantity + 1)}
                             title={
                               quantity >= Math.max(1, Number(product.stock ?? 1))
-                                ? 'Maximum limit reached'
-                                : 'Increase quantity'
+                                ? t.common.maxReached
+                                : t.common.increaseQty
                             }
                             className={`p-1.5 transition ${
                               quantity >= Math.max(1, Number(product.stock ?? 1))
                                 ? 'text-ink-subtle bg-muted cursor-not-allowed opacity-50'
                                 : 'text-ink-muted hover:text-ink cursor-pointer'
                             }`}
-                            aria-label="Increase quantity"
+                            aria-label={t.common.increaseQty}
                           >
                             <Plus className="w-3 h-3" />
                           </button>
                         </div>
                         {quantity >= Math.max(1, Number(product.stock ?? 1)) && (
                           <span className="text-[10px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-1.5 py-0.5">
-                            Max Limit
+                            {t.common.maxLimitShort}
                           </span>
                         )}
                       </div>
@@ -202,7 +203,7 @@ export function CartDrawer() {
             {/* Delivery zone selector */}
             <div className="mb-4 border border-line bg-canvas p-3.5 text-xs">
               <div className="text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-muted mb-2">
-                Delivery Region (Bangladesh)
+                {t.cart.deliveryRegion}
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <label

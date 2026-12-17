@@ -27,6 +27,7 @@ import { DEFAULT_STORE_CONTENT } from '@/core/data/store-content.data';
 import { ProductCard } from '@/shared/product-card/product-card.component';
 import { QuickViewModal } from '@/shared/quick-view-modal/quick-view-modal.component';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { initRevealObserver } from '@/core/utils/reveal.util';
 import { storeThemeForCategory } from '@/core/utils/store-theme.util';
 import { Sparkles, ArrowRight, ShieldCheck, Heart, Gem } from 'lucide-react';
@@ -160,12 +161,12 @@ export function HomeFeature() {
         description:
           pt.description ||
           matchingInitial?.description ||
-          `Explore our handpicked ${pt.name.toLowerCase()} collection.`,
+          fill(t.home.categoryFallbackDesc, { name: pt.name.toLowerCase() }),
         itemCount: count,
         imageUrl: matchingInitial?.imageUrl || fallbackImage,
       };
     });
-  }, [productTypes, allProducts]);
+  }, [productTypes, allProducts, t.home.categoryFallbackDesc]);
 
   const filterTabs = useMemo(() => {
     const tabs: Array<{ id: string; label: string }> = [{ id: 'all', label: t.catalog.sortFeatured }];
@@ -232,7 +233,7 @@ export function HomeFeature() {
             >
               <SafeImage
                 src={heroPrimaryProduct?.imageUrl || '/products/earrings/Wreath%20Flowers.webp'}
-                alt={heroPrimaryProduct ? `${heroPrimaryProduct.name} — ${heroPrimaryProduct.categoryName}` : 'Featured piece'}
+                alt={heroPrimaryProduct ? `${heroPrimaryProduct.name} — ${heroPrimaryProduct.categoryName}` : t.home.featuredPiece}
                 fill
                 loading="eager"
                 fetchPriority="high"
@@ -351,7 +352,7 @@ export function HomeFeature() {
           </div>
 
           <div className="-mx-4 overflow-x-auto px-4 no-scrollbar sm:mx-0 sm:px-0">
-            <div className="inline-flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Filter by category">
+            <div className="inline-flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label={t.home.filterByCategory}>
               {filterTabs.map((tab) => (
                 <button
                   key={tab.id}
@@ -391,29 +392,28 @@ export function HomeFeature() {
           <div className="flex flex-col justify-center p-7 sm:p-12 lg:p-16">
             <div className="eyebrow mb-3 inline-flex items-center gap-2">
               <Gem className="h-3.5 w-3.5" />
-              <span>The MELO Ear Clip</span>
+              <span>{t.home.earClipEyebrow}</span>
             </div>
             <h2 className="font-serif-display text-3xl leading-tight text-ink sm:text-4xl lg:text-5xl">
-              All the elegance. <span className="text-accent-strong">Zero piercing pain.</span>
+              {t.home.earClipTitle} <span className="text-accent-strong">{t.home.earClipHighlight}</span>
             </h2>
             <p className="mt-5 max-w-lg text-sm leading-relaxed text-ink-muted">
-              Every pair of MELO ear clips comes with a soft, removable transparent silicone cushion. Unpierced or
-              sensitive ears stay comfortable from morning to night, without pinching.
+              {t.home.earClipBody}
             </p>
 
             <ul className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <li className="flex gap-3 rounded-lg bg-white p-4 ring-1 ring-line">
                 <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent-strong" />
                 <span>
-                  <span className="block text-sm font-semibold text-ink">Silicone cushion pad</span>
-                  <span className="mt-0.5 block text-xs text-ink-muted">Spreads the pressure for all-day comfort.</span>
+                  <span className="block text-sm font-semibold text-ink">{t.home.cushionTitle}</span>
+                  <span className="mt-0.5 block text-xs text-ink-muted">{t.home.cushionDesc}</span>
                 </span>
               </li>
               <li className="flex gap-3 rounded-lg bg-white p-4 ring-1 ring-line">
                 <Heart className="mt-0.5 h-5 w-5 shrink-0 text-accent-strong" />
                 <span>
-                  <span className="block text-sm font-semibold text-ink">316L steel rings</span>
-                  <span className="mt-0.5 block text-xs text-ink-muted">Water-resistant, non-tarnish gold and silver.</span>
+                  <span className="block text-sm font-semibold text-ink">{t.home.steelTitle}</span>
+                  <span className="mt-0.5 block text-xs text-ink-muted">{t.home.steelDesc}</span>
                 </span>
               </li>
             </ul>
@@ -423,7 +423,7 @@ export function HomeFeature() {
                 href="/shop?category=earrings"
                 className="group inline-flex items-center gap-2.5 boutique-btn-primary px-6 py-3"
               >
-                <span>Discover ear clips</span>
+                <span>{t.home.discoverEarClips}</span>
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
@@ -433,7 +433,7 @@ export function HomeFeature() {
             <div className="relative h-full min-h-[280px] overflow-hidden rounded-lg sm:min-h-[420px]">
               <SafeImage
                 src="/products/earrings/Love%20Cross-Link%20all%20with%20transparent%20silicone%20cushion.webp"
-                alt="Ear clips with a transparent silicone cushion"
+                alt={t.home.earClipImageAlt}
                 fill
                 sizes="(max-width: 1024px) 100vw, 50vw"
                 className="object-cover"
@@ -447,7 +447,7 @@ export function HomeFeature() {
       {newArrivals.length > 0 && (
         <section className="mx-auto w-full max-w-7xl px-4 pt-14 sm:px-6 md:pt-20 lg:px-8">
           <div className="mb-6 reveal">
-            <span className="eyebrow mb-2 block">Fresh Drops</span>
+            <span className="eyebrow mb-2 block">{t.home.freshDropsEyebrow}</span>
             <h2 className="font-serif-display text-3xl text-ink sm:text-4xl">{t.home.newArrivalsTitle}</h2>
           </div>
 

@@ -3,6 +3,8 @@
 The email invoice system is built and wired into checkout: after the server saves an order, `POST /api/orders` sends the invoice from [`order-invoice.ts`](../../../src/core/server/order-invoice.ts) using the saved order (so the prices are always the server's). It is **inactive by default** (`ENABLE_EMAIL_INVOICES=false`), so nothing is sent and nothing breaks until you finish the steps below.
 
 > [!NOTE]
+> **Password reset uses the same Gmail settings.** Customers who tap "Forgot password?" get a reset link from [`password-reset.ts`](../../../src/core/server/password-reset.ts) as soon as `GMAIL_USER` and `GMAIL_APP_PASSWORD` are set; it does not need `ENABLE_EMAIL_INVOICES`. Without them the forgot-password form tells customers to message on WhatsApp instead. Only accounts with an email address can reset by email.
+
 > This uses **Gmail SMTP via `nodemailer`**, not Resend. The Resend approach in [`FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md`](../../archive/melo/FREE_EMAIL_INVOICE_AND_SOCIAL_PLAN.md) was a plan and is not in the code. Gmail allows roughly 500 emails a day.
 
 Whenever you are ready to activate automated invoice delivery for customers, follow these 3 simple steps:

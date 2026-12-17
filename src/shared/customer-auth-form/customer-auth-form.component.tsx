@@ -12,6 +12,8 @@ import { DeliveryZone } from '@/core/models/order.model';
 import { customerService } from '@/core/services/customer.service';
 import { adminService } from '@/core/services/admin.service';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { ForgotPasswordPanel } from './forgot-password-panel.component';
+import { localizeMessage } from '@/core/i18n/localize-message';
 import { useDeliverySettings } from '@/core/services/delivery-settings.service';
 import {
   ADDRESS_MAX,
@@ -85,6 +87,7 @@ export function CustomerAuthForm({
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
 
   const isRegister = mode === 'register';
   const id = (field: string) => `${idPrefix}-${field}`;
@@ -93,6 +96,7 @@ export function CustomerAuthForm({
     setErrors({});
     setFormError(null);
     setPassword('');
+    setForgotOpen(false);
     onModeChange(next);
   };
 
@@ -173,7 +177,7 @@ export function CustomerAuthForm({
       setFormError(result.error ?? (hasErrors(serverErrors) ? null : t.account.fixErrors));
       focusFirstError(serverErrors);
     } catch {
-      setFormError('Something went wrong. Please try again.');
+      setFormError(t.account.somethingWrong);
     } finally {
       setSubmitting(false);
     }
@@ -186,16 +190,26 @@ export function CustomerAuthForm({
     try {
       const result = await customerService.login(demoLogin.identifier, demoLogin.password);
       if (result.ok) onAuthenticated(result.customer, 'login');
-      else setFormError(result.error ?? 'Demo sign-in failed.');
+      else setFormError(result.error ?? t.account.demoFailed);
     } finally {
       setSubmitting(false);
     }
   };
 
+  if (forgotOpen && !isRegister) {
+    return (
+      <ForgotPasswordPanel
+        idPrefix={idPrefix}
+        initialIdentifier={identifier}
+        onBack={() => setForgotOpen(false)}
+      />
+    );
+  }
+
   return (
     <div>
       <SegmentedTabs
-        label="Account"
+        label={t.account.accountTabs}
         value={mode}
         onChange={switchMode}
         options={[
@@ -306,6 +320,17 @@ export function CustomerAuthForm({
             error={errors.password}
             hint={isRegister ? t.account.passwordHint : undefined}
           />
+          {!isRegister && (
+            <div className="mt-2 text-right">
+              <button
+                type="button"
+                onClick={() => setForgotOpen(true)}
+                className="cursor-pointer text-sm font-semibold text-accent-deep hover:underline"
+              >
+                {t.account.forgotLink}
+              </button>
+            </div>
+          )}
         </div>
 
         {isRegister && (
@@ -380,7 +405,7 @@ export function CustomerAuthForm({
             className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-            <span>{formError}</span>
+            <span>{localizeMessage(formError, t)}</span>
           </div>
         )}
 

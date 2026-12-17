@@ -3,8 +3,9 @@
  * fallback, guest profile auto-creation from orders, and saved bKash TrxIDs.
  */
 import { CustomerProfile } from '../models/customer.model';
+import { EN } from '@/core/i18n/en';
 import { DeliveryZone, OrderCustomerInfo } from '../models/order.model';
-import { customerRepository } from '../repositories/customer.repository';
+import { customerRepository, type PasswordResetRequestResult } from '../repositories/customer.repository';
 import { adminRepository } from '../repositories/admin.repository';
 import {
   hasErrors,
@@ -66,7 +67,7 @@ class CustomerService {
   }): Promise<AuthResult> {
     const adminEmail = adminRepository.getDefaultAdminEmail().toLowerCase();
     if (params.email && normalizeEmail(params.email) === adminEmail) {
-      return { ok: false, fieldErrors: { email: 'This email cannot be used for a customer account.' } };
+      return { ok: false, fieldErrors: { email: EN.messages.emailNotAllowed } };
     }
 
     const deliveryZone = params.deliveryZone || 'inside_dhaka';
@@ -88,10 +89,10 @@ class CustomerService {
     const email = params.email?.trim() ? normalizeEmail(params.email) : undefined;
     const existing = customerRepository.loadAllLocal();
     if (existing.some((c) => c.phone === phone && c.passwordHash)) {
-      return { ok: false, fieldErrors: { phone: 'An account with this mobile number already exists. Please sign in instead.' } };
+      return { ok: false, fieldErrors: { phone: EN.messages.phoneTaken } };
     }
     if (email && existing.some((c) => c.email === email && c.phone !== phone)) {
-      return { ok: false, fieldErrors: { email: 'This email is already used by another account.' } };
+      return { ok: false, fieldErrors: { email: EN.messages.emailTaken } };
     }
     const profile: CustomerProfile = {
       id: `cust-${Date.now()}`,
@@ -111,7 +112,7 @@ class CustomerService {
   async login(identifier: string, password: string): Promise<AuthResult> {
     const id = identifier.trim();
     if (normalizeEmail(id) === adminRepository.getDefaultAdminEmail().toLowerCase()) {
-      return { ok: false, fieldErrors: { identifier: 'The admin email cannot be used here. Please use /admin.' } };
+      return { ok: false, fieldErrors: { identifier: EN.messages.adminEmailHere } };
     }
 
     const result = await customerRepository.loginViaApi(id, password);
@@ -134,7 +135,23 @@ class CustomerService {
       void _hash;
       return this.signedIn(profile);
     }
-    return { ok: false, error: 'Incorrect mobile number, email or password.' };
+    return { ok: false, error: EN.messages.wrongCredentials };
+  }
+
+  /** Emails a reset link for the account with this email or mobile number (answer never says if one exists). */
+  requestPasswordReset(identifier: string, language: 'en' | 'bn'): Promise<PasswordResetRequestResult> {
+    return customerRepository.requestPasswordResetViaApi(identifier.trim(), language);
+  }
+
+  /** Sets a new password from an emailed link and signs the customer in. */
+  async resetPassword(token: string, password: string): Promise<AuthResult> {
+    const result = await customerRepository.resetPasswordViaApi(token, password);
+    if (result.status === 'ok') {
+      customerRepository.saveLocalCustomer(result.customer);
+      return this.signedIn(result.customer);
+    }
+    if (result.status === 'error') return { ok: false, error: result.error, fieldErrors: result.errors };
+    return { ok: false, error: EN.messages.resetUnavailable };
   }
 
   private signedIn(customer: CustomerProfile): AuthResult {

@@ -3,6 +3,8 @@
  * Shared by the browser forms and the `/api/customer/*` routes, so both apply the same rules.
  * Each validator returns an error message, or null when the value is fine.
  */
+import { EN } from '@/core/i18n/en';
+import { fill } from '@/core/i18n/fill';
 
 /** Long enough for full Bangladeshi names such as "Mohammad Abdullah Al Mamun Chowdhury". */
 export const NAME_MAX = 50;
@@ -13,6 +15,23 @@ export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 64;
 /** Long enough for any email; phone numbers are shorter. */
 export const LOGIN_ID_MAX = EMAIL_MAX;
+/** How long an emailed password-reset link works. */
+export const PASSWORD_RESET_MINUTES = 30;
+
+/** Values for the `{placeholders}` in `EN.messages` (used here and by `localizeMessage`). */
+export const MESSAGE_LIMITS = {
+  nameMax: NAME_MAX,
+  emailMax: EMAIL_MAX,
+  addressMax: ADDRESS_MAX,
+  passwordMin: PASSWORD_MIN,
+  passwordMax: PASSWORD_MAX,
+};
+
+/**
+ * The English message for `key`. The browser shows it in the chosen language through
+ * `localizeMessage`; the server and tests keep the English text.
+ */
+const msg = (key: keyof typeof EN.messages): string => fill(EN.messages[key], MESSAGE_LIMITS);
 
 /**
  * Turns Bengali digits (০–৯), which Bangla phone keyboards type, into 0–9.
@@ -52,61 +71,61 @@ const NAME_PATTERN = /^[A-Za-zঀ-৿][A-Za-zঀ-৿ .'-]*$/;
 /** Validates a customer name (2–30 Latin/Bengali letters, spaces, and `. - '`). */
 export function validateFullName(value: string): string | null {
   const name = value.trim().replace(/\s+/g, ' ');
-  if (!name) return 'Please enter your full name.';
-  if (name.length < 2) return 'Name must be at least 2 characters.';
-  if (name.length > NAME_MAX) return `Name cannot be longer than ${NAME_MAX} characters.`;
-  if (!NAME_PATTERN.test(name)) return 'Use letters and spaces only (". - \'" are allowed).';
+  if (!name) return msg('fullNameRequired');
+  if (name.length < 2) return msg('fullNameShort');
+  if (name.length > NAME_MAX) return msg('fullNameLong');
+  if (!NAME_PATTERN.test(name)) return msg('fullNameChars');
   return null;
 }
 
 /** Validates a required Bangladeshi mobile number (`01XXXXXXXXX` / `+8801…`). */
 export function validatePhone(value: string): string | null {
-  if (!value.trim()) return 'Please enter your mobile number.';
-  if (!normalizeBdPhone(value)) return 'Enter a valid 11-digit Bangladeshi mobile number starting with 01.';
+  if (!value.trim()) return msg('phoneRequired');
+  if (!normalizeBdPhone(value)) return msg('phoneInvalid');
   return null;
 }
 
 /** Validates an optional (or required) email address up to `EMAIL_MAX` characters. */
 export function validateEmail(value: string, { required = false } = {}): string | null {
   const email = value.trim();
-  if (!email) return required ? 'Please enter your email address.' : null;
-  if (email.length > EMAIL_MAX) return `Email cannot be longer than ${EMAIL_MAX} characters.`;
-  if (!EMAIL_PATTERN.test(email)) return 'Enter a valid email address.';
+  if (!email) return required ? msg('emailRequired') : null;
+  if (email.length > EMAIL_MAX) return msg('emailLong');
+  if (!EMAIL_PATTERN.test(email)) return msg('emailInvalid');
   return null;
 }
 
 /** Validates a delivery address (10–250 characters). */
 export function validateAddress(value: string): string | null {
   const address = value.trim();
-  if (!address) return 'Please enter your delivery address.';
-  if (address.length < ADDRESS_MIN) return 'Please add more detail: house, road, area and city.';
-  if (address.length > ADDRESS_MAX) return `Address cannot be longer than ${ADDRESS_MAX} characters.`;
+  if (!address) return msg('addressRequired');
+  if (address.length < ADDRESS_MIN) return msg('addressShort');
+  if (address.length > ADDRESS_MAX) return msg('addressLong');
   return null;
 }
 
 /** Rules for a new password. Passwords are never trimmed or changed. */
 export function validateNewPassword(value: string): string | null {
-  if (!value) return 'Please choose a password.';
-  if (value.length < PASSWORD_MIN) return `Password must be at least ${PASSWORD_MIN} characters.`;
-  if (value.length > PASSWORD_MAX) return `Password cannot be longer than ${PASSWORD_MAX} characters.`;
-  if (value.trim() !== value) return 'Password cannot start or end with a space.';
-  if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) return 'Use at least one letter and one number.';
+  if (!value) return msg('passwordRequired');
+  if (value.length < PASSWORD_MIN) return msg('passwordShort');
+  if (value.length > PASSWORD_MAX) return msg('passwordLong');
+  if (value.trim() !== value) return msg('passwordSpaces');
+  if (!/[A-Za-z]/.test(value) || !/\d/.test(value)) return msg('passwordMix');
   return null;
 }
 
 /** Validates a sign-in identifier as either an email address or Bangladeshi mobile number. */
 export function validateLoginId(value: string): string | null {
   const id = value.trim();
-  if (!id) return 'Please enter your mobile number or email.';
-  if (id.length > LOGIN_ID_MAX) return 'That is too long for a mobile number or email.';
+  if (!id) return msg('loginIdRequired');
+  if (id.length > LOGIN_ID_MAX) return msg('loginIdLong');
   if (id.includes('@')) return validateEmail(id, { required: true });
-  return normalizeBdPhone(id) ? null : 'Enter your 11-digit mobile number or your email address.';
+  return normalizeBdPhone(id) ? null : msg('loginIdInvalid');
 }
 
 /** Sign-in only checks that a password was typed; older accounts may have shorter ones. */
 export function validateLoginPassword(value: string): string | null {
-  if (!value) return 'Please enter your password.';
-  if (value.length > 200) return 'That password is too long.';
+  if (!value) return msg('loginPasswordRequired');
+  if (value.length > 200) return msg('loginPasswordLong');
   return null;
 }
 

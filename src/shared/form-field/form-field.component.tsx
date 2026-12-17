@@ -1,5 +1,7 @@
 import React from 'react';
 import { AlertCircle } from 'lucide-react';
+import { useI18n } from '@/core/i18n/i18n.context';
+import { localizeMessage } from '@/core/i18n/localize-message';
 
 /**
  * Shared form pieces for the customer pages (checkout, account, order tracking).
@@ -48,11 +50,12 @@ export function FieldLabel({
 
 /** Renders a validation error alert or helper hint below a form field. */
 export function FieldMessage({ id, error, hint }: { id?: string; error?: string | null; hint?: string }) {
+  const { t } = useI18n();
   if (error) {
     return (
       <p id={id} role="alert" className="mt-1.5 flex items-start gap-1.5 text-xs font-medium text-rose-600">
         <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" />
-        <span>{error}</span>
+        <span>{localizeMessage(error, t)}</span>
       </p>
     );
   }

@@ -15,6 +15,7 @@ import { storeThemeForCategory } from '@/core/utils/store-theme.util';
 import { useCart } from '@/core/services/cart.context';
 import { useWishlist } from '@/core/services/wishlist.context';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { ShoppingBag, Eye, Plus, Minus, Lock, Heart } from 'lucide-react';
 
 interface ProductCardProps {
@@ -103,8 +104,8 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
             }}
             aria-label={
               isFavorite
-                ? `Remove ${product.name} from wishlist`
-                : `Save ${product.name} to wishlist`
+                ? fill(t.common.removeFromWishlistNamed, { name: product.name })
+                : fill(t.common.saveToWishlistNamed, { name: product.name })
             }
             aria-pressed={isFavorite}
             className={`${iconButton} ${isFavorite ? 'text-accent-strong' : 'text-ink-muted hover:text-ink'}`}
@@ -120,7 +121,7 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
                 e.stopPropagation();
                 onQuickView(product);
               }}
-              aria-label={`Quick view ${product.name}`}
+              aria-label={fill(t.productCard.quickViewNamed, { name: product.name })}
               className={`${iconButton} hidden text-ink opacity-0 translate-y-1 group-hover:translate-y-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-brand hover:text-canvas sm:flex`}
             >
               <Eye className="h-3.5 w-3.5" />
@@ -174,7 +175,7 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
                   e.stopPropagation();
                   updateQuantity(product.id, inBagQty - 1);
                 }}
-                aria-label={`Remove one ${product.name}`}
+                aria-label={fill(t.productCard.removeOne, { name: product.name })}
                 className="flex h-full w-10 items-center justify-center text-ink transition hover:bg-muted cursor-pointer"
               >
                 <Minus className="h-3.5 w-3.5" />
@@ -190,7 +191,7 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
                   e.stopPropagation();
                   if (!isMaxReached) updateQuantity(product.id, inBagQty + 1);
                 }}
-                aria-label={`Add one more ${product.name}`}
+                aria-label={fill(t.productCard.addOne, { name: product.name })}
                 title={isMaxReached ? t.common.maxLimit : undefined}
                 className={`flex h-full w-10 items-center justify-center transition ${
                   isMaxReached ? 'cursor-not-allowed text-ink-subtle' : 'text-ink hover:bg-muted cursor-pointer'
@@ -203,7 +204,7 @@ export function ProductCard({ product, className = '', onQuickView }: ProductCar
             <button
               type="button"
               onClick={handleAdd}
-              aria-label={`Add ${product.name} to bag`}
+              aria-label={fill(t.productCard.addNamed, { name: product.name })}
               className="flex h-9 w-full items-center justify-center gap-2 rounded-md border border-brand text-xs font-semibold text-ink transition-colors hover:bg-brand hover:text-canvas active:scale-[0.98] cursor-pointer"
             >
               <ShoppingBag className="h-3.5 w-3.5" />

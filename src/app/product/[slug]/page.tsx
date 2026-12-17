@@ -8,6 +8,8 @@ import { notFound } from 'next/navigation';
 import { productRepository } from '@/core/repositories/product.repository';
 import { productService } from '@/core/services/product.service';
 import { ProductDetailFeature } from '@/features/product-detail/product-detail.feature';
+import type { Product } from '@/core/models/product.model';
+import { categoryKeywordsBn, ORDER_LINE_BN, SITE_URL } from '@/core/utils/site.util';
 
 interface ProductPageProps {
   params: Promise<{ slug: string }>;
@@ -39,9 +41,21 @@ export async function generateMetadata({ params }: ProductPageProps) {
     return { title: 'Product Not Found | MELO' };
   }
 
+  const keywordsBn = categoryKeywordsBn(product.category);
+  const path = `/product/${product.slug}`;
   return {
     title: `${product.name} | MELO Bangladesh`,
-    description: product.description,
+    // The page renders in English for search engines; the Bangla words make it findable in Bangla.
+    description: [product.description, keywordsBn && `${keywordsBn} — ৳${product.priceBDT}।`, ORDER_LINE_BN]
+      .filter(Boolean)
+      .join(' '),
+    alternates: { canonical: path },
+    openGraph: {
+      title: `${product.name} | MELO Bangladesh`,
+      description: product.description,
+      url: path,
+      images: product.imageUrl ? [{ url: product.imageUrl, alt: product.name }] : undefined,
+    },
   };
 }
 
@@ -53,7 +67,43 @@ async function ProductPageContent({ params }: ProductPageProps) {
     notFound();
   }
 
-  return <ProductDetailFeature product={product} />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd(product)).replace(/</g, '\\u003c') }}
+      />
+      <ProductDetailFeature product={product} />
+    </>
+  );
+}
+
+/** Product structured data (price, stock, images) so search results can show them. */
+function productJsonLd(product: Product) {
+  const url = `${SITE_URL}/product/${product.slug}`;
+  const images = [product.imageUrl, ...(product.images ?? [])]
+    .filter(Boolean)
+    .map((src) => new URL(src, SITE_URL).toString());
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.description,
+    image: [...new Set(images)],
+    sku: product.id,
+    category: product.categoryName,
+    url,
+    brand: { '@type': 'Brand', name: 'MELO' },
+    offers: {
+      '@type': 'Offer',
+      url,
+      priceCurrency: 'BDT',
+      price: product.priceBDT,
+      availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      itemCondition: 'https://schema.org/NewCondition',
+      seller: { '@id': `${SITE_URL}/#organization` },
+    },
+  };
 }
 
 /** Renders the product detail page inside a Suspense boundary, or triggers `notFound()` if missing. */

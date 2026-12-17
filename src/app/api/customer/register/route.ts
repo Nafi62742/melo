@@ -4,6 +4,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { EN } from '@/core/i18n/en';
 import { signedInResponse } from '@/core/server/customer-session';
 import { registerCustomer } from '@/core/server/customer-auth';
 
@@ -20,7 +21,7 @@ export async function POST(request: Request) {
   try {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+    return NextResponse.json({ error: EN.messages.invalidRequest }, { status: 400 });
   }
 
   try {
@@ -42,9 +43,9 @@ export async function POST(request: Request) {
       case 'conflict':
         return NextResponse.json({ errors: result.errors }, { status: 409 });
       default:
-        return NextResponse.json({ error: 'Registration failed. Please try again.' }, { status: 400 });
+        return NextResponse.json({ error: EN.messages.registerFailed }, { status: 400 });
     }
   } catch {
-    return NextResponse.json({ error: 'Registration is unavailable right now. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: EN.messages.registerUnavailable }, { status: 503 });
   }
 }

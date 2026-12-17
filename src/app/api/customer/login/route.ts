@@ -5,6 +5,7 @@
  */
 
 import { NextResponse } from 'next/server';
+import { EN } from '@/core/i18n/en';
 import { signedInResponse } from '@/core/server/customer-session';
 import { loginCustomer } from '@/core/server/customer-auth';
 
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
   try {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
-    return NextResponse.json({ error: 'Invalid request.' }, { status: 400 });
+    return NextResponse.json({ error: EN.messages.invalidRequest }, { status: 400 });
   }
 
   try {
@@ -35,9 +36,9 @@ export async function POST(request: Request) {
         return NextResponse.json({ errors: result.errors }, { status: 400 });
       default:
         // Same message whether the account or the password is wrong.
-        return NextResponse.json({ error: 'Incorrect mobile number, email or password.' }, { status: 401 });
+        return NextResponse.json({ error: EN.messages.wrongCredentials }, { status: 401 });
     }
   } catch {
-    return NextResponse.json({ error: 'Sign-in is unavailable right now. Please try again.' }, { status: 503 });
+    return NextResponse.json({ error: EN.messages.signInUnavailable }, { status: 503 });
   }
 }

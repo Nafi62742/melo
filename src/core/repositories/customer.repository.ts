@@ -5,6 +5,7 @@
  */
 
 import { CustomerProfile } from '../models/customer.model';
+import { EN } from '@/core/i18n/en';
 import { DeliveryZone } from '../models/order.model';
 import { adminApi } from './admin-api.client';
 import { supabaseClient } from './supabase.client';
@@ -36,6 +37,13 @@ export type LocalCustomerRecord = CustomerProfile & { passwordHash?: string };
 export type FieldErrorMap = Partial<Record<string, string>>;
 
 /** Outcome of a `/api/customer/login` or `/api/customer/register` call (`offline` means no DB configured). */
+/** Result of asking for a password-reset email. */
+export type PasswordResetRequestResult =
+  | { status: 'sent'; devLink?: string }
+  | { status: 'offline' }
+  | { status: 'unavailable' }
+  | { status: 'error'; error?: string };
+
 export type AuthApiResult =
   | { status: 'ok'; customer: CustomerProfile }
   | { status: 'offline' }
@@ -84,7 +92,7 @@ async function postAuth(path: string, body: Record<string, unknown>): Promise<Au
     if (res.ok && data.offline) return { status: 'offline' };
     return { status: 'error', error: data.error, errors: data.errors };
   } catch {
-    return { status: 'error', error: 'Could not reach the server. Check your connection and try again.' };
+    return { status: 'error', error: EN.messages.serverUnreachable };
   }
 }
 
@@ -118,6 +126,36 @@ export class CustomerRepository {
     deliveryZone: DeliveryZone;
   }): Promise<AuthApiResult> {
     return postAuth('/api/customer/register', params);
+  }
+
+  /** Asks `POST /api/customer/password/forgot` to email a reset link. */
+  async requestPasswordResetViaApi(identifier: string, language: 'en' | 'bn'): Promise<PasswordResetRequestResult> {
+    try {
+      const res = await fetch('/api/customer/password/forgot', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, language }),
+        cache: 'no-store',
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        sent?: boolean;
+        devLink?: string;
+        offline?: boolean;
+        unavailable?: boolean;
+        error?: string;
+      };
+      if (res.ok && data.sent) return { status: 'sent', devLink: data.devLink };
+      if (res.ok && data.offline) return { status: 'offline' };
+      if (data.unavailable) return { status: 'unavailable' };
+      return { status: 'error', error: data.error };
+    } catch {
+      return { status: 'error', error: EN.messages.serverUnreachable };
+    }
+  }
+
+  /** Sets a new password with an emailed token through `POST /api/customer/password/reset` (signs in). */
+  resetPasswordViaApi(token: string, password: string): Promise<AuthApiResult> {
+    return postAuth('/api/customer/password/reset', { token, password });
   }
 
   /** Reads cached customers from `localStorage` and strips any legacy plain-text `password` fields. */

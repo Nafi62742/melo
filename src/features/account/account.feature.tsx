@@ -17,6 +17,8 @@ import { CustomerProfile } from '@/core/models/customer.model';
 import { Order } from '@/core/models/order.model';
 import { formatBDT } from '@/core/utils/currency.util';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fillNodes } from '@/core/i18n/fill-nodes';
+import { fill } from '@/core/i18n/fill';
 import { fieldInputClass } from '@/shared/form-field/form-field.component';
 import { AuthMode, CustomerAuthForm } from '@/shared/customer-auth-form/customer-auth-form.component';
 import {
@@ -40,13 +42,14 @@ const emptySubscribe = () => () => {};
 
 /** Hydration-safe wrapper for `/account`; waits for client mount before reading localStorage auth state. */
 export function AccountFeature() {
+  const { t } = useI18n();
   const isMounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
 
   if (!isMounted) {
     return (
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-20 flex flex-col items-center justify-center min-h-[40vh]">
         <div className="w-8 h-8 border-2 border-accent border-t-transparent rounded-full animate-spin mb-3" />
-        <span className="text-sm text-ink-muted">Loading your account…</span>
+        <span className="text-sm text-ink-muted">{t.account.loading}</span>
       </div>
     );
   }
@@ -112,7 +115,7 @@ function AccountContent() {
   const handleAuthenticated = (signedIn: CustomerProfile, mode: AuthMode) => {
     setCustomer(signedIn);
     setToastMessage(
-      mode === 'login' ? `Welcome back, ${signedIn.fullName}!` : `Welcome to MELO, ${signedIn.fullName}!`
+      fill(mode === 'login' ? t.account.welcomeBack : t.account.welcomeNew, { name: signedIn.fullName })
     );
     if (redirectUrl) router.push(redirectUrl);
     // Show the welcome message and profile, not the middle of the page where the form ended.
@@ -123,7 +126,7 @@ function AccountContent() {
     customerService.logout();
     setCustomer(null);
     setOrders([]);
-    setToastMessage('Signed out successfully.');
+    setToastMessage(t.account.signedOut);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
@@ -203,7 +206,9 @@ function AccountContent() {
       {lookupResults.length > 0 && (
         <div className="space-y-4">
           <p className="text-sm font-medium text-ink">
-            Found {lookupResults.length} matching order{lookupResults.length > 1 ? 's' : ''}
+            {lookupResults.length === 1
+              ? t.account.foundOne
+              : fill(t.account.foundMany, { count: lookupResults.length })}
           </p>
           {lookupResults.map((order) => (
             <OrderTrackingDisplayCard
@@ -244,11 +249,11 @@ function AccountContent() {
           <div className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-accent-strong" />
             <span className="font-medium text-ink">
-              You are signed in as <strong>{customer.fullName}</strong>. Ready to proceed?
+              {fillNodes(t.account.signedInReady, { name: <strong>{customer.fullName}</strong> })}
             </span>
           </div>
           <Link href={redirectUrl} className="boutique-btn-primary inline-flex shrink-0 items-center justify-center px-4 py-2.5">
-            Return to checkout →
+            {t.account.returnToCheckout}
           </Link>
         </div>
       )}
@@ -301,13 +306,13 @@ function AccountContent() {
                     {initials}
                   </div>
                   <div className="min-w-0">
-                    <p className="eyebrow">My account</p>
+                    <p className="eyebrow">{t.account.myAccount}</p>
                     <h1 className="mt-1 font-serif-display text-2xl font-medium leading-tight text-ink sm:text-3xl">
                       {customer.fullName}
                     </h1>
                     <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-800">
                       <BadgeCheck className="h-3.5 w-3.5" />
-                      Verified member
+                      {t.account.verifiedMember}
                     </span>
                   </div>
                 </div>
@@ -324,7 +329,7 @@ function AccountContent() {
                 <div className="flex items-start gap-2.5">
                   <Phone className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
                   <div>
-                    <dt className="text-xs text-ink-subtle">Mobile</dt>
+                    <dt className="text-xs text-ink-subtle">{t.account.mobile}</dt>
                     <dd className="font-medium text-ink">{customer.phone}</dd>
                   </div>
                 </div>
@@ -332,7 +337,7 @@ function AccountContent() {
                   <div className="flex items-start gap-2.5">
                     <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
                     <div className="min-w-0">
-                      <dt className="text-xs text-ink-subtle">Default address</dt>
+                      <dt className="text-xs text-ink-subtle">{t.account.defaultAddressShort}</dt>
                       <dd className="font-medium text-ink">{customer.defaultAddress}</dd>
                     </div>
                   </div>
@@ -341,9 +346,9 @@ function AccountContent() {
 
               <div className="grid grid-cols-3 divide-x divide-line border-t border-line bg-muted/40">
                 {[
-                  { label: 'Orders', value: orders.length },
-                  { label: 'In progress', value: activeCount },
-                  { label: 'Delivered', value: deliveredCount },
+                  { label: t.account.statOrders, value: orders.length },
+                  { label: t.account.statInProgress, value: activeCount },
+                  { label: t.account.statDelivered, value: deliveredCount },
                 ].map((stat) => (
                   <div key={stat.label} className="px-3 py-3.5 text-center sm:py-4">
                     <div className="font-serif-display text-2xl font-semibold text-ink">{stat.value}</div>
@@ -363,7 +368,7 @@ function AccountContent() {
                   {orders.length}
                 </span>
               </div>
-              <p className="mt-1 text-sm text-ink-muted">Orders placed with {customer.phone}</p>
+              <p className="mt-1 text-sm text-ink-muted">{fill(t.account.ordersPlacedWith, { phone: customer.phone })}</p>
             </div>
 
             {orders.length === 0 ? (
@@ -371,13 +376,12 @@ function AccountContent() {
                 <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft/50">
                   <Package className="h-6 w-6 text-accent-strong" />
                 </div>
-                <h3 className="font-serif-display text-xl font-medium text-ink">No orders yet</h3>
+                <h3 className="font-serif-display text-xl font-medium text-ink">{t.account.noOrdersTitle}</h3>
                 <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-muted">
-                  When you check out using <strong className="text-ink">{customer.phone}</strong>, your deliveries,
-                  bKash verification and courier details will appear here.
+                  {fillNodes(t.account.noOrdersDesc, { phone: <strong className="text-ink">{customer.phone}</strong> })}
                 </p>
                 <Link href="/shop" className="boutique-btn-primary mt-6 inline-flex px-6 py-3">
-                  Explore the collection
+                  {t.account.exploreCollection}
                 </Link>
               </div>
             ) : (
@@ -451,7 +455,7 @@ function OrderTrackingDisplayCard({
   onChangeTrx: (val: string) => void;
   onSaveTrx: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const steps = [
     { key: 'pending', label: t.account.statusPending },
     { key: 'confirmed', label: t.account.statusConfirmed },
@@ -481,7 +485,11 @@ function OrderTrackingDisplayCard({
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-sm font-semibold text-ink sm:text-base">{order.orderNumber}</span>
             <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold text-ink-muted">
-              {order.paymentMethod === 'cod' ? 'COD' : order.paymentMethod === 'bkash' ? 'bKash' : 'Card'}
+              {order.paymentMethod === 'cod'
+                ? t.account.methodCod
+                : order.paymentMethod === 'bkash'
+                ? t.account.methodBkash
+                : t.account.methodCard}
             </span>
             {order.customer.orderSource && order.customer.orderSource !== 'website' && (
               <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold capitalize text-emerald-800">
@@ -490,8 +498,8 @@ function OrderTrackingDisplayCard({
             )}
           </div>
           <div className="mt-1 text-xs text-ink-muted" suppressHydrationWarning>
-            Placed{' '}
-            {new Date(order.createdAt).toLocaleDateString([], {
+            {t.account.placed}{' '}
+            {new Date(order.createdAt).toLocaleDateString(language === 'bn' ? 'bn-BD' : [], {
               month: 'short',
               day: 'numeric',
               year: 'numeric',
@@ -511,7 +519,7 @@ function OrderTrackingDisplayCard({
       <div className="space-y-5 px-4 py-5 sm:px-6">
         {/* Progress */}
         {order.status !== 'cancelled' ? (
-          <ol className="grid grid-cols-4" aria-label="Order progress">
+          <ol className="grid grid-cols-4" aria-label={t.account.orderProgress}>
             {steps.map((st, idx) => {
               const isPassed = idx <= currentStep;
               const isCurrent = idx === currentStep;
@@ -547,7 +555,7 @@ function OrderTrackingDisplayCard({
         ) : (
           <div className="flex items-start gap-2 rounded-lg bg-rose-50 p-3 text-sm text-rose-800">
             <XCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>This order was cancelled. Please contact our support team if you have any questions.</span>
+            <span>{t.account.cancelledNote}</span>
           </div>
         )}
 
@@ -560,14 +568,16 @@ function OrderTrackingDisplayCard({
               </div>
               <div className="min-w-0">
                 <div className="font-semibold text-ink">
-                  Shipped with <span className="text-accent-deep">{order.courierName || 'our courier partner'}</span>
+                  {fillNodes(t.account.shippedWith, {
+                    courier: <span className="text-accent-deep">{order.courierName || t.account.courierFallback}</span>,
+                  })}
                 </div>
                 <div className="mt-0.5 break-all font-mono text-xs text-ink-muted">
-                  Consignment: {order.trackingNumber || 'available after pickup'}
+                  {fill(t.account.consignment, { number: order.trackingNumber || t.account.consignmentPending })}
                 </div>
                 {order.estimatedDelivery && (
                   <div className="mt-0.5 text-xs text-ink-muted">
-                    Estimated delivery: <strong className="text-ink">{order.estimatedDelivery}</strong>
+                    {t.account.estimatedDelivery} <strong className="text-ink">{order.estimatedDelivery}</strong>
                   </div>
                 )}
               </div>
@@ -579,7 +589,7 @@ function OrderTrackingDisplayCard({
                 rel="noopener noreferrer"
                 className="boutique-btn-outline inline-flex shrink-0 items-center justify-center gap-1.5 px-4 py-2"
               >
-                <span>Track parcel</span>
+                <span>{t.account.trackParcel}</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </a>
             )}
@@ -642,10 +652,10 @@ function OrderTrackingDisplayCard({
             {order.paymentStatus === 'verified' ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
             <span>
               {order.paymentStatus === 'verified'
-                ? 'Payment verified'
+                ? t.account.paymentVerified
                 : order.paymentMethod === 'cod'
-                ? 'Pay on delivery'
-                : 'Waiting for bKash check'}
+                ? t.account.payOnDelivery
+                : t.account.waitingBkash}
             </span>
           </span>
           {order.trxId && (
@@ -653,7 +663,7 @@ function OrderTrackingDisplayCard({
               className="max-w-full break-all rounded-full bg-pink-50 px-2.5 py-1 font-mono text-xs font-semibold text-pink-800 ring-1 ring-inset ring-pink-200"
               title={order.trxId}
             >
-              TrxID {order.trxId}
+              {fill(t.account.trxBadge, { trx: order.trxId })}
             </span>
           )}
         </div>
@@ -661,13 +671,13 @@ function OrderTrackingDisplayCard({
         {canEditTrx && (
           <div className="flex gap-2 sm:w-auto">
             <label htmlFor={trxInputId} className="sr-only">
-              bKash TrxID
+              {t.account.bkashTrxLabel}
             </label>
             <input
               id={trxInputId}
               type="text"
               maxLength={15}
-              placeholder={order.trxId ? 'Update bKash TrxID' : 'Add bKash TrxID'}
+              placeholder={order.trxId ? t.account.updateTrx : t.account.addTrx}
               value={editingTrx}
               onChange={(e) => onChangeTrx(e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 15))}
               className={fieldInputClass(false, 'min-w-0 flex-1 py-2 font-mono uppercase placeholder:font-sans placeholder:normal-case sm:w-48 sm:flex-none')}
@@ -678,7 +688,7 @@ function OrderTrackingDisplayCard({
               disabled={!editingTrx.trim()}
               className="boutique-btn-outline shrink-0 cursor-pointer px-4 py-2 disabled:cursor-not-allowed disabled:opacity-40"
             >
-              Save
+              {t.common.save}
             </button>
           </div>
         )}

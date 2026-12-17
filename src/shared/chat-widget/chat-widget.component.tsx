@@ -59,7 +59,7 @@ export function ChatWidget() {
     ? whatsappLink.url.includes('?')
       ? whatsappLink.url
       : `${whatsappLink.url}?text=${encodeURIComponent(
-          'Hello MELO! I have a question about your collection.'
+          t.chatWidget.waPrefill
         )}`
     : '';
   const facebookUrl = facebookLink?.url || messengerLink?.url || 'https://www.facebook.com/profile.php?id=61596527274952';
@@ -111,7 +111,7 @@ export function ChatWidget() {
           <button
             onClick={() => setIsOpen(false)}
             className="text-ink-subtle hover:text-white p-1 transition cursor-pointer"
-            aria-label="Close chat popup"
+            aria-label={t.chatWidget.closePopup}
           >
             <X className="w-4 h-4" />
           </button>
@@ -122,7 +122,7 @@ export function ChatWidget() {
           <div className="flex items-start gap-2 text-xs text-ink-muted bg-canvas border border-line p-3">
             <Sparkles className="w-4 h-4 text-accent flex-shrink-0 mt-0.5" />
             <span>
-              Need help choosing French ear clips, ring sizing, or tracking your order? Chat with us directly:
+              {t.chatWidget.intro}
             </span>
           </div>
 
@@ -142,7 +142,7 @@ export function ChatWidget() {
                   <div className="text-xs font-semibold text-ink group-hover:text-emerald-800">
                     {whatsappLink?.label || t.chatWidget.chatWhatsApp}
                   </div>
-                  <div className="text-[10px] text-ink-muted">Replies within minutes</div>
+                  <div className="text-[10px] text-ink-muted">{t.chatWidget.waReplies}</div>
                 </div>
               </div>
               <Send className="w-3.5 h-3.5 text-ink-subtle group-hover:text-emerald-700 group-hover:translate-x-0.5 transition" />
@@ -165,7 +165,7 @@ export function ChatWidget() {
                   <div className="text-xs font-semibold text-ink group-hover:text-blue-800">
                     {messengerLink?.label || t.chatWidget.chatMessenger}
                   </div>
-                  <div className="text-[10px] text-ink-muted">Message our official page</div>
+                  <div className="text-[10px] text-ink-muted">{t.chatWidget.fbOfficial}</div>
                 </div>
               </div>
               <Send className="w-3.5 h-3.5 text-ink-subtle group-hover:text-blue-600 group-hover:translate-x-0.5 transition" />
@@ -189,7 +189,7 @@ export function ChatWidget() {
                   <div className="text-xs font-semibold text-ink group-hover:text-accent-strong">
                     {custom.label}
                   </div>
-                  <div className="text-[10px] text-ink-muted">Direct Support Link</div>
+                  <div className="text-[10px] text-ink-muted">{t.chatWidget.directLink}</div>
                 </div>
               </div>
               <Send className="w-3.5 h-3.5 text-ink-subtle group-hover:text-accent-strong group-hover:translate-x-0.5 transition" />
@@ -206,8 +206,8 @@ export function ChatWidget() {
             href={whatsappUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Chat on WhatsApp"
-            title="Chat on WhatsApp"
+            aria-label={t.chatWidget.chatWhatsApp}
+            title={t.chatWidget.chatWhatsApp}
             className="hidden lg:flex h-11 w-11 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg hover:bg-emerald-700 hover:scale-105 transition-all"
           >
             <PhoneCall className="w-4 h-4" />
@@ -220,8 +220,8 @@ export function ChatWidget() {
             href={messengerUrl}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label="Chat on Facebook"
-            title="Chat on Facebook"
+            aria-label={t.chatWidget.chatFacebook}
+            title={t.chatWidget.chatFacebook}
             className="hidden lg:flex h-11 w-11 items-center justify-center rounded-full bg-[#0084FF] text-white shadow-lg hover:bg-blue-600 hover:scale-105 transition-all"
           >
             <MessageCircle className="w-4 h-4" />
@@ -233,7 +233,7 @@ export function ChatWidget() {
           type="button"
           onClick={() => setIsOpen((open) => !open)}
           aria-expanded={isOpen}
-          aria-label={isOpen ? 'Close chat options' : 'Chat with us'}
+          aria-label={isOpen ? t.chatWidget.closeOptions : t.chatWidget.chatWithUs}
           className="lg:hidden flex h-12 w-12 items-center justify-center rounded-full border border-accent bg-night text-canvas shadow-xl active:scale-95 transition cursor-pointer"
         >
           {isOpen ? <X className="w-5 h-5" /> : <MessageCircle className="w-5 h-5 text-accent" />}
@@ -244,12 +244,12 @@ export function ChatWidget() {
           href={facebookUrl}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Chat with Us on Facebook"
-          title="Chat with Us on Facebook"
+          aria-label={t.chatWidget.chatWithUsFacebook}
+          title={t.chatWidget.chatWithUsFacebook}
           className="hidden lg:flex items-center gap-2 rounded-full border border-accent bg-night px-4 py-3 text-xs font-semibold uppercase tracking-[0.14em] text-canvas shadow-xl hover:bg-accent-strong hover:border-accent-strong transition-all cursor-pointer"
         >
           <MessageCircle className="w-4 h-4 text-accent" />
-          <span className="hidden sm:inline">Chat with Us</span>
+          <span className="hidden sm:inline">{t.chatWidget.chatWithUsShort}</span>
         </a>
       </div>
     </div>

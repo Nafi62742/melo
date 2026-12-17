@@ -11,6 +11,7 @@ import {
   ProductFields,
   withoutStock,
 } from '../repositories/product.repository';
+import { matchesSearch } from '../utils/product-search.util';
 
 export { PRODUCTS_UPDATED_EVENT };
 
@@ -245,15 +246,8 @@ class ProductService {
 
   searchProducts(query: string): Product[] {
     this.ensureLoaded();
-    const q = query.toLowerCase().trim();
-    if (!q) return this.products;
-    return this.products.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.categoryName.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q) ||
-        p.tags?.some((t) => t.toLowerCase().includes(q))
-    );
+    if (!query.trim()) return this.products;
+    return this.products.filter((p) => matchesSearch(p, query));
   }
 
   /** Adjusts stock locally (clamped to ≥ 0) and queues a compare-and-set delta write to Supabase. */

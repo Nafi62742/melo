@@ -12,6 +12,7 @@ import { Product } from '@/core/models/product.model';
 import { useWishlist } from '@/core/services/wishlist.context';
 import { useCart } from '@/core/services/cart.context';
 import { useI18n } from '@/core/i18n/i18n.context';
+import { fill } from '@/core/i18n/fill';
 import { productService, PRODUCTS_UPDATED_EVENT } from '@/core/services/product.service';
 import { formatBDT } from '@/core/utils/currency.util';
 import {
@@ -82,7 +83,7 @@ export function WishlistDrawer() {
             type="button"
             onClick={() => setIsWishlistDrawerOpen(false)}
             className="p-1.5 text-ink-muted hover:bg-muted hover:text-ink transition cursor-pointer"
-            aria-label="Close wishlist"
+            aria-label={t.wishlist.closeWishlist}
           >
             <X className="w-5 h-5" />
           </button>
@@ -135,7 +136,7 @@ export function WishlistDrawer() {
                       {isOutOfStock && (
                         <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                           <span className="text-[9px] font-bold text-white uppercase tracking-wider bg-red-900/90 px-1 py-0.5">
-                            Sold Out
+                            {t.common.soldOut}
                           </span>
                         </div>
                       )}
@@ -161,7 +162,7 @@ export function WishlistDrawer() {
                             type="button"
                             onClick={() => removeFromWishlist(product.id)}
                             className="text-ink-subtle hover:text-red-700 transition p-1 cursor-pointer"
-                            aria-label={`Remove ${product.name} from wishlist`}
+                            aria-label={fill(t.common.removeFromWishlistNamed, { name: product.name })}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -217,7 +218,7 @@ export function WishlistDrawer() {
         {wishlistedProducts.length > 0 && (
           <div className="border-t border-line bg-white p-5 space-y-3">
             <div className="flex items-center justify-between text-xs text-ink-muted">
-              <span>Saved items persist in your browser.</span>
+              <span>{t.wishlist.persistNote}</span>
               <button
                 type="button"
                 onClick={clearWishlist}
@@ -231,7 +232,7 @@ export function WishlistDrawer() {
               onClick={() => setIsWishlistDrawerOpen(false)}
               className="w-full boutique-btn-outline py-3 text-xs uppercase tracking-[0.16em] cursor-pointer"
             >
-              Continue Browsing
+              {t.wishlist.continueBrowsing}
             </button>
           </div>
         )}
