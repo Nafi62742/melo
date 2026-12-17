@@ -196,9 +196,10 @@ export function Navbar() {
     >
       {/* Announcement bar */}
       <div className="relative bg-night text-canvas">
-        <div className="mx-auto flex max-w-7xl items-center justify-center gap-2.5 px-4 py-2 text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.18em]">
+        <div className="mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 py-2 text-[10px] font-medium uppercase leading-snug tracking-[0.12em] sm:gap-2.5 sm:text-[11px] sm:tracking-[0.18em]">
           <Sparkles className="w-3 h-3 text-accent shrink-0" />
-          <span className="truncate">
+          {/* Wraps onto a second line on narrow phones instead of cutting off the free-delivery offer. */}
+          <span className="text-center text-balance">
             {t.nav.announcement}
             {freeDeliveryFrom > 0 && ` • ${dt(t.nav.freeDeliveryNote)}`}
           </span>

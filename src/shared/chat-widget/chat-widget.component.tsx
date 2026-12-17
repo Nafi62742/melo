@@ -78,7 +78,8 @@ export function ChatWidget() {
       ref={widgetRef}
       // The wrapper is as big as the (hidden) card, so it must not catch taps itself: otherwise an
       // invisible box over the lower right of a phone screen swallows taps on the page below.
-      className="pointer-events-none fixed bottom-4 right-4 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end"
+      // z-30: below the sticky header (z-40), so the open mobile menu inside it covers the chat button.
+      className="pointer-events-none fixed bottom-4 right-4 lg:bottom-6 lg:right-6 z-30 flex flex-col items-end"
       onPointerEnter={(e) => e.pointerType === 'mouse' && setIsOpen(true)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && setIsOpen(false)}
     >
@@ -110,7 +111,7 @@ export function ChatWidget() {
 
           <button
             onClick={() => setIsOpen(false)}
-            className="text-ink-subtle hover:text-white p-1 transition cursor-pointer"
+            className="-m-2 flex h-10 w-10 cursor-pointer items-center justify-center text-ink-subtle transition hover:text-white"
             aria-label={t.chatWidget.closePopup}
           >
             <X className="w-4 h-4" />

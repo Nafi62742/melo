@@ -6,7 +6,7 @@
  * and shows free-delivery progress on mobile.
  */
 
-import React from 'react';
+import React, { useEffect } from 'react';
 import Link from 'next/link';
 import { SafeImage } from '@/shared/safe-image/safe-image.component';
 import { useCart } from '@/core/services/cart.context';
@@ -37,6 +37,15 @@ export function CartDrawer() {
   const freeDeliveryRemaining = Math.max(0, freeDeliveryFrom - subtotal);
   const freeDeliveryProgress = freeDeliveryFrom > 0 ? Math.min(100, Math.round((subtotal / freeDeliveryFrom) * 100)) : 0;
 
+  useEffect(() => {
+    if (!isCartDrawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsCartDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isCartDrawerOpen, setIsCartDrawerOpen]);
+
   if (!isCartDrawerOpen) return null;
 
   return (
@@ -59,7 +68,7 @@ export function CartDrawer() {
           </div>
           <button
             onClick={() => setIsCartDrawerOpen(false)}
-            className="p-1.5 text-ink-muted hover:bg-muted hover:text-ink transition"
+            className="-mr-2 flex h-10 w-10 cursor-pointer items-center justify-center text-ink-muted transition hover:bg-muted hover:text-ink"
             aria-label={t.cart.closeBag}
           >
             <X className="w-5 h-5" />
@@ -105,13 +114,13 @@ export function CartDrawer() {
                         <Link
                           href={`/product/${product.slug}`}
                           onClick={() => setIsCartDrawerOpen(false)}
-                          className="line-clamp-1 font-serif-display text-base font-medium text-ink hover:text-accent-strong"
+                          className="font-serif-display text-base font-medium leading-snug text-ink wrap-anywhere hover:text-accent-strong"
                         >
                           {product.name}
                         </Link>
                         <button
                           onClick={() => removeItem(product.id)}
-                          className="text-ink-subtle hover:text-red-600 transition"
+                          className="-mr-2 -mt-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center text-ink-subtle transition hover:text-red-600"
                           aria-label={fill(t.common.removeNamed, { name: product.name })}
                         >
                           <Trash2 className="w-4 h-4" />
@@ -128,12 +137,12 @@ export function CartDrawer() {
                           <button
                             type="button"
                             onClick={() => updateQuantity(product.id, quantity - 1)}
-                            className="p-1.5 text-ink-muted hover:text-ink cursor-pointer"
+                            className="flex h-9 w-9 cursor-pointer items-center justify-center text-ink-muted hover:text-ink"
                             aria-label={t.common.decreaseQty}
                           >
-                            <Minus className="w-3 h-3" />
+                            <Minus className="w-3.5 h-3.5" />
                           </button>
-                          <span className="w-7 text-center text-xs font-semibold text-ink">
+                          <span className="w-8 text-center text-sm font-semibold text-ink">
                             {quantity}
                           </span>
                           <button
@@ -145,14 +154,14 @@ export function CartDrawer() {
                                 ? t.common.maxReached
                                 : t.common.increaseQty
                             }
-                            className={`p-1.5 transition ${
+                            className={`flex h-9 w-9 items-center justify-center transition ${
                               quantity >= Math.max(1, Number(product.stock ?? 1))
                                 ? 'text-ink-subtle bg-muted cursor-not-allowed opacity-50'
                                 : 'text-ink-muted hover:text-ink cursor-pointer'
                             }`}
                             aria-label={t.common.increaseQty}
                           >
-                            <Plus className="w-3 h-3" />
+                            <Plus className="w-3.5 h-3.5" />
                           </button>
                         </div>
                         {quantity >= Math.max(1, Number(product.stock ?? 1)) && (

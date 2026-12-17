@@ -146,14 +146,14 @@ export function Footer() {
             © {new Date().getFullYear()} {t.footer.copyright}
           </div>
           {activeSocialAndCustomLinks.length > 0 && (
-            <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <ul className="flex flex-wrap items-center justify-center gap-x-5">
               {activeSocialAndCustomLinks.map((item) => (
                 <li key={item.key}>
                   <a
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 transition hover:text-canvas"
+                    className="inline-flex items-center gap-1 py-2 transition hover:text-canvas"
                   >
                     {item.label}
                     <ArrowUpRight className="h-3 w-3" />

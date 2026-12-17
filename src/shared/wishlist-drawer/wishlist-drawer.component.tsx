@@ -48,6 +48,15 @@ export function WishlistDrawer() {
     return () => window.removeEventListener(PRODUCTS_UPDATED_EVENT, refresh);
   }, [isWishlistDrawerOpen]);
 
+  useEffect(() => {
+    if (!isWishlistDrawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsWishlistDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isWishlistDrawerOpen, setIsWishlistDrawerOpen]);
+
   if (!isWishlistDrawerOpen) return null;
 
   // Retrieve full product objects for wishlisted IDs
@@ -82,7 +91,7 @@ export function WishlistDrawer() {
           <button
             type="button"
             onClick={() => setIsWishlistDrawerOpen(false)}
-            className="p-1.5 text-ink-muted hover:bg-muted hover:text-ink transition cursor-pointer"
+            className="-mr-2 flex h-10 w-10 cursor-pointer items-center justify-center text-ink-muted transition hover:bg-muted hover:text-ink"
             aria-label={t.wishlist.closeWishlist}
           >
             <X className="w-5 h-5" />
@@ -146,14 +155,14 @@ export function WishlistDrawer() {
                     <div className="flex flex-1 flex-col justify-between min-w-0">
                       <div>
                         <div className="flex items-start justify-between gap-2">
-                          <div>
+                          <div className="min-w-0">
                             <span className="text-[9px] font-semibold uppercase tracking-[0.18em] text-accent-strong block">
                               {product.categoryName}
                             </span>
                             <Link
                               href={`/product/${product.slug}`}
                               onClick={() => setIsWishlistDrawerOpen(false)}
-                              className="font-serif-display text-base font-medium text-ink hover:text-accent-strong transition line-clamp-1"
+                              className="font-serif-display text-base font-medium leading-snug text-ink wrap-anywhere transition hover:text-accent-strong"
                             >
                               {product.name}
                             </Link>
@@ -161,10 +170,10 @@ export function WishlistDrawer() {
                           <button
                             type="button"
                             onClick={() => removeFromWishlist(product.id)}
-                            className="text-ink-subtle hover:text-red-700 transition p-1 cursor-pointer"
+                            className="-mr-2 -mt-2 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center text-ink-subtle transition hover:text-red-700"
                             aria-label={fill(t.common.removeFromWishlistNamed, { name: product.name })}
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
 
@@ -191,7 +200,7 @@ export function WishlistDrawer() {
                           <button
                             type="button"
                             onClick={() => handleMoveToBag(product)}
-                            className="flex items-center gap-1.5 boutique-btn-primary px-3 py-1.5 text-[10px] uppercase tracking-wider cursor-pointer"
+                            className="flex min-h-9 items-center gap-1.5 boutique-btn-primary px-3.5 py-2 text-[11px] uppercase tracking-wider cursor-pointer"
                           >
                             <ShoppingBag className="w-3 h-3" />
                             <span>{t.common.addToBag}</span>

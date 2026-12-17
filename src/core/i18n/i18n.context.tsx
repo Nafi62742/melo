@@ -9,7 +9,7 @@
  * in the provider instead breaks parts of the page that hydrate later (the navbar sits in a
  * Suspense boundary): they would hydrate in Bangla against English HTML and be rebuilt.
  */
-import React, { createContext, useContext, useMemo, useSyncExternalStore, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useSyncExternalStore, ReactNode } from 'react';
 import { EN, TranslationType } from './en';
 import { BN } from './bn';
 
@@ -77,7 +77,21 @@ const I18nContext = createContext(false);
 
 /** Mounted in the root layout; `useI18n` must be called below it. */
 export function I18nProvider({ children }: { children: ReactNode }) {
-  return <I18nContext.Provider value={true}>{children}</I18nContext.Provider>;
+  return (
+    <I18nContext.Provider value={true}>
+      <DocumentLanguage />
+      {children}
+    </I18nContext.Provider>
+  );
+}
+
+/** Keeps `<html lang>` in step with the chosen language, so screen readers pronounce Bangla correctly. */
+function DocumentLanguage() {
+  const language = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
+  return null;
 }
 
 /** Returns `{ language, t, setLanguage, toggleLanguage }`; throws if called outside `I18nProvider`. */
